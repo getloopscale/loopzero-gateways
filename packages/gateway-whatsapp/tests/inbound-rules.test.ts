@@ -99,7 +99,7 @@ describe("decideInbound", () => {
   it("decideInbound keeps the owner's own note under an allowlist", () => {
     const note = decideInbound(
       { ...inboundFrom("100000000000001@lid"), fromSelf: true },
-      rules({ allowedSenders: "553500000001" }),
+      rules({ allowedSenders: "5511666666666" }),
     );
     expect(note).toBeDefined();
     expect(note?.text).toBe("note to self");
