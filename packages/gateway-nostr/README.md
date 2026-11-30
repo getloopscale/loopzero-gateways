@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-nostr
+# loopzero-gateway-nostr
 
-Nostr platform adapter for [`@getloopscale/loopzero-gateway`](../gateway): it answers direct messages sent to a
+Nostr platform adapter for [`loopzero-gateway`](../gateway): it answers direct messages sent to a
 bot's key, NIP-17 gift wraps and legacy NIP-04 messages, through one or more relays.
 
 ## How inbound arrives
@@ -12,7 +12,7 @@ webhook to host.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-nostr
+pnpm add loopzero-gateway loopzero-gateway-nostr
 ```
 
 `nostr-tools` is a dependency of this package and installs with it. The sockets use Node's global
@@ -21,8 +21,8 @@ pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-nostr
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { NostrAdapter } from "@getloopscale/loopzero-gateway-nostr";
+import { GatewayRunner } from "loopzero-gateway";
+import { NostrAdapter } from "loopzero-gateway-nostr";
 
 const adapter = new NostrAdapter({
   secretKey: process.env.NOSTR_SECRET_KEY ?? "",
@@ -70,18 +70,18 @@ and the bot's reply back, over a real relay. It is skipped unless these are set:
 NOSTR_LIVE_RELAY=wss://relay.example \
 NOSTR_LIVE_BOT_KEY=nsec1... \
 NOSTR_LIVE_PEER_KEY=nsec1... \
-pnpm --filter @getloopscale/loopzero-gateway-nostr test:live
+pnpm --filter loopzero-gateway-nostr test:live
 ```
 
 When it passes, add a line here such as `YYYY-MM-DD: send and receive passed against <relay>`, and
-only then change the root README's table row. LoopBot replying on Nostr is also unverified.
+only then change the root README's table row. LoopClaw replying on Nostr is also unverified.
 
 ## The relay client
 
 `NostrRelayClient` is exported for other Nostr-based adapters.
 
 ```ts
-import { NostrRelayClient, parseNostrSecretKey } from "@getloopscale/loopzero-gateway-nostr";
+import { NostrRelayClient, parseNostrSecretKey } from "loopzero-gateway-nostr";
 import { makeAuthEvent } from "nostr-tools/nip42";
 import { finalizeEvent } from "nostr-tools/pure";
 
@@ -117,11 +117,11 @@ anything else, with no part of the value in the message.
 
 ## Channel descriptor and environment variables
 
-`nostrChannel` describes the channel as data, for `createChannels` and `configFromEnv` from `@getloopscale/loopzero-gateway`. It uses a `"socket"` transport and builds a `NostrAdapter` without any network call.
+`nostrChannel` describes the channel as data, for `createChannels` and `configFromEnv` from `loopzero-gateway`. It uses a `"socket"` transport and builds a `NostrAdapter` without any network call.
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { nostrChannel } from "@getloopscale/loopzero-gateway-nostr";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { nostrChannel } from "loopzero-gateway-nostr";
 
 const { config, missing, secrets } = configFromEnv(nostrChannel, process.env, "APP_");
 // `missing` lists the unset required variables; `secrets` holds values to mask in logs.

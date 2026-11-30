@@ -12,12 +12,12 @@
  * does NOT cover is federation between servers, or matrix.org's own quirks — and
  * that limit is worth stating rather than letting a green tick imply otherwise.
  *
- * Boot it with `pnpm --filter @getloopscale/loopzero-gateway-integration matrix:up` before running,
+ * Boot it with `pnpm --filter loopzero-gateway-integration matrix:up` before running,
  * and `matrix:down` after. Without it these skip on the missing MATRIX_* vars,
  * like any other unconfigured platform.
  */
 
-import { MatrixAdapter } from "@getloopscale/loopzero-gateway-matrix";
+import { MatrixAdapter } from "loopzero-gateway-matrix";
 import { expect, it } from "vitest";
 
 import { optional, required, runMarker } from "../../src/credentials.js";
@@ -137,7 +137,7 @@ describeLiveInbound(MATRIX, "inbound round trip", () => {
     const senderToken = optional("MATRIX_TEST_SENDER_TOKEN");
     if (senderToken === undefined) {
       expect
-        .soft(senderToken, "run `pnpm --filter @getloopscale/loopzero-gateway-integration matrix:up` first")
+        .soft(senderToken, "run `pnpm --filter loopzero-gateway-integration matrix:up` first")
         .toBeUndefined();
       return;
     }

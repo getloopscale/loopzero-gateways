@@ -79,9 +79,9 @@ function releasedPackages(text) {
     .filter((name) => name !== undefined);
 }
 
-const ONLY_IGNORED = { ignore: ["@getloopscale/loopzero-gateway-signal"] };
-const SIGNAL_MINOR = changeset('"@getloopscale/loopzero-gateway-signal": minor');
-const CORE_PATCH = changeset('"@getloopscale/loopzero-gateway": patch');
+const ONLY_IGNORED = { ignore: ["loopzero-gateway-signal"] };
+const SIGNAL_MINOR = changeset('"loopzero-gateway-signal": minor');
+const CORE_PATCH = changeset('"loopzero-gateway": patch');
 
 describe("the release path decision", () => {
   it("is publish when every pending changeset names only ignored packages", async () => {
@@ -115,7 +115,7 @@ describe("the release path decision", () => {
 
 describe("the releasable and non-releasable lists", () => {
   it("counts a changeset naming ignored and other packages as releasable", async () => {
-    const mixed = changeset('"@getloopscale/loopzero-gateway": patch', '"@getloopscale/loopzero-gateway-signal": patch');
+    const mixed = changeset('"loopzero-gateway": patch', '"loopzero-gateway-signal": patch');
     const dir = changesetDir({ ...ONLY_IGNORED, files: { "mixed.md": mixed } });
     const script = await loadScript();
     expect(script.releasableChangesets(dir)).toEqual(["mixed.md"]);
@@ -123,7 +123,7 @@ describe("the releasable and non-releasable lists", () => {
   });
 
   it("counts a none bump on a package outside ignore as releasable", async () => {
-    const files = { "none.md": changeset('"@getloopscale/loopzero-gateway": none') };
+    const files = { "none.md": changeset('"loopzero-gateway": none') };
     const script = await loadScript();
     expect(script.releasableChangesets(changesetDir({ ...ONLY_IGNORED, files }))).toEqual([
       "none.md",
@@ -146,7 +146,7 @@ describe("the releasable and non-releasable lists", () => {
   });
 
   it("parses crlf and single-quoted front matter", async () => {
-    const files = { "crlf.md": "---\r\n'@getloopscale/loopzero-gateway-signal': minor\r\n---\r\n\r\nText.\r\n" };
+    const files = { "crlf.md": "---\r\n'loopzero-gateway-signal': minor\r\n---\r\n\r\nText.\r\n" };
     const script = await loadScript();
     expect(script.nonReleasableChangesets(changesetDir({ ...ONLY_IGNORED, files }))).toEqual([
       "crlf.md",
@@ -171,7 +171,7 @@ describe("the refusals", () => {
 
   it("refuses a malformed front matter line naming the file and the line", async () => {
     const script = await loadScript();
-    for (const line of ["@getloopscale/loopzero-gateway: minor", "not a release line", '"@getloopscale/loopzero-gateway"']) {
+    for (const line of ["@scope/pkg: minor", "not a release line", '"loopzero-gateway"']) {
       const files = { "bad-line.md": changeset(line) };
       const dir = changesetDir({ ...ONLY_IGNORED, files });
       expect(() => script.releasePath(dir)).toThrow(script.ReleasePathError);
@@ -181,7 +181,7 @@ describe("the refusals", () => {
   });
 
   it("refuses an unknown bump naming the file", async () => {
-    const files = { "odd.md": changeset('"@getloopscale/loopzero-gateway": huge') };
+    const files = { "odd.md": changeset('"loopzero-gateway": huge') };
     const script = await loadScript();
     expect(() => script.releasePath(changesetDir({ ...ONLY_IGNORED, files }))).toThrow(
       /odd\.md.*huge/,
@@ -189,10 +189,10 @@ describe("the refusals", () => {
   });
 
   it("refuses an ignore entry with a glob naming the entry", async () => {
-    const dir = changesetDir({ ignore: ["@getloopscale/loopzero-gateway-*"], files: { "a.md": CORE_PATCH } });
+    const dir = changesetDir({ ignore: ["loopzero-gateway-*"], files: { "a.md": CORE_PATCH } });
     const script = await loadScript();
     expect(() => script.releasePath(dir)).toThrow(script.ReleasePathError);
-    expect(() => script.releasePath(dir)).toThrow("@getloopscale/loopzero-gateway-*");
+    expect(() => script.releasePath(dir)).toThrow("loopzero-gateway-*");
   });
 });
 

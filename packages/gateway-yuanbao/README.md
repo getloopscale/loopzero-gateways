@@ -1,14 +1,14 @@
-# @getloopscale/loopzero-gateway-yuanbao
+# loopzero-gateway-yuanbao
 
-Tencent Yuanbao (元宝) **bot** platform adapter for [`@getloopscale/loopzero-gateway`](../gateway). Inbound is the
+Tencent Yuanbao (元宝) **bot** platform adapter for [`loopzero-gateway`](../gateway). Inbound is the
 bot's signed JSON callback; outbound is the bot message API. The access token is fetched from the
 app id and secret and refreshed before it expires.
 
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { YuanbaoAdapter } from "@getloopscale/loopzero-gateway-yuanbao";
+import { GatewayRunner } from "loopzero-gateway";
+import { YuanbaoAdapter } from "loopzero-gateway-yuanbao";
 
 const adapter = new YuanbaoAdapter({
   appId: process.env.YUANBAO_APP_ID!,
@@ -33,7 +33,7 @@ response.status(answer.status).end();
 `appSecret` and `callbackSecret` (env `YUANBAO_APP_ID`, `YUANBAO_APP_SECRET`,
 `YUANBAO_CALLBACK_SECRET`). Its `webhook.verify` checks the `X-Signature` and `X-Timestamp`
 headers and `webhook.ingest` dispatches the event, so `createWebhookHandler` from
-`@getloopscale/loopzero-gateway` serves the route over Fetch (`POST /webhooks/yuanbao`): 401 for a bad
+`loopzero-gateway` serves the route over Fetch (`POST /webhooks/yuanbao`): 401 for a bad
 signature, 503 when no handler is subscribed.
 
 With `configFromEnv(descriptor, process.env, "APP_")` the required values are read from `APP_YUANBAO_*`; secrets (`appSecret`-style keys and tokens) are returned in `.secrets` for log masking. Optional endpoint overrides: `YUANBAO_API_BASE` (optional `apiBase`). A value of the wrong type makes `create` throw `ConfigurationError` with code `invalid_config` naming the key.
@@ -41,8 +41,8 @@ With `configFromEnv(descriptor, process.env, "APP_")` the required values are re
 ## Mount the route
 
 ```ts
-import { createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
-import { yuanbaoChannel } from "@getloopscale/loopzero-gateway-yuanbao";
+import { createChannels, createWebhookHandler } from "loopzero-gateway";
+import { yuanbaoChannel } from "loopzero-gateway-yuanbao";
 
 const { channels } = createChannels([{ descriptor: yuanbaoChannel, config }]);
 const handle = createWebhookHandler({ channels, isStarted: () => true });
@@ -68,4 +68,4 @@ assumption written to be changed in one place. The live suite needs a bot accoun
 
 ## Capabilities
 
-`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `@getloopscale/loopzero-gateway`.
+`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `loopzero-gateway`.

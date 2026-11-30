@@ -1,4 +1,4 @@
-import { GatewayRunner, type MessageEvent } from "@getloopscale/loopzero-gateway";
+import { GatewayRunner, type MessageEvent } from "loopzero-gateway";
 import { expect, it } from "vitest";
 import { FakeIrcServer, until } from "./fake-server.js";
 
@@ -16,7 +16,7 @@ it("routes channel and direct messages through GatewayRunner and replies to thei
   try {
     await runner.start();
     server.push("@msgid=channel-1 :alice!u@host PRIVMSG #loopzero :hello channel");
-    server.push("@msgid=dm-1 :alice!u@host PRIVMSG loopbot :hello privately");
+    server.push("@msgid=dm-1 :alice!u@host PRIVMSG loopclaw :hello privately");
     await until(() => server.linesOf("PRIVMSG").length === 2, "runner replies");
     expect(server.linesOf("PRIVMSG")).toEqual([
       "PRIVMSG #loopzero :you said: hello channel",

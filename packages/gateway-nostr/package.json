@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-nostr",
+  "name": "loopzero-gateway-nostr",
   "version": "0.1.0",
-  "description": "Nostr platform adapter for @getloopscale/loopzero-gateway: NIP-17 and NIP-04 direct messages over a pool of relay WebSockets.",
+  "description": "Nostr platform adapter for loopzero-gateway: NIP-17 and NIP-04 direct messages over a pool of relay WebSockets.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -45,10 +45,10 @@
     "nostr-tools": "^2.25.2"
   },
   "peerDependencies": {
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.1.0 <1.0.0"
   },
   "devDependencies": {
-    "@getloopscale/loopzero-gateway": "workspace:*",
+    "loopzero-gateway": "workspace:*",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11"

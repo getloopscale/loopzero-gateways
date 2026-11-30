@@ -1,5 +1,5 @@
 /**
- * `SlackAdapter` — Slack platform adapter for `@getloopscale/loopzero-gateway` (Adoption
+ * `SlackAdapter` — Slack platform adapter for `loopzero-gateway` (Adoption
  * Roadmap #7; ADRs D267-D285).
  *
  * Transport: Socket Mode via `@slack/bolt` (D267, D268).
@@ -39,7 +39,7 @@ import {
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { mapSlackError } from "./errors.js";
 import { type BoltMessageBody, isMentioned, normalizeSlackEvent } from "./normalize.js";

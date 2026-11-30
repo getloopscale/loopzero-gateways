@@ -13,7 +13,7 @@
  * error we claim to return instead of an exception.
  */
 
-import { SlackAdapter } from "@getloopscale/loopzero-gateway-slack";
+import { SlackAdapter } from "loopzero-gateway-slack";
 import { expect, it } from "vitest";
 
 import { optional, required, runMarker } from "../../src/credentials.js";

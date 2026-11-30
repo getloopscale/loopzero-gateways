@@ -11,8 +11,8 @@
  * missing, when only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { TwitchAdapter } from "@getloopscale/loopzero-gateway-twitch";
+import { GatewayRunner } from "loopzero-gateway";
+import { TwitchAdapter } from "loopzero-gateway-twitch";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

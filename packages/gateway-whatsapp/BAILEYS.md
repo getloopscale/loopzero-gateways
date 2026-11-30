@@ -42,8 +42,8 @@ mkdir -p /tmp/wa-session
 ```
 
 ```ts
-import { WhatsAppAdapter } from "@getloopscale/loopzero-gateway-whatsapp";
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
+import { WhatsAppAdapter } from "loopzero-gateway-whatsapp";
+import { GatewayRunner } from "loopzero-gateway";
 
 const adapter = WhatsAppAdapter.fromBaileys(
   { sessionDir: "/tmp/wa-session" },

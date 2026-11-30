@@ -13,7 +13,7 @@ import {
   type OutboundMessage,
   SeenIds,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { type EventSubMetadata, EventSubSession } from "./eventsub.js";
 import { HelixClient } from "./helix.js";
 import { refuseAttachments } from "./refuse-attachments.js";

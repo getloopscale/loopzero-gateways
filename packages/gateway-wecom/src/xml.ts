@@ -1,4 +1,4 @@
-import { parseFlatXml } from "@getloopscale/loopzero-gateway";
+import { parseFlatXml } from "loopzero-gateway";
 
 /**
  * Read the flat XML WeCom pushes: `<xml><Tag><![CDATA[v]]></Tag>…</xml>`. The messages this

@@ -6,7 +6,7 @@
  * `ChannelDescriptor`.
  */
 
-import { channelConfigReaders, GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { channelConfigReaders, GatewayConfigurationError } from "loopzero-gateway";
 
 import { SynologyChatAdapter } from "./adapter.js";
 import { rememberSynologyToken, synologyChatWebhook } from "./fetch-webhook.js";

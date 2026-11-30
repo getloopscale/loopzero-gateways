@@ -9,8 +9,8 @@
  * missing, when only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { QQAdapter } from "@getloopscale/loopzero-gateway-qq";
+import { GatewayRunner } from "loopzero-gateway";
+import { QQAdapter } from "loopzero-gateway-qq";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

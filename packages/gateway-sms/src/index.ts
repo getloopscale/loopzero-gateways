@@ -1,4 +1,4 @@
-// Public API for @getloopscale/loopzero-gateway-sms (ADRs D389-D396).
+// Public API for loopzero-gateway-sms (ADRs D389-D396).
 
 export { SMSAdapter } from "./adapter.js";
 export { smsChannel } from "./channel.js";

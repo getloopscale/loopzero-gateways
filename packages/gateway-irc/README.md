@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-irc
+# loopzero-gateway-irc
 
-IRC platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+IRC platform adapter for [`loopzero-gateway`](../gateway).
 
 It speaks the IRC line protocol itself (RFC 1459, with IRCv3 message tags) over `node:tls`, or
 `node:net` with `tls: false`. The package has no runtime dependencies.
@@ -14,18 +14,18 @@ every `PRIVMSG` another nick sends to one of those channels, or to the adapter's
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-irc
+pnpm add loopzero-gateway loopzero-gateway-irc
 ```
 
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { IrcAdapter } from "@getloopscale/loopzero-gateway-irc";
+import { GatewayRunner } from "loopzero-gateway";
+import { IrcAdapter } from "loopzero-gateway-irc";
 
 const adapter = new IrcAdapter({
   host: "irc.libera.chat",
-  nick: "loopbot",
+  nick: "loopclaw",
   channels: ["#my-channel"],
   // Optional: log in to a registered NickServ account through SASL PLAIN.
   saslPassword: process.env.IRC_SASL_PASSWORD,
@@ -89,11 +89,11 @@ exported for callers that need the same cut.
 
 On 2026-11-05, offline tests cover registration, parsing, message splitting, and channel/DM
 receive-and-reply through `GatewayRunner`, including out-of-band `deliver()` and handler errors.
-The runner example above keeps IRC protocol handling inside this package; a LoopBot handler
+The runner example above keeps IRC protocol handling inside this package; a LoopClaw handler
 can supply its response through `ctx.reply()` in the same way.
 
-A real-account send-and-receive run and a live LoopBot reply have **not been verified** in this
-sandbox: no IRC account credentials or running LoopBot instance were supplied. Before claiming
+A real-account send-and-receive run and a live LoopClaw reply have **not been verified** in this
+sandbox: no IRC account credentials or running LoopClaw instance were supplied. Before claiming
 live parity, record the run date, network, account (never its password), channel or DM target,
 inbound message, and observed reply from an independent IRC client.
 
@@ -103,11 +103,11 @@ inbound message, and observed reply from an independent IRC client.
 
 ## Channel descriptor and environment variables
 
-`ircChannel` describes the channel as data, for `createChannels` and `configFromEnv` from `@getloopscale/loopzero-gateway`. It uses a `"socket"` transport and builds a `IrcAdapter` without any network call.
+`ircChannel` describes the channel as data, for `createChannels` and `configFromEnv` from `loopzero-gateway`. It uses a `"socket"` transport and builds a `IrcAdapter` without any network call.
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { ircChannel } from "@getloopscale/loopzero-gateway-irc";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { ircChannel } from "loopzero-gateway-irc";
 
 const { config, missing, secrets } = configFromEnv(ircChannel, process.env, "APP_");
 // `missing` lists the unset required variables; `secrets` holds values to mask in logs.

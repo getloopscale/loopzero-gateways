@@ -21,7 +21,7 @@
 // HOW TO USE IT
 //
 //   // tsconfig.json
-//   { "include": ["src", "node_modules/@getloopscale/loopzero-gateway-discord/shims/types-node-26.d.ts"] }
+//   { "include": ["src", "node_modules/loopzero-gateway-discord/shims/types-node-26.d.ts"] }
 //
 // Measured 2026-08-29 in a scratch consumer: with `@types/node@26` the project fails to compile and
 // passes with this file included; with `@types/node@22` it passes either way — the declaration below

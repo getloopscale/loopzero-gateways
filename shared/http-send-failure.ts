@@ -20,7 +20,7 @@ export type FailedSend = {
   readonly error: { code: string; message: string; platformCode?: string };
 };
 
-/** `sendErrorFromHttp` of `@getloopscale/loopzero-gateway`, passed in so this module imports nothing. */
+/** `sendErrorFromHttp` of `loopzero-gateway`, passed in so this module imports nothing. */
 export type SendErrorFromHttp<R> = (
   status: number,
   message: string,

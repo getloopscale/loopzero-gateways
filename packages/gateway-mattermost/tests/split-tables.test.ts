@@ -1,4 +1,4 @@
-import { chunkText } from "@getloopscale/loopzero-gateway";
+import { chunkText } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { splitForMattermost } from "../src/split.js";

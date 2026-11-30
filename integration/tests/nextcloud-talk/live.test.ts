@@ -12,8 +12,8 @@
  * INTEGRATION_PUBLIC_URL. It skips unless INTEGRATION_LIVE=1 and the variables are set.
  */
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { NextcloudTalkAdapter } from "@getloopscale/loopzero-gateway-nextcloud-talk";
+import type { MessageEvent } from "loopzero-gateway";
+import { NextcloudTalkAdapter } from "loopzero-gateway-nextcloud-talk";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

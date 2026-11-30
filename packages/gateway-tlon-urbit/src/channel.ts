@@ -5,7 +5,7 @@
  * `.d.ts` naming a core type must not break a consumer on an older peer floor.
  */
 
-import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";
 
 import { TlonUrbitAdapter } from "./adapter.js";
 

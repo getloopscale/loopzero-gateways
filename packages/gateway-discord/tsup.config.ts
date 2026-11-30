@@ -11,5 +11,5 @@ export default defineConfig({
   outDir: "dist",
   target: "node22",
   platform: "node",
-  external: ["@getloopscale/loopzero-gateway", "@getloopscale/loopzero-sdk", "discord.js"],
+  external: ["loopzero-gateway", "loopzero-sdk", "discord.js"],
 });

@@ -6,7 +6,7 @@ import {
   createChannels,
   GatewayConfigurationError,
   selectVariant,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { describe, expect, it, vi } from "vitest";
 
 import { WhatsAppAdapter } from "../src/adapter.js";

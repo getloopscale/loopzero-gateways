@@ -13,8 +13,8 @@
 import { randomBytes } from "node:crypto";
 import { connect, type TLSSocket } from "node:tls";
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { IrcAdapter } from "@getloopscale/loopzero-gateway-irc";
+import type { MessageEvent } from "loopzero-gateway";
+import { IrcAdapter } from "loopzero-gateway-irc";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

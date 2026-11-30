@@ -11,5 +11,5 @@ export default defineConfig({
   outDir: "dist",
   target: "node22",
   platform: "node",
-  external: ["@getloopscale/loopzero-gateway", "express"],
+  external: ["loopzero-gateway", "express"],
 });

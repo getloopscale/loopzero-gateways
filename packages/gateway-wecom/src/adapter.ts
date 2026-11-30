@@ -13,7 +13,7 @@ import {
   WeixinAdapterBase,
   type WeixinSendRequest,
   type WeixinWebhookAnswer,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { decryptWeCom, verifyWeComSignature } from "./crypto.js";
 import { refuseAttachments } from "./refuse-attachments.js";

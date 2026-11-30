@@ -14,7 +14,7 @@
  * and compares no `serviceurl` on the 2.1.x Entra path.
  */
 
-import { verifyRs256Jwt } from "@getloopscale/loopzero-gateway";
+import { verifyRs256Jwt } from "loopzero-gateway";
 
 import { readBoundedStream } from "./bounded-stream.js";
 import { keySet, keySetUrl, type PublishedKeySet, tenantKeySetUrl } from "./published-key-set.js";

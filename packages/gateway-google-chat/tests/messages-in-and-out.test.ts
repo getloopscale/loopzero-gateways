@@ -1,7 +1,7 @@
 import { request } from "node:http";
 import { createServer } from "node:net";
 
-import { GatewayRunner, type MessageEvent } from "@getloopscale/loopzero-gateway";
+import { GatewayRunner, type MessageEvent } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GoogleChatAdapter, type GoogleChatAdapterOptions } from "../src/index.js";

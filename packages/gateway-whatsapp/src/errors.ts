@@ -7,7 +7,7 @@
  * @internal
  */
 
-import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";
 
 import type { WhatsAppError, WhatsAppSendResult } from "./backend-types.js";
 

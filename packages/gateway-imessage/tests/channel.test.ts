@@ -7,7 +7,7 @@ import {
   createChannels,
   GatewayConfigurationError,
   isAuthenticatedSender,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { IMessageAdapter } from "../src/adapter.js";

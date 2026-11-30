@@ -5,7 +5,7 @@
  * package's typecheck is where a drift between the two fails.
  */
 
-import { channelConfigReaders } from "@getloopscale/loopzero-gateway";
+import { channelConfigReaders } from "loopzero-gateway";
 import { type ConfigField, field } from "../../../shared/channel-config-field.js";
 import { envValueReaders } from "../../../shared/env-value-readers.js";
 import { MatrixAdapter } from "./adapter.js";

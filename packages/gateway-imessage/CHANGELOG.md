@@ -1,4 +1,4 @@
-# @getloopscale/loopzero-gateway-imessage
+# loopzero-gateway-imessage
 
 ## 0.3.1
 
@@ -10,11 +10,11 @@
 
 ### Minor Changes
 
-- 6f73151: Remove the two package-local copies of the line-framed JSON-RPC client: `gateway-signal` and `gateway-imessage` now use the one `JsonRpcLineClient` exported by `@getloopscale/loopzero-gateway`, so a single implementation exists. Raises their `@getloopscale/loopzero-gateway` peer floor to `>=0.27.0`, the first core release that exports it.
+- 6f73151: Remove the two package-local copies of the line-framed JSON-RPC client: `gateway-signal` and `gateway-imessage` now use the one `JsonRpcLineClient` exported by `loopzero-gateway`, so a single implementation exists. Raises their `loopzero-gateway` peer floor to `>=0.27.0`, the first core release that exports it.
 
 ### Patch Changes
 
-- 03c3a2c: Use the core `JsonRpcLineClient` instead of a local copy, and raise the `@getloopscale/loopzero-gateway` peer floor to 0.27.0.
+- 03c3a2c: Use the core `JsonRpcLineClient` instead of a local copy, and raise the `loopzero-gateway` peer floor to 0.27.0.
 
 ## 0.2.0
 
@@ -22,7 +22,7 @@
 
 - d6fe699: Export `signalChannel`, `imessageChannel` and `raftChannel`: channel descriptors with an environment variable bound to each option, for `createChannels` and `configFromEnv`.
 
-  The three packages now require `@getloopscale/loopzero-gateway >=0.22.0` and read channel config with its shared `channelConfigReaders`.
+  The three packages now require `loopzero-gateway >=0.22.0` and read channel config with its shared `channelConfigReaders`.
 
 ## 0.1.1
 
@@ -34,9 +34,9 @@
 
 ### Minor Changes
 
-- b01e1c0: Add `@getloopscale/loopzero-gateway-imessage`, an iMessage adapter.
+- b01e1c0: Add `loopzero-gateway-imessage`, an iMessage adapter.
 
-  `@getloopscale/loopzero-gateway-imessage` (first release) exports `IMessageAdapter`, which starts `imsg rpc` and
+  `loopzero-gateway-imessage` (first release) exports `IMessageAdapter`, which starts `imsg rpc` and
   talks to it over stdio. `connect()` returns `true` only once `imsg` accepts `watch.subscribe`, and
   `false` when the binary is missing, `imsg` refuses, or no answer arrives within
   `connectTimeoutMs`. Messages the signed-in account sent, the adapter's own replies included, never
@@ -47,7 +47,7 @@
   `imsg_outcome_uncertain` (the message may have been sent), `imsg_not_sent` (safe to retry),
   `imsg_send_lane_blocked` (the adapter ends the child; connect again) and `imsg_error` for the
   rest. The package has no runtime dependencies
-  and requires `@getloopscale/loopzero-gateway` 0.12.0 or later, the first version with the `imessage` key. `imsg`
+  and requires `loopzero-gateway` 0.12.0 or later, the first version with the `imessage` key. `imsg`
   on a Mac signed in to Messages is the operator's to provide.
 
 ### Patch Changes

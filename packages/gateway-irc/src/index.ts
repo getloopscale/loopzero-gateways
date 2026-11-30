@@ -1,4 +1,4 @@
-// Public API for @getloopscale/loopzero-gateway-irc.
+// Public API for loopzero-gateway-irc.
 
 export { IrcAdapter } from "./adapter.js";
 export { ircChannel } from "./channel.js";

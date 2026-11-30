@@ -11,7 +11,7 @@
 ## Context and Problem Statement
 
 An app that receives Microsoft Teams activities on its own HTTP route has to tell a request
-Microsoft signed from a forged one before it delivers anything. `@getloopscale/loopzero-gateway-teams` exported
+Microsoft signed from a forged one before it delivers anything. `loopzero-gateway-teams` exported
 no way to do that.
 
 The check exists, inside `@microsoft/teams.apps`, and only there. The SDK's HTTP server validates
@@ -150,7 +150,7 @@ through the read, and a POST with no body at all (`request.body` is `null`), are
   webhook path becomes the framework's own 500 with no reason a route can log or count.
 
 **Consequences.** The reason union grows to eleven members. A route that switches exhaustively over
-`reason` needs the new case; none is published yet (`@getloopscale/loopzero-gateway-teams` 0.2.1 has no
+`reason` needs the new case; none is published yet (`loopzero-gateway-teams` 0.2.1 has no
 verifier). `the-readme-route-answers-each-verdict-with-its-status.test.ts` runs the README route and
 pins the 500.
 

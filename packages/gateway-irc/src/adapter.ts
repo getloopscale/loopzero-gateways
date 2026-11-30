@@ -16,7 +16,7 @@ import {
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { type IrcLine, ircLower, nickOf, parseIrcLine } from "./line.js";
 import { privmsgToMessageEvent } from "./normalize.js";

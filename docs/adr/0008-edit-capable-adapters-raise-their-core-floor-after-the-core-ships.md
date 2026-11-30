@@ -13,7 +13,7 @@
 
 `editMessage` and `supportsEdit` arrive on `BasePlatformAdapter` in the core minor this release
 publishes. Telegram, Discord, Slack, Mattermost, Matrix and Teams declare both with `override`,
-while their peer range on `@getloopscale/loopzero-gateway` is `>=0.9.0 <1.0.0`.
+while their peer range on `loopzero-gateway` is `>=0.9.0 <1.0.0`.
 
 The item's plan (D3) kept the floor at 0.9.0. It argued that self-contained overrides pass
 dep-check's floor leg, because no adapter calls `super.editMessage` and "the adapters' test

@@ -1,5 +1,5 @@
 {
-  "name": "@getloopscale/loopzero-gateway-bot-realtime",
+  "name": "loopzero-gateway-bot-realtime",
   "version": "0.0.0",
   "private": true,
   "description": "Internal: the adapter core shared by the ClickClack and Buzz gateways (REST post plus realtime WebSocket with a bot token). Bundled into them, never published.",
@@ -36,7 +36,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@getloopscale/loopzero-gateway": "workspace:*",
+    "loopzero-gateway": "workspace:*",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11"

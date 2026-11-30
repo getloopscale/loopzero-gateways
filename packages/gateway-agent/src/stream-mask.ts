@@ -1,4 +1,4 @@
-import { maskSecrets } from "@getloopscale/loopzero-gateway";
+import { maskSecrets } from "loopzero-gateway";
 
 /** Longest suffix of `text` that is a proper prefix of some secret (it may still grow into one). */
 function pendingTail(text: string, secrets: ReadonlyArray<string>): number {

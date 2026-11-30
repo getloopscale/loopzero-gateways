@@ -1,7 +1,7 @@
 /**
  * Config and request readers for a webhook channel descriptor whose package keeps a peer floor
  * below the release that ships `channelConfigReaders`. The bundler inlines this file into each
- * package, so it adds no import of `@getloopscale/loopzero-gateway` and moves no floor. `invalid` is the channel's
+ * package, so it adds no import of `loopzero-gateway` and moves no floor. `invalid` is the channel's
  * own error builder, so each package still throws its own `ConfigurationError`.
  */
 type Config = Readonly<Record<string, unknown>>;

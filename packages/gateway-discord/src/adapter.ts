@@ -1,5 +1,5 @@
 /**
- * `DiscordAdapter` — wraps discord.js in the `@getloopscale/loopzero-gateway`
+ * `DiscordAdapter` — wraps discord.js in the `loopzero-gateway`
  * `BasePlatformAdapter` contract (T6.1, ADRs D171, D179).
  *
  * - `connect()` calls `client.login(token)` and awaits the `ready` event.
@@ -11,13 +11,6 @@
  * @public
  */
 
-import type { DiscordMessageEvent, MessageEvent as GatewayMessageEvent } from "@getloopscale/loopzero-gateway";
-import {
-  type AdapterCapabilities,
-  BasePlatformAdapter,
-  type OutboundMessage,
-  type SendResult,
-} from "@getloopscale/loopzero-gateway";
 import {
   Client,
   DiscordAPIError,
@@ -28,6 +21,13 @@ import {
   RateLimitError,
   Routes,
 } from "discord.js";
+import type { DiscordMessageEvent, MessageEvent as GatewayMessageEvent } from "loopzero-gateway";
+import {
+  type AdapterCapabilities,
+  BasePlatformAdapter,
+  type OutboundMessage,
+  type SendResult,
+} from "loopzero-gateway";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { DISCORD_MAX_MESSAGE, splitForDiscord, splitForEscapedDiscord } from "./split.js";
 

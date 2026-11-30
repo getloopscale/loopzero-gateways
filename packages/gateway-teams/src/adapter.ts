@@ -1,5 +1,5 @@
 /**
- * `TeamsAdapter` — Microsoft Teams platform adapter for `@getloopscale/loopzero-gateway`
+ * `TeamsAdapter` — Microsoft Teams platform adapter for `loopzero-gateway`
  * (Adoption Roadmap v1.4 #3; ADRs D315-D326).
  *
  * Built on the modern `@microsoft/teams.apps` v2 SDK (D315). The SDK handles
@@ -20,7 +20,7 @@ import {
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { activityFormat } from "./activity-format.js";
 import { mapTeamsError } from "./errors.js";
 import { NO_RECIPIENT_WARNING, readBotMention } from "./mention-gate.js";

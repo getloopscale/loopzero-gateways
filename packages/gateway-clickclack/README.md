@@ -1,13 +1,13 @@
-# @getloopscale/loopzero-gateway-clickclack
+# loopzero-gateway-clickclack
 
-ClickClack platform adapter for [`@getloopscale/loopzero-gateway`](../gateway). It follows a workspace's realtime
+ClickClack platform adapter for [`loopzero-gateway`](../gateway). It follows a workspace's realtime
 WebSocket and posts replies over REST, both with a ClickClack **bot token**.
 
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { ClickClackAdapter } from "@getloopscale/loopzero-gateway-clickclack";
+import { GatewayRunner } from "loopzero-gateway";
+import { ClickClackAdapter } from "loopzero-gateway-clickclack";
 
 const adapter = new ClickClackAdapter({
   baseUrl: "https://chat.example.com",
@@ -40,12 +40,12 @@ before relying on this.
 
 ## Capabilities
 
-`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `@getloopscale/loopzero-gateway`.
+`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `loopzero-gateway`.
 
 ## Channel descriptor
 
 `clickclackChannel` describes this channel as data for `createChannels` and `configFromEnv` in
-`@getloopscale/loopzero-gateway`: a `socket` channel (the adapter opens its own realtime connection).
+`loopzero-gateway`: a `socket` channel (the adapter opens its own realtime connection).
 
 | Config key | Environment variable | Required | Secret |
 | --- | --- | --- | --- |
@@ -58,8 +58,8 @@ before relying on this.
 `reconnectDelayMs` is the initial wait (default 2000 ms) before reconnecting a dropped socket. Each failed attempt doubles the wait, up to a cap of 30 s, and a socket that stayed open for 60 s starts over from the initial wait. `0` disables reconnecting. Earlier versions retried every 2 s indefinitely.
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { clickclackChannel } from "@getloopscale/loopzero-gateway-clickclack";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { clickclackChannel } from "loopzero-gateway-clickclack";
 
 const { config, missing, secrets } = configFromEnv(clickclackChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: clickclackChannel, config }]);

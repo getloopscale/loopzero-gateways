@@ -1,4 +1,4 @@
-import { channelRendering, type PlatformName } from "@getloopscale/loopzero-gateway";
+import { channelRendering, type PlatformName } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { splitForDiscord } from "../../../packages/gateway-discord/src/split.js";

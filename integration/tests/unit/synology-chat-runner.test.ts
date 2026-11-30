@@ -8,8 +8,8 @@
  * adapter's `handleCallback`, as its route does, so no port is opened.
  */
 
-import { type GatewayHook, GatewayRunner, type PlatformName } from "@getloopscale/loopzero-gateway";
-import { SynologyChatAdapter } from "@getloopscale/loopzero-gateway-synology-chat";
+import { type GatewayHook, GatewayRunner, type PlatformName } from "loopzero-gateway";
+import { SynologyChatAdapter } from "loopzero-gateway-synology-chat";
 import { afterEach, describe, expect, it } from "vitest";
 
 const TOKEN = "outgoing-token";

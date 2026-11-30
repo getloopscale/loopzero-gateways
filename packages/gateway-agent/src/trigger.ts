@@ -1,5 +1,5 @@
-import type { BasePlatformAdapter } from "@getloopscale/loopzero-gateway";
-import { maskSecrets } from "@getloopscale/loopzero-gateway";
+import type { BasePlatformAdapter } from "loopzero-gateway";
+import { maskSecrets } from "loopzero-gateway";
 
 import type { AgentLease } from "./agent-handler.js";
 import { deliverText } from "./deliver-text.js";
@@ -7,7 +7,7 @@ import { frameUntrusted } from "./frame-untrusted.js";
 import { runAgentText } from "./run-agent-text.js";
 
 /**
- * Same shape as @getloopscale/loopzero/server/webhook `VerifyFn`, declared here structurally.
+ * Same shape as loopzero/server/webhook `VerifyFn`, declared here structurally.
  *
  * @public
  */

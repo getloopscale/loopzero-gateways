@@ -2,7 +2,7 @@
 
 import { createHmac } from "node:crypto";
 
-import { type ChannelDescriptor, createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
+import { type ChannelDescriptor, createChannels, createWebhookHandler } from "loopzero-gateway";
 import { describe, expect, it, vi } from "vitest";
 
 import { smsChannel } from "../src/channel.js";

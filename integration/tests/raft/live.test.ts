@@ -8,8 +8,8 @@
  * some are.
  */
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { RaftAdapter } from "@getloopscale/loopzero-gateway-raft";
+import type { MessageEvent } from "loopzero-gateway";
+import { RaftAdapter } from "loopzero-gateway-raft";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

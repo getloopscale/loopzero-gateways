@@ -1,4 +1,4 @@
-import { SeenIds } from "@getloopscale/loopzero-gateway";
+import { SeenIds } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NostrRelayClient, NostrRelayError } from "../src/relay-client.js";

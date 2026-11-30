@@ -1,4 +1,4 @@
-import * as gateway from "@getloopscale/loopzero-gateway";
+import * as gateway from "loopzero-gateway";
 import * as vitest from "vitest";
 
 import { describeChannelContract } from "../../../test-support/channel-contract.js";

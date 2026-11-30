@@ -1,12 +1,12 @@
 /**
  * `teamsChannel` — the Microsoft Teams channel described as data.
  *
- * Typed locally on purpose: this package declares `@getloopscale/loopzero-gateway` as a peer, and a published
+ * Typed locally on purpose: this package declares `loopzero-gateway` as a peer, and a published
  * `.d.ts` naming a core type an older release lacks would break a consumer on that floor. The object
  * is structurally a `ChannelDescriptor`; the integration package assigns it to one.
  */
 
-import { GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError } from "loopzero-gateway";
 
 import { TeamsAdapter } from "./adapter.js";
 import { rememberTeamsWebhook, teamsWebhook } from "./fetch-webhook.js";

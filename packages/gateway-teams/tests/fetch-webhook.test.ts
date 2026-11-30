@@ -1,6 +1,6 @@
 /** The Teams descriptor's webhook driven through `createWebhookHandler` with real Fetch requests. */
 
-import { type ChannelDescriptor, createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
+import { type ChannelDescriptor, createChannels, createWebhookHandler } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { teamsChannel } from "../src/channel.js";

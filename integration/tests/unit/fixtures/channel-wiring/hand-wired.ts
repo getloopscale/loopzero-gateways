@@ -18,9 +18,9 @@ import {
   GatewayRunner,
   type PlatformName,
   type WebhookRequest,
-} from "@getloopscale/loopzero-gateway";
-import { LineAdapter, type LineWebhookEnvelope, verifyLineSignature } from "@getloopscale/loopzero-gateway-line";
-import { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";
+} from "loopzero-gateway";
+import { LineAdapter, type LineWebhookEnvelope, verifyLineSignature } from "loopzero-gateway-line";
+import { TelegramAdapter } from "loopzero-gateway-telegram";
 
 /** The configuration both fixtures take. A missing or empty value is a refused channel. */
 export type ChannelWiringConfig = {

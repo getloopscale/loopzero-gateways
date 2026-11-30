@@ -1,8 +1,8 @@
-# @getloopscale/loopzero-gateway-agent
+# loopzero-gateway-agent
 
-The glue between a LoopZero SDK agent and `@getloopscale/loopzero-gateway` channels: run one turn to text, and
-send text to a channel rendered for its platform. Peer dependencies: `@getloopscale/loopzero-gateway`,
-`@getloopscale/loopzero-presenter`, `@getloopscale/loopzero-sdk`.
+The glue between a LoopZero SDK agent and `loopzero-gateway` channels: run one turn to text, and
+send text to a channel rendered for its platform. Peer dependencies: `loopzero-gateway`,
+`loopzero-presenter`, `loopzero-sdk`.
 
 ## `runAgentText(agent, prompt, options?)`
 
@@ -89,13 +89,13 @@ const runner = new GatewayRunner({
 
 ## `gatewayDeliverPort(adapters, options?)` and `parseChannelTarget(spec)`
 
-`gatewayDeliverPort` adapts gateway adapters to the `DeliverPort` of the `@getloopscale/loopzero-agents` scheduler. `adapters` is read on every send, so a platform that connects later is reached. The text is masked with `options.secrets`, rendered for the platform and sent to the channel as a group. A failure is `{ ok: false, error: { code } }`: `not_started` (no adapter for the platform), the adapter's refusal code, or `adapter_threw`.
+`gatewayDeliverPort` adapts gateway adapters to the `DeliverPort` of the `loopzero-agents` scheduler. `adapters` is read on every send, so a platform that connects later is reached. The text is masked with `options.secrets`, rendered for the platform and sent to the channel as a group. A failure is `{ ok: false, error: { code } }`: `not_started` (no adapter for the platform), the adapter's refusal code, or `adapter_threw`.
 
 `parseChannelTarget("<platform>:<channelId>")` splits at the first colon (Matrix room ids keep theirs) and throws `GatewayConfigurationError` with code `invalid_channel_target` when a part is missing.
 
 ```ts
-import { createScheduler } from "@getloopscale/loopzero-agents/tools";
-import { gatewayDeliverPort, parseChannelTarget } from "@getloopscale/loopzero-gateway-agent";
+import { createScheduler } from "loopzero-agents/tools";
+import { gatewayDeliverPort, parseChannelTarget } from "loopzero-gateway-agent";
 
 // The adapters you pass to GatewayRunner; the list is read on every send.
 const adapters = [slackAdapter, telegramAdapter];
@@ -112,8 +112,8 @@ const target = parseChannelTarget("slack:C0123"); // { platform: "slack", channe
 `createTrigger` runs a fresh agent on each signed webhook and sends the answer to a channel. `handle(request)` answers 401 for a bad signature (the body is not read), 400 for a delivery id over 256 chars, 503 while the reply adapter is not started (the id is not remembered, so the sender's retry runs), 200 for a delivery id seen before (the last `rememberDeliveries`, default 1000, are kept), and otherwise 202 at once while the run continues in the background. The prompt is `instructions`, a fixed untrusted-data notice, then the body framed by `frameUntrusted("payload", body)`, which escapes a forged closing tag. A failed run or undelivered reply is written as one line holding a code only. `idle()` resolves when every started run has ended. `verify` takes any function of loopzero's `VerifyFn` shape, so this package does not depend on `loopzero`.
 
 ```ts
-import { github } from "@getloopscale/loopzero/server/webhook";
-import { createTrigger } from "@getloopscale/loopzero-gateway-agent";
+import { github } from "loopzero/server/webhook";
+import { createTrigger } from "loopzero-gateway-agent";
 
 const trigger = createTrigger({
   name: "github",
@@ -161,7 +161,7 @@ commands in every case. Register it before the agent handler, and use the same k
 and `ask`.
 
 ```ts
-import { PermissionEngine, PermissionPlugin } from "@getloopscale/loopzero-sdk";
+import { PermissionEngine, PermissionPlugin } from "loopzero-sdk";
 
 const approver = createChatApprover({
   conversationOf: (event) => router.sessionKey(event),

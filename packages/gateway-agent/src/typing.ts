@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import type { BasePlatformAdapter, GatewayContext, MessageEvent } from "@getloopscale/loopzero-gateway";
+import type { BasePlatformAdapter, GatewayContext, MessageEvent } from "loopzero-gateway";
 
 /**
  * The id the platform gave the inbound message, which is what `react` takes: `event.id` is the
@@ -20,7 +20,7 @@ export function inboundMessageId(event: MessageEvent): string {
 
 function gatewayVersion(): string {
   try {
-    const pkg = createRequire(import.meta.url)("@getloopscale/loopzero-gateway/package.json") as {
+    const pkg = createRequire(import.meta.url)("loopzero-gateway/package.json") as {
       version?: string;
     };
     return pkg.version ?? "unknown";
@@ -61,7 +61,7 @@ export async function ackReaction(
   if (viaCtx === undefined && adapter === undefined && !warned) {
     warned = true;
     console.warn(
-      `[gateway-agent] ackEmoji skipped: @getloopscale/loopzero-gateway ${gatewayVersion()} gives no ctx.react and no adapter for ${event.platform} was passed in \`adapters\``,
+      `[gateway-agent] ackEmoji skipped: loopzero-gateway ${gatewayVersion()} gives no ctx.react and no adapter for ${event.platform} was passed in \`adapters\``,
     );
   }
   try {

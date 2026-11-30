@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-google-chat",
+  "name": "loopzero-gateway-google-chat",
   "version": "0.1.0",
-  "description": "Google Chat platform adapter for @getloopscale/loopzero-gateway: verifies Chat's signed requests and replies through the Chat REST API.",
+  "description": "Google Chat platform adapter for loopzero-gateway: verifies Chat's signed requests and replies through the Chat REST API.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -41,11 +41,11 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0",
+    "loopzero-gateway": ">=0.1.0 <1.0.0",
     "express": "^4.18.0 || ^5.0.0"
   },
   "devDependencies": {
-    "@getloopscale/loopzero-gateway": "workspace:*",
+    "loopzero-gateway": "workspace:*",
     "@types/express": "^5.0.6",
     "express": "^5.2.1",
     "tsup": "^8.5.0",

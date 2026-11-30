@@ -6,7 +6,7 @@
 
 import crypto from "node:crypto";
 
-import { verifyDigest } from "@getloopscale/loopzero-gateway";
+import { verifyDigest } from "loopzero-gateway";
 
 export function computeZaloSignature(
   appId: string,

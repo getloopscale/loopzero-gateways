@@ -1,5 +1,5 @@
-import type { AdapterCapabilities } from "@getloopscale/loopzero-gateway";
-import type { AgentOutputEvent } from "@getloopscale/loopzero-presenter";
+import type { AdapterCapabilities } from "loopzero-gateway";
+import type { AgentOutputEvent } from "loopzero-presenter";
 
 /** Per event kind: `true` shows a progress line, `false` hides it. Wins over the derived tier. */
 export interface ProgressOverrides {

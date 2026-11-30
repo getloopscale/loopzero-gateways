@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-wecom
+# loopzero-gateway-wecom
 
-WeCom (企业微信) **self-built application** platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+WeCom (企业微信) **self-built application** platform adapter for [`loopzero-gateway`](../gateway).
 Inbound is the application's callback URL (signed, AES-encrypted XML); outbound is the application
 message API (`POST https://qyapi.weixin.qq.com/cgi-bin/message/send`). The access token is fetched
 from the CorpID and Secret and refreshed before it expires.
@@ -8,8 +8,8 @@ from the CorpID and Secret and refreshed before it expires.
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { WeComAdapter } from "@getloopscale/loopzero-gateway-wecom";
+import { GatewayRunner } from "loopzero-gateway";
+import { WeComAdapter } from "loopzero-gateway-wecom";
 
 const adapter = new WeComAdapter({
   corpId: process.env.WECOM_CORP_ID!,
@@ -48,12 +48,12 @@ written from WeCom's server API documentation and tested against a scripted fake
 
 ## Capabilities
 
-`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `@getloopscale/loopzero-gateway`.
+`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `loopzero-gateway`.
 
 ## Channel descriptor
 
 `wecomChannel` describes the channel as data, for `createChannels` and `configFromEnv` from
-`@getloopscale/loopzero-gateway`.
+`loopzero-gateway`.
 
 | Field | Env | Required | Secret |
 | --- | --- | --- | --- |
@@ -64,8 +64,8 @@ written from WeCom's server API documentation and tested against a scripted fake
 | `encodingAesKey` | `WECOM_ENCODING_AES_KEY` | yes | yes |
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { wecomChannel } from "@getloopscale/loopzero-gateway-wecom";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { wecomChannel } from "loopzero-gateway-wecom";
 
 const { config, missing } = configFromEnv(wecomChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([
@@ -86,8 +86,8 @@ naming the key) and makes no network call.
 `wecomChannel` declares `transport: "webhook"`, so one Fetch route serves it:
 
 ```ts
-import { configFromEnv, createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
-import { wecomChannel } from "@getloopscale/loopzero-gateway-wecom";
+import { configFromEnv, createChannels, createWebhookHandler } from "loopzero-gateway";
+import { wecomChannel } from "loopzero-gateway-wecom";
 
 const { adapters, channels } = createChannels([
   { descriptor: wecomChannel, config: configFromEnv(wecomChannel, process.env).config },

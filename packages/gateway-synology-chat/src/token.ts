@@ -2,7 +2,7 @@
  * The callback token check, in constant time.
  */
 
-import { safeEqualString } from "@getloopscale/loopzero-gateway";
+import { safeEqualString } from "loopzero-gateway";
 
 /**
  * Whether `received` equals `expected`, compared in constant time by the core `safeEqualString`.

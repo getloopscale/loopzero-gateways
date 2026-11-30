@@ -1,10 +1,10 @@
-# @getloopscale/loopzero-gateway-wechat
+# loopzero-gateway-wechat
 
 ## 0.3.1
 
 ### Patch Changes
 
-- a9940a8: Compare webhook signatures and callback tokens with the core `verifyDigest` and `safeEqualString` instead of local `timingSafeEqual` copies. Raises the `@getloopscale/loopzero-gateway` peer floor to `>=0.26.0`.
+- a9940a8: Compare webhook signatures and callback tokens with the core `verifyDigest` and `safeEqualString` instead of local `timingSafeEqual` copies. Raises the `loopzero-gateway` peer floor to `>=0.26.0`.
 - 9fb0994: Share the adapter test cases between WeCom and WeChat. Test-only change.
 
 ## 0.3.0
@@ -12,7 +12,7 @@
 ### Minor Changes
 
 - 7ef8ea2: The `wechatChannel`, `wecomChannel` and `teamsChannel` descriptors now declare `transport: "webhook"` with a `webhook.handle`, so a host mounts them with `createWebhookHandler`. WeChat and WeCom answer the server-URL check and verify the query signature, returning the adapter's status and body unchanged; Teams verifies the connector token with the client id alone and answers each refusal with its retry status. The Express listeners are unchanged.
-- cb0207e: Export a `ChannelDescriptor` with env bindings: `xChannel`, `wechatChannel` and `wecomChannel`, for `createChannels` and `configFromEnv`. The `@getloopscale/loopzero-gateway` peer range is now `>=0.22.0 <1.0.0`.
+- cb0207e: Export a `ChannelDescriptor` with env bindings: `xChannel`, `wechatChannel` and `wecomChannel`, for `createChannels` and `configFromEnv`. The `loopzero-gateway` peer range is now `>=0.22.0 <1.0.0`.
 
 ### Patch Changes
 
@@ -39,8 +39,8 @@
 
 ### Minor Changes
 
-- 3efe7e7: Add `@getloopscale/loopzero-gateway-wechat`, a WeChat (Weixin) Official Account adapter.
+- 3efe7e7: Add `loopzero-gateway-wechat`, a WeChat (Weixin) Official Account adapter.
 
   `WeChatAdapter` verifies the server-URL signature (`handleWebhook`), turns text messages into
   messages and replies through the customer-service message API, splitting a reply over 600
-  characters. Requires `@getloopscale/loopzero-gateway` 0.12.0 or later. Not yet run against a live account.
+  characters. Requires `loopzero-gateway` 0.12.0 or later. Not yet run against a live account.

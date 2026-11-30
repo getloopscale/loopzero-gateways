@@ -1,7 +1,7 @@
 /**
  * The Nostr channel described as data.
  *
- * Typed locally on purpose: this package declares `@getloopscale/loopzero-gateway` as a peer, and a published
+ * Typed locally on purpose: this package declares `loopzero-gateway` as a peer, and a published
  * `.d.ts` naming a core type a consumer's floor lacks would break that consumer. The object is
  * structurally a `ChannelDescriptor`.
  *
@@ -13,7 +13,7 @@ import {
   channelConfigReaders,
   GatewayConfigurationError,
   type GatewayConfigurationErrorOptions,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { NostrAdapter } from "./adapter.js";
 import { NostrKeyError } from "./keys.js";
 import { NostrRelayError } from "./relay-client.js";

@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TeamsAdapter } from "../src/adapter.js";
@@ -46,8 +46,8 @@ const tempDirs: string[] = [];
  */
 async function loadRoute(verifierOptions: Record<string, unknown>): Promise<OnTeamsRequest> {
   const source = readmeRouteSource();
-  if (!source.includes('from "@getloopscale/loopzero-gateway-teams"')) {
-    throw new Error("the README route no longer imports from @getloopscale/loopzero-gateway-teams");
+  if (!source.includes('from "loopzero-gateway-teams"')) {
+    throw new Error("the README route no longer imports from loopzero-gateway-teams");
   }
   if (!source.includes("export async function onTeamsRequest(")) {
     throw new Error("the README route no longer exports onTeamsRequest");
@@ -75,7 +75,7 @@ async function loadRoute(verifierOptions: Record<string, unknown>): Promise<OnTe
     [
       "// biome-ignore-all lint: generated from README.md",
       "const { clientId, clientSecret, tenantId } = (globalThis as any).__teamsReadmeRoute;",
-      source.replace('from "@getloopscale/loopzero-gateway-teams"', `from ${JSON.stringify(shim)}`),
+      source.replace('from "loopzero-gateway-teams"', `from ${JSON.stringify(shim)}`),
     ].join("\n"),
   );
   (globalThis as Record<string, unknown>).__teamsReadmeRoute = {

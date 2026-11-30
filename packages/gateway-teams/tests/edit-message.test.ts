@@ -9,7 +9,7 @@
  * behaviours (gateway-preview-streaming, Phase 2).
  */
 
-import type { OutboundMessage } from "@getloopscale/loopzero-gateway";
+import type { OutboundMessage } from "loopzero-gateway";
 import { describe, expect, it, vi } from "vitest";
 
 import { TeamsAdapter } from "../src/adapter.js";

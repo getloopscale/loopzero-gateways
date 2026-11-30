@@ -4,7 +4,7 @@
  * Moved out of `adapter.ts` unchanged (B-674) to keep that file within its 500-line budget.
  */
 
-import type { OutboundMessage } from "@getloopscale/loopzero-gateway";
+import type { OutboundMessage } from "loopzero-gateway";
 
 /**
  * The `textFormat` fragment for a declared format, or nothing.

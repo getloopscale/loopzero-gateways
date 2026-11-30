@@ -6,7 +6,7 @@
 import { Buffer } from "node:buffer";
 import { generateKeyPairSync, type KeyObject, sign } from "node:crypto";
 
-import { verifyRs256Jwt } from "@getloopscale/loopzero-gateway";
+import { verifyRs256Jwt } from "loopzero-gateway";
 import { beforeAll, describe, expect, it } from "vitest";
 
 async function verifiesRs256(rawToken: string, publicKey: KeyObject): Promise<boolean> {

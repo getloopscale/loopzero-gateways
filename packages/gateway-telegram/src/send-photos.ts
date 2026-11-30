@@ -13,8 +13,8 @@
  * here rather than in `adapter.ts` avoids an import cycle.
  */
 
-import type { OutboundAttachment, OutboundMessage, SendResult } from "@getloopscale/loopzero-gateway";
 import { type Api, GrammyError, HttpError, InputFile } from "grammy";
+import type { OutboundAttachment, OutboundMessage, SendResult } from "loopzero-gateway";
 import { splitForTelegram } from "./split.js";
 
 /** Telegram's limit on a photo caption, in UTF-16 units (Bot API `sendPhoto`). */

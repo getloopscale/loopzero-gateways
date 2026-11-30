@@ -15,7 +15,7 @@
 
 ## Context and Problem Statement
 
-`@getloopscale/loopzero-gateway` defines `MessageEvent` (`packages/gateway/src/types/message-event.ts`)
+`loopzero-gateway` defines `MessageEvent` (`packages/gateway/src/types/message-event.ts`)
 as a **closed** discriminated union: all 10 platform event interfaces
 (`TelegramMessageEvent`, `DiscordMessageEvent`, …) are declared in core and
 folded into one union keyed by `platform`.

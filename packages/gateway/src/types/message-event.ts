@@ -327,7 +327,7 @@ export interface MatrixMessageEvent extends BaseMessageEvent {
  * A third-party gateway registers itself from its own package:
  *
  * ```typescript
- * declare module "@getloopscale/loopzero-gateway" {
+ * declare module "loopzero-gateway" {
  *   interface PlatformEventRegistry {
  *     acmechat: AcmeChatMessageEvent;
  *   }

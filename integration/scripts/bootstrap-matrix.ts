@@ -15,9 +15,9 @@
  * reads a hosted platform's credentials and cannot tell the difference.
  *
  * Run:
- *   pnpm --filter @getloopscale/loopzero-gateway-integration matrix:up      # boot + provision
- *   pnpm --filter @getloopscale/loopzero-gateway-integration integration            # run
- *   pnpm --filter @getloopscale/loopzero-gateway-integration matrix:down    # destroy
+ *   pnpm --filter loopzero-gateway-integration matrix:up      # boot + provision
+ *   pnpm --filter loopzero-gateway-integration integration            # run
+ *   pnpm --filter loopzero-gateway-integration matrix:down    # destroy
  */
 
 import { spawnSync } from "node:child_process";
@@ -135,7 +135,7 @@ if (bootstrapToken === undefined) {
   process.stderr.write(
     "could not read the bootstrap registration token from the homeserver log.\n" +
       "Continuwuity prints it once at first start, so a reused volume will not have it:\n" +
-      "run `pnpm --filter @getloopscale/loopzero-gateway-integration matrix:down` and try again.\n",
+      "run `pnpm --filter loopzero-gateway-integration matrix:down` and try again.\n",
   );
   process.exit(1);
 }
@@ -211,7 +211,7 @@ process.stdout.write(
     `room:        ${roomId}`,
     "",
     "MATRIX_* written to integration/.env. Run: pnpm integration",
-    "Tear down with: pnpm --filter @getloopscale/loopzero-gateway-integration matrix:down",
+    "Tear down with: pnpm --filter loopzero-gateway-integration matrix:down",
     "",
   ].join("\n"),
 );

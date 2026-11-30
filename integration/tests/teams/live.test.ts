@@ -17,7 +17,7 @@
  * LINE.
  */
 
-import { TeamsAdapter } from "@getloopscale/loopzero-gateway-teams";
+import { TeamsAdapter } from "loopzero-gateway-teams";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";
