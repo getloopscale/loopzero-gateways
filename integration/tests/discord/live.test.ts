@@ -12,7 +12,7 @@
  * the intent being switched off in the developer portal months from now.
  */
 
-import { DiscordAdapter } from "@getloopscale/loopzero-gateway-discord";
+import { DiscordAdapter } from "loopzero-gateway-discord";
 import { expect, it } from "vitest";
 
 import { optional, required, runMarker } from "../../src/credentials.js";

@@ -9,7 +9,7 @@
  * @internal
  */
 
-import { chunkText } from "@getloopscale/loopzero-gateway";
+import { chunkText } from "loopzero-gateway";
 
 /**
  * Sentinel runtime export — workaround for rollup-plugin-dts deep type-only

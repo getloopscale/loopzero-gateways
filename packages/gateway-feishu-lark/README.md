@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-feishu-lark
+# loopzero-gateway-feishu-lark
 
-Feishu / Lark platform adapter for [`@getloopscale/loopzero-gateway`](../gateway), built on the open platform's
+Feishu / Lark platform adapter for [`loopzero-gateway`](../gateway), built on the open platform's
 own SDK, [`@larksuiteoapi/node-sdk`](https://github.com/larksuite/node-sdk).
 
 ## How inbound arrives
@@ -12,7 +12,7 @@ long-connection event mode for the app and subscribe to `im.message.receive_v1`.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-feishu-lark @larksuiteoapi/node-sdk
+pnpm add loopzero-gateway loopzero-gateway-feishu-lark @larksuiteoapi/node-sdk
 ```
 
 The SDK is an optional peer: the adapter loads it the first time it connects.
@@ -20,8 +20,8 @@ The SDK is an optional peer: the adapter loads it the first time it connects.
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { FeishuLarkAdapter } from "@getloopscale/loopzero-gateway-feishu-lark";
+import { GatewayRunner } from "loopzero-gateway";
+import { FeishuLarkAdapter } from "loopzero-gateway-feishu-lark";
 
 const adapter = new FeishuLarkAdapter({
   appId: process.env.LARK_APP_ID ?? "",
@@ -75,21 +75,21 @@ await runner.start();
 
 Status on 2026-11-05: **not run** in the factory sandbox; no Feishu/Lark account or
 app credentials were supplied. Offline transport and runner tests do not establish
-real-account send/receive or LoopBot deployment parity.
+real-account send/receive or LoopClaw deployment parity.
 
 To complete verification, enable the bot capability and message event subscription
 for an installed custom app, grant its message send/receive permissions, and run
 the example above with that app's credentials. Send a unique text from a real user
 to the bot and confirm the matching `you said:` reply in the same chat. Record the
 UTC date, domain, redacted app/chat identifiers, inbound message ID and outbound
-message ID, and the command used. For LoopBot, supply this adapter to its
+message ID, and the command used. For LoopClaw, supply this adapter to its
 `GatewayRunner` and verify its handler's reply in the chat; keep protocol handling
 inside this package. Never include app secrets or access tokens in the record.
 
 ## Channel descriptor
 
 `feishuLarkChannel` describes this channel as data for `createChannels` and `configFromEnv` in
-`@getloopscale/loopzero-gateway`: a `socket` channel (the adapter opens its own long connection).
+`loopzero-gateway`: a `socket` channel (the adapter opens its own long connection).
 
 | Config key | Environment variable | Required | Secret |
 | --- | --- | --- | --- |
@@ -98,8 +98,8 @@ inside this package. Never include app secrets or access tokens in the record.
 | `domain` | `FEISHU_LARK_DOMAIN` (`feishu` or `lark`) | no | no |
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { feishuLarkChannel } from "@getloopscale/loopzero-gateway-feishu-lark";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { feishuLarkChannel } from "loopzero-gateway-feishu-lark";
 
 const { config, missing, secrets } = configFromEnv(feishuLarkChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: feishuLarkChannel, config }]);

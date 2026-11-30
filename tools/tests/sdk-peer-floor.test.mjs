@@ -19,39 +19,39 @@ function atLeast(version, minimum) {
   return true;
 }
 
-describe("@getloopscale/loopzero-sdk peer ceiling", () => {
+describe("loopzero-sdk peer ceiling", () => {
   it.each([
     ["gateway", ">=0.1.0 <1.0.0"],
     ["gateway-agent", ">=0.1.0 <1.0.0"],
   ])("%s admits the sdk majors its range names", (pkg, range) => {
-    expect(read(pkg).peerDependencies["@getloopscale/loopzero-sdk"]).toBe(range);
+    expect(read(pkg).peerDependencies["loopzero-sdk"]).toBe(range);
   });
 });
 
-describe("@getloopscale/loopzero-sdk peer floor", () => {
+describe("loopzero-sdk peer floor", () => {
   it.each(["gateway", "gateway-agent"])(
     "%s does not admit sdk releases with broken declarations",
     (pkg) => {
-      const range = read(pkg).peerDependencies["@getloopscale/loopzero-sdk"];
+      const range = read(pkg).peerDependencies["loopzero-sdk"];
       expect(atLeast(lowerBound(range), [0, 1, 0])).toBe(true);
     },
   );
 
-  // gateway-agent's public declarations import `@getloopscale/loopzero-presenter`, and every presenter its
-  // range admits names its own `@getloopscale/loopzero-sdk` peer. An sdk below that peer's floor installs no
+  // gateway-agent's public declarations import `loopzero-presenter`, and every presenter its
+  // range admits names its own `loopzero-sdk` peer. An sdk below that peer's floor installs no
   // presenter gateway-agent accepts, so the range would advertise combinations that cannot exist.
   // The presenter read here is the one the lockfile installs for gateway-agent, which is its
   // declared floor.
   it("gateway-agent admits no sdk below the floor its presenter floor requires", () => {
     const agent = read("gateway-agent");
     const presenter = readJson(
-      "../../packages/gateway-agent/node_modules/@getloopscale/loopzero-presenter/package.json",
+      "../../packages/gateway-agent/node_modules/loopzero-presenter/package.json",
     );
     expect(presenter.version).toBe(
-      lowerBound(agent.peerDependencies["@getloopscale/loopzero-presenter"]).join("."),
+      lowerBound(agent.peerDependencies["loopzero-presenter"]).join("."),
     );
-    const sdkFloor = lowerBound(agent.peerDependencies["@getloopscale/loopzero-sdk"]);
-    const presenterNeeds = lowerBound(presenter.peerDependencies["@getloopscale/loopzero-sdk"]);
+    const sdkFloor = lowerBound(agent.peerDependencies["loopzero-sdk"]);
+    const presenterNeeds = lowerBound(presenter.peerDependencies["loopzero-sdk"]);
     expect(atLeast(sdkFloor, presenterNeeds)).toBe(true);
   });
 });

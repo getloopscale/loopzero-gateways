@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-wechat",
+  "name": "loopzero-gateway-wechat",
   "version": "0.1.0",
-  "description": "WeChat Official Account platform adapter for @getloopscale/loopzero-gateway (signed XML webhook in, customer-service message API out).",
+  "description": "WeChat Official Account platform adapter for loopzero-gateway (signed XML webhook in, customer-service message API out).",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -41,10 +41,10 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.1.0 <1.0.0"
   },
   "devDependencies": {
-    "@getloopscale/loopzero-gateway": "workspace:*",
+    "loopzero-gateway": "workspace:*",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11"

@@ -14,7 +14,7 @@ describe("stripDiffRemovals", () => {
     // the rename it exists to describe.
     const markdown = [
       "```diff",
-      '-import { payments } from "@getloopscale/loopzero-plugin-payments";',
+      '-import { payments } from "loopzero-plugin-payments";',
       "```",
     ].join("\n");
 
@@ -24,21 +24,21 @@ describe("stripDiffRemovals", () => {
   it("keeps the line the reader should end up with", () => {
     const markdown = [
       "```diff",
-      '-import { payments } from "@getloopscale/loopzero-plugin-payments";',
-      '+import { payments } from "@getloopscale/loopzero-plugin-payments/stripe";',
+      '-import { payments } from "loopzero-plugin-payments";',
+      '+import { payments } from "loopzero-plugin-payments/stripe";',
       "```",
     ].join("\n");
 
     const claims = importsIn("guide.md", markdown);
 
     expect(claims).toHaveLength(1);
-    expect(claims[0].specifier).toBe("@getloopscale/loopzero-plugin-payments/stripe");
+    expect(claims[0].specifier).toBe("loopzero-plugin-payments/stripe");
   });
 
   it("keeps a list bullet that is not inside a diff fence", () => {
     // A `-` outside a ```diff block is markdown, and stripping it would silently blind the gate to
     // every import documented in a bulleted list.
-    const markdown = ['- see: `import { A } from "@getloopscale/loopzero-gateway";`'].join("\n");
+    const markdown = ['- see: `import { A } from "loopzero-gateway";`'].join("\n");
 
     expect(importsIn("readme.md", markdown)).toHaveLength(1);
   });
@@ -46,10 +46,10 @@ describe("stripDiffRemovals", () => {
   it("stops treating `-` as a removal once the diff fence closes", () => {
     const markdown = [
       "```diff",
-      '-import { Gone } from "@getloopscale/loopzero-gateway";',
+      '-import { Gone } from "loopzero-gateway";',
       "```",
       "",
-      '- `import { Kept } from "@getloopscale/loopzero-gateway";`',
+      '- `import { Kept } from "loopzero-gateway";`',
     ].join("\n");
 
     const claims = importsIn("readme.md", markdown);
@@ -58,7 +58,7 @@ describe("stripDiffRemovals", () => {
   });
 
   it("does not treat a non-diff fence as a diff", () => {
-    const markdown = ["```ts", '// -import { A } from "@getloopscale/loopzero-gateway";', "```"].join("\n");
+    const markdown = ["```ts", '// -import { A } from "loopzero-gateway";', "```"].join("\n");
 
     expect(stripDiffRemovals(markdown)).toBe(markdown);
   });
@@ -69,8 +69,8 @@ describe("stripDiffRemovals", () => {
     const markdown = [
       "# Title",
       "```diff",
-      '-import { Gone } from "@getloopscale/loopzero-gateway";',
-      '+import { Kept } from "@getloopscale/loopzero-gateway";',
+      '-import { Gone } from "loopzero-gateway";',
+      '+import { Kept } from "loopzero-gateway";',
       "```",
     ].join("\n");
 
@@ -80,18 +80,18 @@ describe("stripDiffRemovals", () => {
 
 describe("importsIn", () => {
   it("reads every specifier, not only our own scope", () => {
-    // The first version matched `@getloopscale/loopzero-*` alone. `loopzero-plugins` found ten documented names
+    // The first version matched `loopzero-*` alone. `loopzero-plugins` found ten documented names
     // missing from the framework itself while a gate scoped that way reported all-clear.
     const markdown = [
-      'import { route } from "@getloopscale/loopzero/server";',
+      'import { route } from "loopzero/server";',
       'import { z } from "zod";',
-      'import { Adapter } from "@getloopscale/loopzero-gateway";',
+      'import { Adapter } from "loopzero-gateway";',
     ].join("\n");
 
     expect(importsIn("readme.md", markdown).map((claim) => claim.specifier)).toEqual([
-      "@getloopscale/loopzero/server",
+      "loopzero/server",
       "zod",
-      "@getloopscale/loopzero-gateway",
+      "loopzero-gateway",
     ]);
   });
 
@@ -102,7 +102,7 @@ describe("importsIn", () => {
   it("strips the `type` modifier from names", () => {
     const claims = importsIn(
       "readme.md",
-      'import { type MessageEvent, Adapter } from "@getloopscale/loopzero-gateway";',
+      'import { type MessageEvent, Adapter } from "loopzero-gateway";',
     );
 
     expect(claims[0].names).toEqual(["MessageEvent", "Adapter"]);
@@ -111,13 +111,13 @@ describe("importsIn", () => {
   it("drops ellipsis and other prose stand-ins that are not identifiers", () => {
     // `import { Adapter, … } from` appears in abbreviated examples. Handing `…` to the compiler
     // produces a syntax error in the probe, which reports as drift against an innocent document.
-    const claims = importsIn("readme.md", 'import { Adapter, … } from "@getloopscale/loopzero-gateway";');
+    const claims = importsIn("readme.md", 'import { Adapter, … } from "loopzero-gateway";');
 
     expect(claims[0].names).toEqual(["Adapter"]);
   });
 
   it("yields nothing when an import names no identifier at all", () => {
-    expect(importsIn("readme.md", 'import { … } from "@getloopscale/loopzero-gateway";')).toEqual([]);
+    expect(importsIn("readme.md", 'import { … } from "loopzero-gateway";')).toEqual([]);
   });
 });
 

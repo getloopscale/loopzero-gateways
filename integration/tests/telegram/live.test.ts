@@ -19,7 +19,7 @@
  * mislead the next person to read it, whether or not today's code notices.
  */
 
-import { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";
+import { TelegramAdapter } from "loopzero-gateway-telegram";
 import { expect, it } from "vitest";
 
 import { optional, required, runMarker } from "../../src/credentials.js";
@@ -138,7 +138,7 @@ describeLiveInbound(TELEGRAM, "inbound round trip", () => {
     // first version of this file got that wrong.
     //
     // `TELEGRAM_TEST_SESSION` is an MTProto session string for a throwaway user
-    // account, minted once by `pnpm --filter @getloopscale/loopzero-gateway-integration
+    // account, minted once by `pnpm --filter loopzero-gateway-integration
     // session:telegram`. After that one login there is no human in the loop.
     const session = optional("TELEGRAM_TEST_SESSION");
     if (session === undefined) {

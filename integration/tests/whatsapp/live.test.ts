@@ -24,7 +24,7 @@
  * same reason as LINE.
  */
 
-import { WhatsAppAdapter, WhatsAppCloudBackend } from "@getloopscale/loopzero-gateway-whatsapp";
+import { WhatsAppAdapter, WhatsAppCloudBackend } from "loopzero-gateway-whatsapp";
 import { expect, it } from "vitest";
 
 import { optional, required, runMarker } from "../../src/credentials.js";

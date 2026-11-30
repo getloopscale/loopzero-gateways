@@ -4,7 +4,7 @@
  * @public
  */
 
-import { chunkByGrapheme } from "@getloopscale/loopzero-gateway";
+import { chunkByGrapheme } from "loopzero-gateway";
 
 /**
  * The most characters one message carries here. WeChat caps a text message at 2048 bytes of

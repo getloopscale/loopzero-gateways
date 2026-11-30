@@ -23,18 +23,18 @@ describe("check-peer-floor", () => {
   it("finds every adapter with a readable floor, and the twelve raised floors", () => {
     const byName = Object.fromEntries(publishableAdapters().map((a) => [a.name, a.floor]));
     for (const a of Object.values(byName)) expect(a).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(byName["@getloopscale/loopzero-gateway-zalo"]).toBe("0.1.0");
-    expect(byName["@getloopscale/loopzero-gateway-qq"]).toBe("0.1.0");
-    expect(byName["@getloopscale/loopzero-gateway-buzz"]).toBe("0.1.0");
-    expect(byName["@getloopscale/loopzero-gateway-clickclack"]).toBe("0.1.0");
-    expect(byName["@getloopscale/loopzero-gateway-feishu-lark"]).toBe("0.1.0");
+    expect(byName["loopzero-gateway-zalo"]).toBe("0.1.0");
+    expect(byName["loopzero-gateway-qq"]).toBe("0.1.0");
+    expect(byName["loopzero-gateway-buzz"]).toBe("0.1.0");
+    expect(byName["loopzero-gateway-clickclack"]).toBe("0.1.0");
+    expect(byName["loopzero-gateway-feishu-lark"]).toBe("0.1.0");
   });
 });
 
 describe("check-peer-floor main", () => {
   it("exits 1 when an import fails, naming the adapter, and 0 when all succeed", async () => {
     const calls = [];
-    const argv = ["--adapter", "@getloopscale/loopzero-gateway-zalo@0.1.0", "--core", "0.12.0"];
+    const argv = ["--adapter", "loopzero-gateway-zalo@0.1.0", "--core", "0.12.0"];
     const bad = await main(argv, {
       install: (c) => {
         calls.push(c);
@@ -44,8 +44,8 @@ describe("check-peer-floor main", () => {
     expect(bad).toBe(1);
     expect(calls).toEqual([
       {
-        adapterSpec: "@getloopscale/loopzero-gateway-zalo@0.1.0",
-        adapterName: "@getloopscale/loopzero-gateway-zalo",
+        adapterSpec: "loopzero-gateway-zalo@0.1.0",
+        adapterName: "loopzero-gateway-zalo",
         coreVersion: "0.12.0",
       },
     ]);
@@ -61,8 +61,8 @@ describe("check-peer-floor main", () => {
       },
     });
     expect(code).toBe(0);
-    expect(seen["@getloopscale/loopzero-gateway-zalo"]).toBe("0.1.0");
-    expect(seen["@getloopscale/loopzero-gateway-qq"]).toBe("0.1.0");
+    expect(seen["loopzero-gateway-zalo"]).toBe("0.1.0");
+    expect(seen["loopzero-gateway-qq"]).toBe("0.1.0");
   });
 
   it("rejects --adapter without --core", async () => {
@@ -76,7 +76,7 @@ describe("gateway-x peer floor", () => {
       JSON.parse(
         readFileSync(new URL(`../../packages/${p}/package.json`, import.meta.url), "utf8"),
       );
-    const floor = floorOf(read("gateway-x").peerDependencies["@getloopscale/loopzero-gateway"]);
+    const floor = floorOf(read("gateway-x").peerDependencies["loopzero-gateway"]);
     expect(floor).toBe("0.1.0");
     const num = (v) => v.split(".").map(Number);
     const [a, b] = [num(read("gateway").version), num(floor)];

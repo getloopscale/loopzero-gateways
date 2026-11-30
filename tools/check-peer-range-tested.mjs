@@ -27,6 +27,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { isFirstPartyPackage } from "./lib/first-party.mjs";
 import { publishedPackages } from "./lib/published-entries.mjs";
 
 const LABEL = "peer-range-tested";
@@ -70,7 +71,7 @@ let untested = 0;
 for (const pkg of packages) {
   const manifest = JSON.parse(readFileSync(join(pkg.dir, "package.json"), "utf8"));
   for (const [dep, range] of Object.entries(manifest.peerDependencies ?? {})) {
-    if (dep.startsWith("@getloopscale/loopzero-")) continue; // a workspace sibling, not a platform SDK
+    if (isFirstPartyPackage(dep)) continue; // a workspace sibling, not a platform SDK
     const installed = join(pkg.dir, "node_modules", dep, "package.json");
     if (!existsSync(installed)) {
       untested += 1; // nothing installed for this package to load — nothing to compare

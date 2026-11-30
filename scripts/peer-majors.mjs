@@ -3,9 +3,9 @@
  * Every third-party peer range these packages declare, expanded into the majors it claims.
  *
  * WHY THIS EXISTS. A peer range is a promise about an interval, and this repository was keeping
- * exactly one point of each. Measured 2026-08-31 with `@getloopscale/loopzero-dep-check@0.9.2 floors`: the
+ * exactly one point of each. Measured 2026-08-31 with `loopzero-dep-check@0.9.2 floors`: the
  * dependency gate exercises the floor of every declared range **among the organisation's own
- * packages** and no third-party range at all — eleven findings, all `@getloopscale/loopzero-*`. So
+ * packages** and no third-party range at all — eleven findings, all `loopzero-*`. So
  * `@mattermost/client ^9.0.0 || ^11.0.0` was verified at 11.9.0 and never at 9.x,
  * `@slack/bolt ^4.0.0 || ^5.0.0` at 4.x and never at 5.x, `express ^4.18.0 || ^5.0.0` at 5.x and
  * never at 4.x. Two adapters declared a range and no devDependency at all, so what their suite ran
@@ -18,7 +18,7 @@
  * matrix means the code still compiles and packages against that major, not that the platform still
  * answers the same way.
  *
- * WHY NOT EXTEND `@getloopscale/loopzero-dep-check`. That tool is the organisation's, pinned and shared by ten
+ * WHY NOT EXTEND `loopzero-dep-check`. That tool is the organisation's, pinned and shared by ten
  * repositories; its scope is sibling packages by design. Forking it to reach third-party ranges
  * would put a local change behind an org-wide pin. This stays here, where the ranges are declared.
  *
@@ -28,6 +28,8 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
+import { isFirstPartyPackage } from "../tools/lib/first-party.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const PACKAGES = join(ROOT, "packages");
@@ -227,7 +229,7 @@ function thirdPartyDeclarations() {
     Object.entries(manifest.peerDependencies ?? {})
       // Siblings are dep-check's job — its floor leg already covers them, and duplicating that
       // here would put one claim behind two gates that can disagree.
-      .filter(([dep]) => !dep.startsWith("@getloopscale/loopzero-"))
+      .filter(([dep]) => !isFirstPartyPackage(dep))
       .map(([dep, range]) => [manifest.name, dep, range]),
   );
 }

@@ -7,7 +7,7 @@
  * every value before the constructor runs and starts no process (signal-cli starts in `connect()`).
  */
 
-import { channelConfigReaders } from "@getloopscale/loopzero-gateway";
+import { channelConfigReaders } from "loopzero-gateway";
 
 import { type ConfigField, field } from "../../../shared/channel-config-field.js";
 import { SignalAdapter } from "./adapter.js";

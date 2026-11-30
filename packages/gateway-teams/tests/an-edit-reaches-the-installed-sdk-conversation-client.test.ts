@@ -15,7 +15,7 @@
 
 import * as sdkInstalled from "@microsoft/teams.apps";
 import * as sdk21 from "@microsoft/teams.apps-2-1";
-import type { OutboundMessage } from "@getloopscale/loopzero-gateway";
+import type { OutboundMessage } from "loopzero-gateway";
 import { describe, expect, it, vi } from "vitest";
 
 import { TeamsAdapter } from "../src/adapter.js";

@@ -5,7 +5,7 @@
  * sits beside `sender` and `message`.
  */
 
-import type { FeishuLarkMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { FeishuLarkMessageEvent } from "loopzero-gateway";
 
 /** What one dispatched event becomes. */
 export type NormalizeResult =

@@ -8,13 +8,13 @@
  * adapter through its `transport` seam.
  */
 
-import { type GatewayHook, GatewayRunner, type PlatformName } from "@getloopscale/loopzero-gateway";
+import { type GatewayHook, GatewayRunner, type PlatformName } from "loopzero-gateway";
 import {
   FeishuLarkAdapter,
   type LarkApiResult,
   type LarkConnectionHandlers,
   type LarkTransport,
-} from "@getloopscale/loopzero-gateway-feishu-lark";
+} from "loopzero-gateway-feishu-lark";
 import { afterEach, describe, expect, it } from "vitest";
 
 /** An open platform that accepts every call and lets the test dispatch one event. */

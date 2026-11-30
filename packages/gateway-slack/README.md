@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-slack
+# loopzero-gateway-slack
 
-Slack platform adapter for `@getloopscale/loopzero-gateway`. Adoption Roadmap #7; ADRs D267-D285.
+Slack platform adapter for `loopzero-gateway`. Adoption Roadmap #7; ADRs D267-D285.
 
 
 ## How inbound arrives
@@ -8,12 +8,12 @@ Slack platform adapter for `@getloopscale/loopzero-gateway`. Adoption Roadmap #7
 **Socket Mode.** Bolt holds the connection; events reach `onInbound` once `connect()` resolves.
 There is no webhook to host and nothing for an application to authenticate.
 
-Slack's platform also supports HTTP events with a signing secret, and `@getloopscale/loopzero/server/webhook`
+Slack's platform also supports HTTP events with a signing secret, and `loopzero/server/webhook`
 exports `slack()` for that — but this adapter uses Socket Mode, so it is not the path in play here.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway-slack @getloopscale/loopzero-gateway @getloopscale/loopzero-sdk @slack/bolt @slack/web-api
+pnpm add loopzero-gateway-slack loopzero-gateway loopzero-sdk @slack/bolt @slack/web-api
 ```
 
 ## Setup
@@ -27,8 +27,8 @@ pnpm add @getloopscale/loopzero-gateway-slack @getloopscale/loopzero-gateway @ge
 ## Usage
 
 ```typescript
-import { SlackAdapter } from "@getloopscale/loopzero-gateway-slack";
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
+import { SlackAdapter } from "loopzero-gateway-slack";
+import type { MessageEvent } from "loopzero-gateway";
 
 const adapter = new SlackAdapter({
   botToken: process.env.SLACK_BOT_TOKEN!,    // xoxb-...
@@ -55,11 +55,11 @@ await adapter.disconnect();
 ## Channel descriptor
 
 `slackChannel` describes this channel as data, for `createChannels` and `configFromEnv` in
-`@getloopscale/loopzero-gateway`: a `socket` channel (Socket Mode, opened in `connect()`).
+`loopzero-gateway`: a `socket` channel (Socket Mode, opened in `connect()`).
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { slackChannel } from "@getloopscale/loopzero-gateway-slack";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { slackChannel } from "loopzero-gateway-slack";
 
 const { config, missing, secrets } = configFromEnv(slackChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: slackChannel, config }]);
@@ -90,4 +90,4 @@ Apache-2.0
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `4000` (the splitter limit) and `threads` is `true`. See `@getloopscale/loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `4000` (the splitter limit) and `threads` is `true`. See `loopzero-gateway` for the field meanings.

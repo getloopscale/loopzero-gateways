@@ -4,7 +4,7 @@
  * @public
  */
 
-import { splitKeepingRows } from "@getloopscale/loopzero-gateway";
+import { splitKeepingRows } from "loopzero-gateway";
 
 /**
  * The longest message Talk accepts, in code points. Measured on spreed 21.1.11 (Q6 probe,

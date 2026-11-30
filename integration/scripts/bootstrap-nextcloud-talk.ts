@@ -17,9 +17,9 @@
  * file are what the suite reads.
  *
  * Run:
- *   pnpm --filter @getloopscale/loopzero-gateway-integration nextcloud-talk:up     # boot + provision
- *   pnpm --filter @getloopscale/loopzero-gateway-integration exec vitest run tests/nextcloud-talk
- *   pnpm --filter @getloopscale/loopzero-gateway-integration nextcloud-talk:down   # destroy
+ *   pnpm --filter loopzero-gateway-integration nextcloud-talk:up     # boot + provision
+ *   pnpm --filter loopzero-gateway-integration exec vitest run tests/nextcloud-talk
+ *   pnpm --filter loopzero-gateway-integration nextcloud-talk:down   # destroy
  */
 
 import { spawnSync } from "node:child_process";
@@ -189,7 +189,7 @@ process.stdout.write(
     `bot:          ${bot.id}, webhook ${webhook}`,
     "",
     "NEXTCLOUD_TALK_* written to integration/.env (the bot secret is not shown).",
-    "Tear down with: pnpm --filter @getloopscale/loopzero-gateway-integration nextcloud-talk:down",
+    "Tear down with: pnpm --filter loopzero-gateway-integration nextcloud-talk:down",
     "",
   ].join("\n"),
 );

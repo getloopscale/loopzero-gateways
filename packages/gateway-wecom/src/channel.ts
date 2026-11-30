@@ -1,12 +1,12 @@
 /**
  * `wecomChannel` — the WeCom (WeChat Work) channel described as data.
  *
- * Typed locally on purpose: this package declares `@getloopscale/loopzero-gateway` as a peer, and a published
+ * Typed locally on purpose: this package declares `loopzero-gateway` as a peer, and a published
  * `.d.ts` naming a core type an older release lacks would break a consumer on that floor. The object
  * is structurally a `ChannelDescriptor`; the integration package assigns it to one.
  */
 
-import { channelConfigReaders } from "@getloopscale/loopzero-gateway";
+import { channelConfigReaders } from "loopzero-gateway";
 
 import { type ConfigField, field } from "../../../shared/channel-config-field.js";
 import { WeComAdapter } from "./adapter.js";

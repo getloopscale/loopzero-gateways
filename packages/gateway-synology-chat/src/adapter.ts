@@ -13,7 +13,7 @@ import {
   SeenIds,
   type SendResult,
   sendErrorFromHttp,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { type ChatAnswer, SynologyChatClient } from "./client.js";
 import { refuseAttachments } from "./refuse-attachments.js";

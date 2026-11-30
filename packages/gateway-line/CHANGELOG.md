@@ -4,13 +4,13 @@
 
 ### Minor Changes
 
-- c0a55b8: `MessageEvent` gains an optional `addressed` flag, set by these adapters on group and thread events whether or not `requireMention` is on, and `@getloopscale/loopzero-gateway` adds `groupActivationHook({ mode, modeFor? })`, which blocks unaddressed group messages per chat.
+- c0a55b8: `MessageEvent` gains an optional `addressed` flag, set by these adapters on group and thread events whether or not `requireMention` is on, and `loopzero-gateway` adds `groupActivationHook({ mode, modeFor? })`, which blocks unaddressed group messages per chat.
 
 ## 0.7.3
 
 ### Patch Changes
 
-- bdf81aa: Verify webhook signatures with the core `verifyHmac`, and compare the WhatsApp verify token with `safeEqualString`; an empty expected verify token now never matches. Raises the `@getloopscale/loopzero-gateway` peer floor to 0.26.0.
+- bdf81aa: Verify webhook signatures with the core `verifyHmac`, and compare the WhatsApp verify token with `safeEqualString`; an empty expected verify token now never matches. Raises the `loopzero-gateway` peer floor to 0.26.0.
 - ff62df5: Share the split-tables test cases of the three adapters in one module under `shared/`. Tests only; no change to the published code.
 
 ## 0.7.2
@@ -23,8 +23,8 @@
 
 ### Patch Changes
 
-- 021127c: `@getloopscale/loopzero-gateway-line` keeps its own config readers instead of importing `channelConfigReaders`, which `@getloopscale/loopzero-gateway@0.21.0` does not export, so it loads against any core its peer range admits.
-- `@getloopscale/loopzero-gateway-line` keeps its own copy of the channel config readers until `@getloopscale/loopzero-gateway@0.22.0` ships `channelConfigReaders`, so it works with every `@getloopscale/loopzero-gateway` its `>=0.21.0` peer floor admits (#564).
+- 021127c: `loopzero-gateway-line` keeps its own config readers instead of importing `channelConfigReaders`, which `loopzero-gateway@0.21.0` does not export, so it loads against any core its peer range admits.
+- `loopzero-gateway-line` keeps its own copy of the channel config readers until `loopzero-gateway@0.22.0` ships `channelConfigReaders`, so it works with every `loopzero-gateway` its `>=0.21.0` peer floor admits (#564).
 
 ## 0.7.0
 
@@ -36,7 +36,7 @@
 
 ### Patch Changes
 
-- 963a0ff: `@getloopscale/loopzero-gateway` exports `channelConfigReaders(prefix)`, the config readers (`invalid`, `isAbsent`, `readString`, `requiredString`, `readBoolean`, `readFunction`) that channel packages each copied. `@getloopscale/loopzero-gateway-line` uses them and raises its `@getloopscale/loopzero-gateway` peer floor to `>=0.21.0`.
+- 963a0ff: `loopzero-gateway` exports `channelConfigReaders(prefix)`, the config readers (`invalid`, `isAbsent`, `readString`, `requiredString`, `readBoolean`, `readFunction`) that channel packages each copied. `loopzero-gateway-line` uses them and raises its `loopzero-gateway` peer floor to `>=0.21.0`.
 
 ## 0.6.0
 
@@ -49,7 +49,7 @@
 ### Patch Changes
 
 - 6329554: The LINE and SMS webhook routes answer 413 to a request body over 1 MiB instead of buffering it without limit before the signature check.
-- bca7cfd: Raise the `@getloopscale/loopzero-gateway` peer floor to the core version that ships the APIs this adapter imports, so npm no longer installs it next to a core it cannot load.
+- bca7cfd: Raise the `loopzero-gateway` peer floor to the core version that ships the APIs this adapter imports, so npm no longer installs it next to a core it cannot load.
 
 ## 0.5.0
 
@@ -57,7 +57,7 @@
 
 - 458c34c: Wire channels from descriptors, and keep the channels that connect when another cannot.
 
-  `@getloopscale/loopzero-gateway` exports `createChannels` and the types `ChannelDescriptor`,
+  `loopzero-gateway` exports `createChannels` and the types `ChannelDescriptor`,
   `ChannelConfigField`, `ChannelWebhook`, `WebhookRequest`, `IngestResult`, `ChannelEntry`,
   `ChannelRejection` and `CreateChannelsResult`. `createChannels(entries)` builds an adapter per
   entry and returns `{ adapters, rejected }`: an entry whose required field is absent, `null` or
@@ -76,14 +76,14 @@
   but a structural type declaring `start(): Promise<void>` that a `GatewayRunner` is assigned to
   fails with TS2322, and a subclass overriding `start()` with that signature fails with TS2416.
 
-  `@getloopscale/loopzero-gateway-telegram` exports `telegramChannel`, a socket channel whose config has a
+  `loopzero-gateway-telegram` exports `telegramChannel`, a socket channel whose config has a
   required, secret `token` and an optional `allowedUsers`, and a `ConfigurationError` (a
   `GatewayConfigurationError` with the `gateway-telegram` prefix). Called directly,
   `telegramChannel.create` refuses a token that is not a string or is empty, and an `allowedUsers`
   that is not an array of strings; through `createChannels`, an absent or empty token is rejected
   first, as `missing_required_config`.
 
-  `@getloopscale/loopzero-gateway-line` exports `lineChannel`, a webhook channel whose `webhook.verify` checks the
+  `loopzero-gateway-line` exports `lineChannel`, a webhook channel whose `webhook.verify` checks the
   `x-line-signature` header against the raw body and whose `webhook.ingest` dispatches a verified
   payload through `dispatchWebhookBody`, so a reply uses the cached reply token, or answers
   `"malformed"` without dispatching. It answers `"no_handler"` (a member of `IngestResult`) when the
@@ -100,7 +100,7 @@
   subclass overriding the method with `Promise<void>` fails with TS2416. `createWebhookServer` is
   unchanged and still answers 200 before it dispatches.
 
-  Both descriptors are typed locally and import nothing `@getloopscale/loopzero-gateway` 0.9.0 lacks, so the peer
+  Both descriptors are typed locally and import nothing `loopzero-gateway` 0.9.0 lacks, so the peer
   range stays `>=0.9.0 <1.0.0`.
 
 ### Patch Changes
@@ -123,7 +123,7 @@
 
 - 3f1788d: Send an image from a gateway handler, and refuse it wherever a platform cannot show one.
 
-  `@getloopscale/loopzero-gateway` exports `OutboundAttachment` (`kind: "image"`, `mediaType`, `data`, optional
+  `loopzero-gateway` exports `OutboundAttachment` (`kind: "image"`, `mediaType`, `data`, optional
   `filename`). `OutboundMessage` gains an optional `attachments` list, `ctx.reply(text, { attachments })`
   carries it to the adapter (an empty list is left out), and `BasePlatformAdapter` declares
   `supportsAttachments`, `false` by default. `DeliveryRouter.send` takes the same `attachments`
@@ -131,7 +131,7 @@
   `attachments_unsupported`, with no `sendMessage` call, when the adapter does not declare
   `supportsAttachments`.
 
-  `@getloopscale/loopzero-gateway-telegram` reports `supportsAttachments: true` and sends each image through
+  `loopzero-gateway-telegram` reports `supportsAttachments: true` and sends each image through
   `sendPhoto`, the text as the first photo's caption up to 1024 UTF-16 units and after the photos
   when longer. A non-image kind is refused as `attachments_unsupported`; a missing image, more
   than 10 images or an image over 10 MiB as `invalid_attachment`; all with no request.
@@ -144,7 +144,7 @@
   throws: the error reaches the `on_error` hooks with the event and is written to stderr, redacted,
   as a handler error is. Dispatch still does not throw.
 
-- e980fb8: `@getloopscale/loopzero-gateway` exports `SeenIds` (a bounded set of delivered ids) and `splitKeepingRows` (a
+- e980fb8: `loopzero-gateway` exports `SeenIds` (a bounded set of delivered ids) and `splitKeepingRows` (a
   grapheme-safe split that keeps Markdown table rows whole). The SMS and LINE adapters import
   `splitKeepingRows` instead of carrying copies; their peer floor is now `>=0.13.0`.
 - e9be726: Keep Markdown table rows intact through translation and splitting.
@@ -174,7 +174,7 @@
 
 - 39d06f8: Wire channels from descriptors, and keep the channels that connect when another cannot.
 
-  `@getloopscale/loopzero-gateway` exports `createChannels` and the types `ChannelDescriptor`,
+  `loopzero-gateway` exports `createChannels` and the types `ChannelDescriptor`,
   `ChannelConfigField`, `ChannelWebhook`, `WebhookRequest`, `IngestResult`, `ChannelEntry`,
   `ChannelRejection` and `CreateChannelsResult`. `createChannels(entries)` builds an adapter per
   entry and returns `{ adapters, rejected }`: an entry whose required field is absent, `null` or
@@ -193,14 +193,14 @@
   but a structural type declaring `start(): Promise<void>` that a `GatewayRunner` is assigned to
   fails with TS2322, and a subclass overriding `start()` with that signature fails with TS2416.
 
-  `@getloopscale/loopzero-gateway-telegram` exports `telegramChannel`, a socket channel whose config has a
+  `loopzero-gateway-telegram` exports `telegramChannel`, a socket channel whose config has a
   required, secret `token` and an optional `allowedUsers`, and a `ConfigurationError` (a
   `GatewayConfigurationError` with the `gateway-telegram` prefix). Called directly,
   `telegramChannel.create` refuses a token that is not a string or is empty, and an `allowedUsers`
   that is not an array of strings; through `createChannels`, an absent or empty token is rejected
   first, as `missing_required_config`.
 
-  `@getloopscale/loopzero-gateway-line` exports `lineChannel`, a webhook channel whose `webhook.verify` checks the
+  `loopzero-gateway-line` exports `lineChannel`, a webhook channel whose `webhook.verify` checks the
   `x-line-signature` header against the raw body and whose `webhook.ingest` dispatches a verified
   payload through `dispatchWebhookBody`, so a reply uses the cached reply token, or answers
   `"malformed"` without dispatching. It answers `"no_handler"` (a member of `IngestResult`) when the
@@ -217,7 +217,7 @@
   subclass overriding the method with `Promise<void>` fails with TS2416. `createWebhookServer` is
   unchanged and still answers 200 before it dispatches.
 
-  Both descriptors are typed locally and import nothing `@getloopscale/loopzero-gateway` 0.9.0 lacks, so the peer
+  Both descriptors are typed locally and import nothing `loopzero-gateway` 0.9.0 lacks, so the peer
   range stays `>=0.9.0 <1.0.0`.
 
 ## 0.3.0
@@ -248,7 +248,7 @@
 
 ### Patch Changes
 
-- 1e215ab: The peer floor on `@getloopscale/loopzero-gateway` is `>=0.9.0`, which is what these packages have needed since
+- 1e215ab: The peer floor on `loopzero-gateway` is `>=0.9.0`, which is what these packages have needed since
   they gained `deliver`.
 
   `deliver` and `runHandler` arrived in the core at 0.9.0, and the previous release shipped these
@@ -267,7 +267,7 @@
 
 ### Minor Changes
 
-- b38172b: **The peer floor on `@getloopscale/loopzero-gateway` rises with this release.** Every adapter now implements
+- b38172b: **The peer floor on `loopzero-gateway` rises with this release.** Every adapter now implements
   `deliver` over `runHandler`, and neither exists in an older core — an adapter installed against one
   does not build. `dep-check` caught that by building the whole workspace against the floor each
   package claimed, which is the one thing a version range cannot tell you by reading it.
@@ -315,7 +315,7 @@
   creating a listener, which is a port nothing answers on with no error and no log, and the fix had to
   be applied to both files by one commit because the latch lived in the copied half.
 
-  `@getloopscale/loopzero-gateway` now exports `loadPeer`, `rawBodyCapture` and `listenerLifecycle`. **This does not
+  `loopzero-gateway` now exports `loadPeer`, `rawBodyCapture` and `listenerLifecycle`. **This does not
   make express a dependency of the core**: nothing in that module imports it. Every shape is
   structural — a request is whatever has `readableEnded` and `on`, a listener is whatever has `listen`
   and `close` — so the two packages that use express keep declaring it and the core never learns the
@@ -367,13 +367,13 @@
 
 ### Patch Changes
 
-- Drop the unused `@getloopscale/loopzero-sdk` peer dependency, so a LoopZero app can install an adapter.
+- Drop the unused `loopzero-sdk` peer dependency, so a LoopZero app can install an adapter.
 
-  Every adapter declared `peer @getloopscale/loopzero-sdk@^2.18.0` and imported the SDK in **zero** source files.
-  The framework ships `@getloopscale/loopzero-sdk@4.x`, so `npm install @getloopscale/loopzero-gateway-line` into a LoopZero app
+  Every adapter declared `peer loopzero-sdk@^2.18.0` and imported the SDK in **zero** source files.
+  The framework ships `loopzero-sdk@4.x`, so `npm install loopzero-gateway-line` into a LoopZero app
   failed outright with `ERESOLVE`.
 
-  The core's range was widened in `@getloopscale/loopzero-gateway@0.7.0`, which was not enough on its own: an
+  The core's range was widened in `loopzero-gateway@0.7.0`, which was not enough on its own: an
   adapter's own manifest still carried the pin, so installing one still failed even against the fixed
   core. Measured in a real app before and after.
 
@@ -385,7 +385,7 @@
 
   The text says what each symbol is for and what constrains it, not what its name already says. `TelegramAdapter` records that a bot cannot enumerate its chats nor speak into one that has not spoken first. `DiscordAdapter` records that reading message content needs a privileged intent enabled in the developer portal, without which every `event.text` arrives empty and nothing says why. `WhatsAppWebBackend` records that it is unofficial and can get a number banned. `shouldDispatchSyncEvent` records that Matrix replays history on sync, which is why a freshly started bot would otherwise answer every message it can still see.
 
-  **`gateway-slack`'s README documented a type that does not exist.** Its usage example imported `GatewayMessageEvent` from `@getloopscale/loopzero-gateway`. That name is an internal alias inside the Discord and Telegram adapters (`MessageEvent as GatewayMessageEvent`), never an export. A reader who copied the example got code that did not compile. It now imports `MessageEvent`, which is what `onInbound` actually hands the handler.
+  **`gateway-slack`'s README documented a type that does not exist.** Its usage example imported `GatewayMessageEvent` from `loopzero-gateway`. That name is an internal alias inside the Discord and Telegram adapters (`MessageEvent as GatewayMessageEvent`), never an export. A reader who copied the example got code that did not compile. It now imports `MessageEvent`, which is what `onInbound` actually hands the handler.
 
   Two docblocks that attached to nothing were reattached: `acquirePidLock` in `gateway-whatsapp` had its documentation stranded thirty lines above, over a different function, and shipped undocumented as a result.
 
@@ -449,29 +449,29 @@
 
 ### Patch Changes
 
-- e926cd9: Align the gateway cluster to the hardened `@getloopscale/loopzero-sdk` 2.18.0 Harness (ecosystem M6). Bumped the `@getloopscale/loopzero-sdk` peer + dev dependency from `^1.9.0` to `^2.18.0` across all 11 packages. The only consumed SDK surface is `Security.redact` (in the gateway core runner) — a stable public API (ADR D68) unchanged across 1.x→2.x — so the alignment is a pin bump, not a migration. Validated: all 11 packages typecheck + build + test green against 2.18.0 (543 tests passed). No dead/unwired surfaces (`no-stubs-no-mocks-no-wired` checklist clean).
+- e926cd9: Align the gateway cluster to the hardened `loopzero-sdk` 2.18.0 Harness (ecosystem M6). Bumped the `loopzero-sdk` peer + dev dependency from `^1.9.0` to `^2.18.0` across all 11 packages. The only consumed SDK surface is `Security.redact` (in the gateway core runner) — a stable public API (ADR D68) unchanged across 1.x→2.x — so the alignment is a pin bump, not a migration. Validated: all 11 packages typecheck + build + test green against 2.18.0 (543 tests passed). No dead/unwired surfaces (`no-stubs-no-mocks-no-wired` checklist clean).
 
 ## 2.0.0
 
 ### Patch Changes
 
 - Updated dependencies
-  - @getloopscale/loopzero-sdk@1.3.0
-  - @getloopscale/loopzero-gateway@2.0.0
+  - loopzero-sdk@1.3.0
+  - loopzero-gateway@2.0.0
 
 ## 1.0.0
 
 ### Patch Changes
 
 - Updated dependencies
-  - @getloopscale/loopzero-sdk@1.2.0
-  - @getloopscale/loopzero-gateway@1.0.0
+  - loopzero-sdk@1.2.0
+  - loopzero-gateway@1.0.0
 
 ## [Unreleased]
 
-### Added — `@getloopscale/loopzero-gateway-line@0.1.0` (ADRs D405-D412)
+### Added — `loopzero-gateway-line@0.1.0` (ADRs D405-D412)
 
-- Initial release of the LINE Messaging API adapter for `@getloopscale/loopzero-gateway`.
+- Initial release of the LINE Messaging API adapter for `loopzero-gateway`.
 - `@line/bot-sdk@^9.0.0` peer-dep (lazy import + signature support).
 - Webhook-only transport (D406) — `createWebhookServer({ adapter, path, port })` with raw-body capture, HMAC-SHA256 signature middleware (D408), and 401 BEFORE handler dispatch.
 - LineAdapter extends BasePlatformAdapter:

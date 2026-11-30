@@ -7,9 +7,9 @@
  * fake context and an injected `fetch`, so the clock can be faked without grammy in the way.
  */
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
 import type { Context } from "grammy";
 import type { Update } from "grammy/types";
+import type { MessageEvent } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { TelegramAdapter } from "../src/adapter.js";

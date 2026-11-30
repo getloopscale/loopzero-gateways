@@ -24,7 +24,7 @@ vi.mock("@slack/bolt", () => {
   return { default: { App: MockApp }, App: MockApp };
 });
 
-import type { OutboundMessage } from "@getloopscale/loopzero-gateway";
+import type { OutboundMessage } from "loopzero-gateway";
 import { SlackAdapter } from "../src/adapter.js";
 import { splitForSlack } from "../src/split.js";
 

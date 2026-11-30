@@ -7,8 +7,8 @@
  * `post_outbound` at zero. EventSub is a scripted socket and Helix a scripted `fetch`.
  */
 
-import { type GatewayHook, GatewayRunner, type PlatformName } from "@getloopscale/loopzero-gateway";
-import { TwitchAdapter, type TwitchSocket } from "@getloopscale/loopzero-gateway-twitch";
+import { type GatewayHook, GatewayRunner, type PlatformName } from "loopzero-gateway";
+import { TwitchAdapter, type TwitchSocket } from "loopzero-gateway-twitch";
 import { afterEach, describe, expect, it } from "vitest";
 
 const BOT = "1001";

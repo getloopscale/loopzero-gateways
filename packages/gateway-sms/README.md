@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-sms
+# loopzero-gateway-sms
 
-SMS platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+SMS platform adapter for [`loopzero-gateway`](../gateway).
 
 Three backends, opt-in via peer-dep:
 
@@ -26,7 +26,7 @@ arrived on is the internal one and every genuine delivery fails its signature.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-sdk @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-sms
+pnpm add loopzero-sdk loopzero-gateway loopzero-gateway-sms
 
 # Then install ONE of the backends you actually use:
 pnpm add twilio              # for Twilio
@@ -39,9 +39,9 @@ You also need `libphonenumber-js` (E.164 normalization) and `express` (webhook s
 ## Quick start (Twilio)
 
 ```ts
-import { Agent } from "@getloopscale/loopzero-sdk";
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { SMSAdapter, createWebhookServer } from "@getloopscale/loopzero-gateway-sms";
+import { Agent } from "loopzero-sdk";
+import { GatewayRunner } from "loopzero-gateway";
+import { SMSAdapter, createWebhookServer } from "loopzero-gateway-sms";
 
 const adapter = new SMSAdapter({
   backend: "twilio",
@@ -84,7 +84,7 @@ If a request arrives without (or with invalid) signature, the webhook responds `
 Twilio signs voice webhooks like SMS ones. `twilioRequestVerifier` checks them without an adapter or the `twilio` SDK (HMAC-SHA1 of the URL plus sorted form parameters, constant-time compare). Failures carry a reason: `missing X-Twilio-Signature header` or `signature mismatch`. Behind a proxy set `publicUrl`; JSON bodies (`bodySHA256`) are not supported.
 
 ```ts
-import { twilioRequestVerifier, twiml } from "@getloopscale/loopzero-gateway-sms";
+import { twilioRequestVerifier, twiml } from "loopzero-gateway-sms";
 
 const verify = twilioRequestVerifier({ authToken: process.env.TWILIO_AUTH_TOKEN!, publicUrl });
 const result = await verify(request.clone());
@@ -128,7 +128,7 @@ TWILIO_ACCOUNT_SID=... \
 TWILIO_AUTH_TOKEN=... \
 TWILIO_FROM=+1... \
 TWILIO_TO=+55... \
-pnpm --filter @getloopscale/loopzero-gateway-sms test
+pnpm --filter loopzero-gateway-sms test
 ```
 
 The live smoke sends one real SMS through Twilio's API (test creds work; they cost ~$0.01/SMS in production accounts). Skip by leaving `SMS_LIVE_SMOKE` unset (default).
@@ -143,8 +143,8 @@ D389 – D396 in `.claude/knowledge-base/adrs/`.
 Twilio backend only; use `new SMSAdapter(...)` directly for Plivo, Vonage or `defaultCountry`.
 
 ```typescript
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { smsChannel } from "@getloopscale/loopzero-gateway-sms";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { smsChannel } from "loopzero-gateway-sms";
 
 const { config, missing } = configFromEnv(smsChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: smsChannel, config }]);
@@ -167,8 +167,8 @@ request's Host header), answers 401 on a bad signature, 400 when the form body h
 and otherwise delivers and answers 200 (500 or 503 when the handler threw or none is subscribed).
 
 ```ts
-import { createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
-import { smsChannel } from "@getloopscale/loopzero-gateway-sms";
+import { createChannels, createWebhookHandler } from "loopzero-gateway";
+import { smsChannel } from "loopzero-gateway-sms";
 
 const { channels } = createChannels([{ descriptor: smsChannel, config }]);
 const handle = createWebhookHandler({ channels, isStarted: () => true });

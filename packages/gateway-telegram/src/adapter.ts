@@ -1,5 +1,5 @@
 /**
- * `TelegramAdapter` — wraps grammy in the `@getloopscale/loopzero-gateway`
+ * `TelegramAdapter` — wraps grammy in the `loopzero-gateway`
  * `BasePlatformAdapter` contract (T5.1, ADR D171).
  *
  * - `connect()` calls `bot.start()` in the background; never throws on
@@ -13,14 +13,14 @@
  * @public
  */
 
-import type { MessageEvent as GatewayMessageEvent, TelegramMessageEvent } from "@getloopscale/loopzero-gateway";
+import { Bot, type Context, GrammyError } from "grammy";
+import type { MessageEvent as GatewayMessageEvent, TelegramMessageEvent } from "loopzero-gateway";
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
   type OutboundMessage,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
-import { Bot, type Context, GrammyError } from "grammy";
+} from "loopzero-gateway";
 import { type PolicyInput, shouldRespond } from "./group-policy.js";
 import { buildEvent } from "./parse-inbound.js";
 import { deferVoice } from "./read-voice.js";

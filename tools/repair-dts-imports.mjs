@@ -10,14 +10,14 @@
 // Three shapes, all measured in this repo:
 //
 //   RE-EXPORT WITHOUT IMPORT — `gateway-email`, `gateway-teams`
-//     line 1:   import { BasePlatformAdapter, ... } from '@getloopscale/loopzero-gateway';  <- no EmailMessageEvent
-//     line 2:   export { EmailMessageEvent } from '@getloopscale/loopzero-gateway';
+//     line 1:   import { BasePlatformAdapter, ... } from 'loopzero-gateway';  <- no EmailMessageEvent
+//     line 2:   export { EmailMessageEvent } from 'loopzero-gateway';
 //     line 116:   ): Promise<EmailMessageEvent>;                              <- unbound
 //     An `export ... from` clause re-exports; it does not declare the name locally.
 //
 //   TYPE-ONLY IMPORT DROPPED — `gateway-slack`, `gateway-sms`, `gateway-whatsapp`
 //     The rollup inlines a declaration that uses a type from an external module and drops the import
-//     that carried it. `GatewayConfigurationError` (from `@getloopscale/loopzero-gateway`) and `ChildProcess` (from
+//     that carried it. `GatewayConfigurationError` (from `loopzero-gateway`) and `ChildProcess` (from
 //     `node:child_process`) appear in no import line at all.
 //
 //   LOCAL ALIAS APPLIED TO THE EXPORT BUT NOT TO A USE — `gateway-whatsapp`
@@ -171,10 +171,10 @@ function specifiersBindingInSource(pkgDir, name) {
  * name a duplicate identifier (measured on `gateway-email`: four TS2300s), so the clause is
  * converted rather than added to:
  *
- *   import { BasePlatformAdapter, ... } from '@getloopscale/loopzero-gateway';
- *   export { EmailMessageEvent } from '@getloopscale/loopzero-gateway';
+ *   import { BasePlatformAdapter, ... } from 'loopzero-gateway';
+ *   export { EmailMessageEvent } from 'loopzero-gateway';
  *     becomes
- *   import { EmailMessageEvent, BasePlatformAdapter, ... } from '@getloopscale/loopzero-gateway';
+ *   import { EmailMessageEvent, BasePlatformAdapter, ... } from 'loopzero-gateway';
  *   export type { EmailMessageEvent };
  *
  * The name stays exported, so the package's public surface is unchanged — this moves where the name

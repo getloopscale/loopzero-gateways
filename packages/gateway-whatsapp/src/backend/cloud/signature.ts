@@ -7,7 +7,7 @@
  * @public
  */
 
-import { verifyHmac } from "@getloopscale/loopzero-gateway";
+import { verifyHmac } from "loopzero-gateway";
 
 import { ConfigurationError } from "../../errors.js";
 

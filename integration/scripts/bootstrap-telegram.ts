@@ -11,7 +11,7 @@
  * minted by `session:telegram`, this script builds the whole test fixture and
  * writes its id into `integration/.env`. From then on nothing here needs a person.
  *
- * Run: pnpm --filter @getloopscale/loopzero-gateway-integration bootstrap:telegram
+ * Run: pnpm --filter loopzero-gateway-integration bootstrap:telegram
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ if (session === undefined) {
       "It is the one credential that needs a person, and only once: Telegram",
       "authenticates a user with a code sent to their phone. Mint it with",
       "",
-      "  pnpm --filter @getloopscale/loopzero-gateway-integration session:telegram",
+      "  pnpm --filter loopzero-gateway-integration session:telegram",
       "",
       "then run this again. Everything after that is unattended.",
       "",

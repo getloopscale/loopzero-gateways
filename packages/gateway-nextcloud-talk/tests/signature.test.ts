@@ -1,4 +1,4 @@
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NextcloudTalkAdapter, verifyTalkSignature } from "../src/index.js";

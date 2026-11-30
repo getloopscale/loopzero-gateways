@@ -6,7 +6,7 @@
  * `.d.ts` must not name core types an older peer lacks.
  */
 
-import { GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError } from "loopzero-gateway";
 
 import type { RealtimeBotOptions } from "./types.js";
 

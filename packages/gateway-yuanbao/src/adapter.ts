@@ -14,7 +14,7 @@ import {
   SeenIds,
   type SendResult,
   sendErrorFromHttp,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import {
   assertHttpOk,

@@ -26,9 +26,9 @@ import {
   type IngestResult,
   type PlatformName,
   type WebhookRequest,
-} from "@getloopscale/loopzero-gateway";
-import { lineChannel } from "@getloopscale/loopzero-gateway-line";
-import { telegramChannel } from "@getloopscale/loopzero-gateway-telegram";
+} from "loopzero-gateway";
+import { lineChannel } from "loopzero-gateway-line";
+import { telegramChannel } from "loopzero-gateway-telegram";
 
 /** Each channel's configuration, keyed by its descriptor's platform. */
 type ChannelWiringConfig = Partial<Record<PlatformName, Readonly<Record<string, unknown>>>>;

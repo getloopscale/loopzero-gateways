@@ -1,14 +1,14 @@
 /**
- * `@getloopscale/loopzero-gateway-whatsapp` — public API.
+ * `loopzero-gateway-whatsapp` — public API.
  *
- * Multi-backend (Cloud + Web) WhatsApp adapter for `@getloopscale/loopzero-gateway`.
+ * Multi-backend (Cloud + Web) WhatsApp adapter for `loopzero-gateway`.
  * See README for setup walkthroughs.
  *
  * @public
  */
 
 // Re-export the MessageEvent variant for consumer-side ergonomics.
-export type { WhatsAppMessageEvent } from "@getloopscale/loopzero-gateway";
+export type { WhatsAppMessageEvent } from "loopzero-gateway";
 export {
   digitsOnly,
   WhatsAppAdapter,

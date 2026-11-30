@@ -2,7 +2,7 @@
  * Translating a raw Telegram `Update` into the canonical `MessageEvent`.
  *
  * This is the gateway's half of LoopZero's channel seam. `handleChannelWebhook` validates the
- * signature and hands the app `payload: unknown`, stating that the `@getloopscale/loopzero-gateway-*` package
+ * signature and hands the app `payload: unknown`, stating that the `loopzero-gateway-*` package
  * translates it — see `docs/adr/0001-message-event-closed-union.md` for why the event shape is
  * fixed in core rather than extended per adapter.
  *
@@ -14,7 +14,7 @@
  * a payload the adapter never saw, which is the entire point of a webhook.
  */
 
-import type { TelegramMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { TelegramMessageEvent } from "loopzero-gateway";
 
 /** The `chat` fields the mapping reads — structural, so grammy's `Chat` satisfies it too. */
 interface ChatLike {
@@ -140,7 +140,7 @@ function narrowSender(value: unknown): UserLike | undefined {
  *
  * Returns `null` — never throws. The caller is `onMessage`, which LoopZero awaits BEFORE it builds
  * the 200, with nothing catching around it — so a throw here escapes `handleChannelWebhook` entirely
- * and the 200 is never built. Measured against `@getloopscale/loopzero@0.48.14`; the original
+ * and the 200 is never built. Measured against `loopzero@0.48.14`; the original
  * rationale here ("runs after the 200") was measured false on 2026-08-24.
  *
  * **`null` answers two different questions, and a caller cannot tell them apart.** That is a real

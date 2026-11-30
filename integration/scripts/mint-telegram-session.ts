@@ -13,7 +13,7 @@
  * printed session string is a credential like any other — put it in `integration/.env`
  * and in repository secrets, and every later run is unattended.
  *
- * Run: pnpm --filter @getloopscale/loopzero-gateway-integration session:telegram
+ * Run: pnpm --filter loopzero-gateway-integration session:telegram
  *
  * TREAT THE OUTPUT AS A PASSWORD. A session string is full access to that
  * Telegram account — not a scoped token. Use a throwaway account, never a

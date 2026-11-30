@@ -7,7 +7,7 @@
 
 import type { KeyObject } from "node:crypto";
 
-import { createTokenCache, type FetchedToken, type TokenCache } from "@getloopscale/loopzero-gateway";
+import { createTokenCache, type FetchedToken, type TokenCache } from "loopzero-gateway";
 
 import { signRs256 } from "./rs256.js";
 import type { FetchLike } from "./types.js";

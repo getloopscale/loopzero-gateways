@@ -6,8 +6,8 @@
  * socket and `fetch` are scripted fakes.
  */
 
-import { type GatewayHook, GatewayRunner, type PlatformName } from "@getloopscale/loopzero-gateway";
-import { BuzzAdapter, type BuzzSocket } from "@getloopscale/loopzero-gateway-buzz";
+import { type GatewayHook, GatewayRunner, type PlatformName } from "loopzero-gateway";
+import { BuzzAdapter, type BuzzSocket } from "loopzero-gateway-buzz";
 import { afterEach, describe, expect, it } from "vitest";
 
 const running: GatewayRunner[] = [];

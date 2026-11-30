@@ -1,4 +1,4 @@
-import { configFromEnv, createChannels, isAuthenticatedSender } from "@getloopscale/loopzero-gateway";
+import { configFromEnv, createChannels, isAuthenticatedSender } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { TlonUrbitAdapter } from "../src/adapter.js";

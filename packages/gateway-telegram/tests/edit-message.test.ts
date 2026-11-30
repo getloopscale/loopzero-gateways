@@ -6,8 +6,8 @@
  * (gateway-preview-streaming, Phase 2).
  */
 
-import type { OutboundMessage } from "@getloopscale/loopzero-gateway";
 import { GrammyError } from "grammy";
+import type { OutboundMessage } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TelegramAdapter } from "../src/adapter.js";

@@ -1,4 +1,4 @@
-import type { BasePlatformAdapter, GatewayHandler, MessageEvent } from "@getloopscale/loopzero-gateway";
+import type { BasePlatformAdapter, GatewayHandler, MessageEvent } from "loopzero-gateway";
 
 import type { TurnOutcome } from "./agent-handler.js";
 import { deliverText } from "./deliver-text.js";

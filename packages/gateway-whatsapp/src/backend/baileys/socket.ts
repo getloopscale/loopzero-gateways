@@ -169,7 +169,7 @@ export async function createBaileysSocket(opts: BaileysSocketOptions): Promise<B
         message:
           `gateway-whatsapp: ${specifier} is installed but does not export ${name} as a function. ` +
           `Expected a function, got ${typeof value}. The baileys backend expects the peer range ` +
-          "declared in @getloopscale/loopzero-gateway-whatsapp.",
+          "declared in loopzero-gateway-whatsapp.",
       });
     }
   }

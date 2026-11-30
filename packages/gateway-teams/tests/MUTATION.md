@@ -1,6 +1,6 @@
-# Mutation testing: @getloopscale/loopzero-gateway-teams
+# Mutation testing: loopzero-gateway-teams
 
-Run: `pnpm --filter @getloopscale/loopzero-gateway-teams run test:mutation`
+Run: `pnpm --filter loopzero-gateway-teams run test:mutation`
 
 Scope, and why these files, is in `stryker.config.json`. The cross-package map is
 `docs/MUTATION.md`.

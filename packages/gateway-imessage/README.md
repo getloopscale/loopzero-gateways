@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-imessage
+# loopzero-gateway-imessage
 
-iMessage platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+iMessage platform adapter for [`loopzero-gateway`](../gateway).
 
 It drives [`imsg`](https://github.com/openclaw/imsg) in JSON-RPC mode (`imsg rpc`) over the
 child process's stdio. `imsg` reads the Messages database and sends through Messages on a Mac
@@ -33,7 +33,7 @@ most once per adapter instance; the cursor lives in memory and starts over with 
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-imessage
+pnpm add loopzero-gateway loopzero-gateway-imessage
 ```
 
 `imsg` must be on `PATH` (or passed as `cliPath`).
@@ -41,8 +41,8 @@ pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-imessage
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { IMessageAdapter } from "@getloopscale/loopzero-gateway-imessage";
+import { GatewayRunner } from "loopzero-gateway";
+import { IMessageAdapter } from "loopzero-gateway-imessage";
 
 const adapter = new IMessageAdapter({});
 
@@ -91,7 +91,7 @@ there is no guid. When `imsg` answers with neither, `messageId` is absent.
 
 ## Verification status
 
-2026-11-05: real-account send and receive and a LoopBot reply remain unverified.
+2026-11-05: real-account send and receive and a LoopClaw reply remain unverified.
 The implementation can be tested offline with a simulated `imsg` child; that does not
 establish delivery on Apple’s service. A live check requires a Mac signed in to Messages,
 `imsg`, and the required macOS permissions, which the sandbox does not provide.
@@ -99,16 +99,16 @@ establish delivery on Apple’s service. A live check requires a Mac signed in t
 On that Mac, run the GatewayRunner example above, send a message from a second account,
 and confirm the reply on that second account. Record the date, macOS and `imsg` versions,
 and the observed inbound and outbound results without recording private account details.
-LoopBot should supply its handler through the gateway contract shown above; iMessage
+LoopClaw should supply its handler through the gateway contract shown above; iMessage
 protocol handling stays in this package.
 
 ## Channel descriptor
 
-`imessageChannel` describes the channel as data for `createChannels` and `configFromEnv` from `@getloopscale/loopzero-gateway` (transport `socket`; no field is secret).
+`imessageChannel` describes the channel as data for `createChannels` and `configFromEnv` from `loopzero-gateway` (transport `socket`; no field is secret).
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { imessageChannel } from "@getloopscale/loopzero-gateway-imessage";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { imessageChannel } from "loopzero-gateway-imessage";
 
 const { config } = configFromEnv(imessageChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: imessageChannel, config }]);

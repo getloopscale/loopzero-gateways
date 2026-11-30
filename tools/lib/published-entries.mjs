@@ -46,7 +46,7 @@ function cjsSibling(condition) {
  * One row per published declaration entry.
  *
  * @returns {Array<{pkg: string, specifier: string, decl: string}>} `specifier` is what a consumer
- * writes (`@getloopscale/loopzero-gateway`, `@getloopscale/loopzero-gateway/sub`); `decl` is the absolute path of the `.d.ts`
+ * writes (`loopzero-gateway`, `loopzero-gateway/sub`); `decl` is the absolute path of the `.d.ts`
  * it resolves to. Only entries whose file exists are returned — the caller decides whether a
  * package with none is a failure, because "not built" and "declares none" are different facts.
  */

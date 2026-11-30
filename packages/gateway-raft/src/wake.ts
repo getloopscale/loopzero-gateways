@@ -5,7 +5,7 @@
  * `conversation` names where a reply goes and defaults to `from`; `ts` is epoch milliseconds.
  */
 
-import type { MessageEvent as GatewayMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent as GatewayMessageEvent } from "loopzero-gateway";
 
 /** The event for a wake line, or `undefined` when the line is not a usable wake. */
 export function parseRaftWake(line: string): GatewayMessageEvent | undefined {

@@ -1,7 +1,7 @@
 /**
  * `lineChannel` — the LINE channel described as data (FR-005 of B-018).
  *
- * Typed locally on purpose (ADR D4 of B-018): this package declares `@getloopscale/loopzero-gateway >=0.21.0` as
+ * Typed locally on purpose (ADR D4 of B-018): this package declares `loopzero-gateway >=0.21.0` as
  * its peer, and a published `.d.ts` naming a core type that 0.9.0 lacks would break a consumer on
  * that floor with no gate here to catch it. The object is structurally a `ChannelDescriptor`; the
  * integration package assigns it to one, and its typecheck is where a drift between the two fails.

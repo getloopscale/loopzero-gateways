@@ -1,6 +1,6 @@
 /** `buzzChannel`: the channel as data, with `BUZZ_*` environment bindings. */
 
-import { type RealtimeBotChannel, realtimeBotChannel } from "@getloopscale/loopzero-gateway-bot-realtime";
+import { type RealtimeBotChannel, realtimeBotChannel } from "loopzero-gateway-bot-realtime";
 import { BuzzAdapter } from "./adapter.js";
 
 /**

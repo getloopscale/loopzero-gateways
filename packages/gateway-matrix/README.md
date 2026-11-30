@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-matrix
+# loopzero-gateway-matrix
 
-Matrix protocol platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+Matrix protocol platform adapter for [`loopzero-gateway`](../gateway).
 
 Decentralized federation. Works with matrix.org, element.io, self-hosted Synapse/Dendrite, etc. Bot in `@bot:matrix.org` can receive from `@alice:element.io` via federation built-in.
 
@@ -12,16 +12,16 @@ There is no webhook to host and nothing for an application to authenticate.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-sdk @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-matrix
+pnpm add loopzero-sdk loopzero-gateway loopzero-gateway-matrix
 pnpm add matrix-js-sdk  # ~2MB peer-dep
 ```
 
 ## Quick start
 
 ```ts
-import { Agent } from "@getloopscale/loopzero-sdk";
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { MatrixAdapter } from "@getloopscale/loopzero-gateway-matrix";
+import { Agent } from "loopzero-sdk";
+import { GatewayRunner } from "loopzero-gateway";
+import { MatrixAdapter } from "loopzero-gateway-matrix";
 
 const adapter = new MatrixAdapter({
   homeserverUrl: "https://matrix.org",
@@ -113,11 +113,11 @@ The adapter doesn't handle federation — Matrix protocol does. Your bot in `@lo
 
 ## Channel descriptor
 
-`matrixChannel` describes the channel as data for `createChannels` and `configFromEnv` from `@getloopscale/loopzero-gateway`. Its transport is `socket`.
+`matrixChannel` describes the channel as data for `createChannels` and `configFromEnv` from `loopzero-gateway`. Its transport is `socket`.
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { matrixChannel } from "@getloopscale/loopzero-gateway-matrix";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { matrixChannel } from "loopzero-gateway-matrix";
 
 const { config, missing, secrets } = configFromEnv(matrixChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: matrixChannel, config, envPrefix: "APP_" }]);

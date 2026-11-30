@@ -7,7 +7,7 @@
 
 import { createPublicKey, type JsonWebKey, type KeyObject } from "node:crypto";
 
-import { verifyRs256Jwt } from "@getloopscale/loopzero-gateway";
+import { verifyRs256Jwt } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acceptingValidatorModule, activityRequest, TENANT } from "./helpers/claim-fixtures.js";
 import { CLIENT_ID, type KeyServer, startKeyServer } from "./helpers/key-server.js";

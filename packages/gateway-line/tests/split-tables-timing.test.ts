@@ -1,4 +1,4 @@
-import { chunkByGrapheme } from "@getloopscale/loopzero-gateway";
+import { chunkByGrapheme } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { splitForLine } from "../src/split.js";

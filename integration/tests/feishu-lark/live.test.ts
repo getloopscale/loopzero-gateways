@@ -9,8 +9,8 @@
  * missing, when only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { FeishuLarkAdapter } from "@getloopscale/loopzero-gateway-feishu-lark";
+import { GatewayRunner } from "loopzero-gateway";
+import { FeishuLarkAdapter } from "loopzero-gateway-feishu-lark";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

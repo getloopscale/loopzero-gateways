@@ -37,7 +37,7 @@
  * timing essentially where it was.
  */
 
-import { EmailAdapter, type EmailMessageEvent } from "@getloopscale/loopzero-gateway-email";
+import { EmailAdapter, type EmailMessageEvent } from "loopzero-gateway-email";
 import { afterAll, expect, it } from "vitest";
 
 import { optional, required, runMarker } from "../../src/credentials.js";

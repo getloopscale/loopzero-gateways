@@ -1,11 +1,11 @@
 /**
- * Typed errors for `@getloopscale/loopzero-gateway-matrix`.
+ * Typed errors for `loopzero-gateway-matrix`.
  *
  * `ConfigurationError` extends the shared core `GatewayConfigurationError`
  * base (roadmap M2). Behavior byte-identical (pinned by `tests/errors.test.ts`).
  */
 
-import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";
 
 /** @knipignore — public input shape for `ConfigurationError` constructor (caller-extensible). */
 export type ConfigurationErrorOptions = GatewayConfigurationErrorOptions;

@@ -7,8 +7,8 @@
  * at zero. The ship is a scripted `fetch`: `/~/login`, the channel `PUT`s and one event stream.
  */
 
-import { type GatewayHook, GatewayRunner, type PlatformName } from "@getloopscale/loopzero-gateway";
-import { TlonUrbitAdapter } from "@getloopscale/loopzero-gateway-tlon-urbit";
+import { type GatewayHook, GatewayRunner, type PlatformName } from "loopzero-gateway";
+import { TlonUrbitAdapter } from "loopzero-gateway-tlon-urbit";
 import { afterEach, describe, expect, it } from "vitest";
 
 const encoder = new TextEncoder();

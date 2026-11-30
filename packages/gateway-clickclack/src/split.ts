@@ -4,7 +4,7 @@
  * @public
  */
 
-import { splitText } from "@getloopscale/loopzero-gateway-bot-realtime";
+import { splitText } from "loopzero-gateway-bot-realtime";
 
 /**
  * The most characters one message is cut to. ClickClack documents no hard limit that this package

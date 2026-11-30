@@ -1,14 +1,14 @@
-# @getloopscale/loopzero-gateway-signal
+# loopzero-gateway-signal
 
 ## 0.4.0
 
 ### Minor Changes
 
-- 6f73151: Remove the two package-local copies of the line-framed JSON-RPC client: `gateway-signal` and `gateway-imessage` now use the one `JsonRpcLineClient` exported by `@getloopscale/loopzero-gateway`, so a single implementation exists. Raises their `@getloopscale/loopzero-gateway` peer floor to `>=0.27.0`, the first core release that exports it.
+- 6f73151: Remove the two package-local copies of the line-framed JSON-RPC client: `gateway-signal` and `gateway-imessage` now use the one `JsonRpcLineClient` exported by `loopzero-gateway`, so a single implementation exists. Raises their `loopzero-gateway` peer floor to `>=0.27.0`, the first core release that exports it.
 
 ### Patch Changes
 
-- 03c3a2c: Use the core `JsonRpcLineClient` instead of a local copy, and raise the `@getloopscale/loopzero-gateway` peer floor to 0.27.0.
+- 03c3a2c: Use the core `JsonRpcLineClient` instead of a local copy, and raise the `loopzero-gateway` peer floor to 0.27.0.
 
 ## 0.3.0
 
@@ -16,7 +16,7 @@
 
 - d6fe699: Export `signalChannel`, `imessageChannel` and `raftChannel`: channel descriptors with an environment variable bound to each option, for `createChannels` and `configFromEnv`.
 
-  The three packages now require `@getloopscale/loopzero-gateway >=0.22.0` and read channel config with its shared `channelConfigReaders`.
+  The three packages now require `loopzero-gateway >=0.22.0` and read channel config with its shared `channelConfigReaders`.
 
 ### Patch Changes
 
@@ -32,14 +32,14 @@
 
 ### Minor Changes
 
-- 7a5d09e: Add `@getloopscale/loopzero-gateway-signal`, a Signal adapter.
+- 7a5d09e: Add `loopzero-gateway-signal`, a Signal adapter.
 
-  `@getloopscale/loopzero-gateway-signal` (first release) exports `SignalAdapter`, which starts
+  `loopzero-gateway-signal` (first release) exports `SignalAdapter`, which starts
   `signal-cli -a <account> jsonRpc` and talks to it over stdio. `connect()` returns `true` only once
   signal-cli answers, and `false` when the binary is missing, the account is not registered, or no
   answer arrives within `connectTimeoutMs`. Inbound messages with text become `SignalMessageEvent`s;
   a markdown reply is sent with Signal text styles instead of literal asterisks. The package has no
-  runtime dependencies and requires `@getloopscale/loopzero-gateway` 0.12.0 or later, the first version with the
+  runtime dependencies and requires `loopzero-gateway` 0.12.0 or later, the first version with the
   `signal` key. signal-cli itself, and a registered number, are the operator's to provide.
 
 ### Patch Changes
