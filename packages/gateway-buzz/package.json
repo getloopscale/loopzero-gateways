@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-buzz",
+  "name": "loopzero-gateway-buzz",
   "version": "0.1.0",
-  "description": "Buzz platform adapter for @getloopscale/loopzero-gateway, over the REST API and realtime WebSocket with a bot token.",
+  "description": "Buzz platform adapter for loopzero-gateway, over the REST API and realtime WebSocket with a bot token.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -41,11 +41,11 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.1.0 <1.0.0"
   },
   "devDependencies": {
-    "@getloopscale/loopzero-gateway": "workspace:*",
-    "@getloopscale/loopzero-gateway-bot-realtime": "workspace:*",
+    "loopzero-gateway": "workspace:*",
+    "loopzero-gateway-bot-realtime": "workspace:*",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11"

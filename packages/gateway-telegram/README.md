@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-telegram
+# loopzero-gateway-telegram
 
-Telegram platform adapter for `@getloopscale/loopzero-gateway`. Wraps [grammy](https://grammy.dev/) in the `BasePlatformAdapter` contract.
+Telegram platform adapter for `loopzero-gateway`. Wraps [grammy](https://grammy.dev/) in the `BasePlatformAdapter` contract.
 
 > **Status: 0.x, pre-1.0.**
 
@@ -10,7 +10,7 @@ Telegram platform adapter for `@getloopscale/loopzero-gateway`. Wraps [grammy](h
 **Long polling by default.** grammY pulls updates and they reach `onInbound` once `connect()`
 resolves.
 
-**Webhook.** Telegram also supports a webhook, and `@getloopscale/loopzero/server/webhook` exports `telegram()` for
+**Webhook.** Telegram also supports a webhook, and `loopzero/server/webhook` exports `telegram()` for
 the secret token it sends in `X-Telegram-Bot-Api-Secret-Token`. Set `inbound: "webhook"` so
 `connect()` checks the token but does not start long polling (a bot with a webhook set cannot call
 `getUpdates`), and `disconnect()` does not stop a poller. Parsed updates go to `adapter.deliver(event)`.
@@ -24,7 +24,7 @@ await adapter.deliver(event);
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway-telegram @getloopscale/loopzero-gateway @getloopscale/loopzero-sdk grammy
+pnpm add loopzero-gateway-telegram loopzero-gateway loopzero-sdk grammy
 ```
 
 `grammy` is a peer dep — install the version your bot needs.
@@ -32,8 +32,8 @@ pnpm add @getloopscale/loopzero-gateway-telegram @getloopscale/loopzero-gateway 
 ## Usage
 
 ```typescript
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";
+import { GatewayRunner } from "loopzero-gateway";
+import { TelegramAdapter } from "loopzero-gateway-telegram";
 
 const adapter = new TelegramAdapter({
   token: process.env.TELEGRAM_BOT_TOKEN!,
@@ -97,7 +97,7 @@ bytes, be at most 50 MiB (the Bot API upload limit) and declare an `audio/*` med
 parameters allowed), or the send is refused as `invalid_attachment` before any request. Telegram
 shows OGG/Opus, MP3 and M4A as a voice bubble; other audio is delivered as a file.
 
-Attachments need `@getloopscale/loopzero-gateway` 0.13.0 or later: an older core's `ctx.reply` does not carry
+Attachments need `loopzero-gateway` 0.13.0 or later: an older core's `ctx.reply` does not carry
 them to the adapter, so install both together.
 
 ## Group messages: `requireMention`
@@ -112,13 +112,13 @@ answering every message (the other adapters default to `true`). In `telegramChan
 
 ## Channel descriptor
 
-`telegramChannel` describes this channel as data, for `createChannels` in `@getloopscale/loopzero-gateway`:
+`telegramChannel` describes this channel as data, for `createChannels` in `loopzero-gateway`:
 a `socket` channel (long polling, no webhook route) whose config has a required, secret `token`
 and an optional `allowedUsers`.
 
 ```typescript
-import { createChannels } from "@getloopscale/loopzero-gateway";
-import { telegramChannel } from "@getloopscale/loopzero-gateway-telegram";
+import { createChannels } from "loopzero-gateway";
+import { telegramChannel } from "loopzero-gateway-telegram";
 
 const { adapters, rejected } = createChannels([
   { descriptor: telegramChannel, config: { token: process.env.TELEGRAM_BOT_TOKEN } },
@@ -148,7 +148,7 @@ boolean or `"true"`/`"false"`.
 
 `adapter.capabilities` reports `edit`, `typing` and `reactions` as `true` and
 `attachments: ["image", "audio"]`. It also reports `maxMessageChars: 4096` (the splitter limit)
-and `threads: true`. See `@getloopscale/loopzero-gateway` for the field meanings.
+and `threads: true`. See `loopzero-gateway` for the field meanings.
 
 ## Helpers
 

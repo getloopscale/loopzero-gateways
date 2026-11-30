@@ -6,7 +6,7 @@
  * `ChannelDescriptor`.
  */
 
-import { channelConfigReaders } from "@getloopscale/loopzero-gateway";
+import { channelConfigReaders } from "loopzero-gateway";
 
 import { TwitchAdapter } from "./adapter.js";
 import type { TwitchAdapterOptions } from "./types.js";

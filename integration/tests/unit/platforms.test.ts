@@ -4,7 +4,7 @@ import { PLATFORMS } from "../../src/platforms.js";
 describe("PLATFORMS", () => {
   it("derives each package from the id and reads every credential row whole", () => {
     for (const p of PLATFORMS) {
-      expect(p.pkg).toBe(`@getloopscale/loopzero-gateway-${p.id.replaceAll("_", "-")}`);
+      expect(p.pkg).toBe(`loopzero-gateway-${p.id.replaceAll("_", "-")}`);
       for (const c of [...p.credentials, ...p.target]) {
         expect(c.name).toMatch(/^[A-Z][A-Z0-9_]+$/);
         expect(c.what).not.toBe("");

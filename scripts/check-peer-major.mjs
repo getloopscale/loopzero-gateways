@@ -66,7 +66,7 @@ try {
   run("pnpm", ["install", "--no-frozen-lockfile"]);
 
   // Build the workspace dependencies FIRST. A package here resolves its siblings through their
-  // `dist/`, so `tsc --noEmit` cannot see `@getloopscale/loopzero-gateway`'s types until that package is built.
+  // `dist/`, so `tsc --noEmit` cannot see `loopzero-gateway`'s types until that package is built.
   // Locally this passed without the step and failed on the first CI run, because a developer's
   // tree already carries a `dist/` from an earlier build and a fresh checkout does not — the whole
   // class of bug where a check is verified only under state the real pipeline never has.

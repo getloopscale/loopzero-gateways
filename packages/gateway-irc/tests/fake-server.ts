@@ -62,7 +62,7 @@ export class FakeIrcServer {
       host: "127.0.0.1",
       port: this.port,
       tls: false,
-      nick: "loopbot",
+      nick: "loopclaw",
       channels: ["#loopzero"],
       ...overrides,
     });
@@ -165,7 +165,7 @@ export class FakeIrcServer {
       this.push(`:${SERVER_NAME} 904 * :SASL authentication failed`);
       return;
     }
-    this.push(`:${SERVER_NAME} 900 * * loopbot :You are now logged in as loopbot`);
+    this.push(`:${SERVER_NAME} 900 * * loopclaw :You are now logged in as loopclaw`);
     this.push(`:${SERVER_NAME} 903 * :SASL authentication successful`);
   }
 

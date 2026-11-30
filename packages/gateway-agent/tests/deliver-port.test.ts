@@ -1,11 +1,11 @@
-import type { DeliverPort } from "@getloopscale/loopzero-agents/tools";
+import type { DeliverPort } from "loopzero-agents/tools";
 import {
   type BasePlatformAdapter,
   channelRendering,
   maskSecrets,
   type OutboundMessage,
-} from "@getloopscale/loopzero-gateway";
-import { ChatPresenter } from "@getloopscale/loopzero-presenter";
+} from "loopzero-gateway";
+import { ChatPresenter } from "loopzero-presenter";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { gatewayDeliverPort, parseChannelTarget } from "../src/index.js";

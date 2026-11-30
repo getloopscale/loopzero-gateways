@@ -1,13 +1,13 @@
 /**
- * `@getloopscale/loopzero-gateway-email` — public API.
+ * `loopzero-gateway-email` — public API.
  *
- * Email adapter for `@getloopscale/loopzero-gateway`, built on `nodemailer` + `imapflow` + `mailparser`.
+ * Email adapter for `loopzero-gateway`, built on `nodemailer` + `imapflow` + `mailparser`.
  *
  * @public
  */
 
 // Re-export the MessageEvent variant.
-export type { EmailMessageEvent } from "@getloopscale/loopzero-gateway";
+export type { EmailMessageEvent } from "loopzero-gateway";
 export { EmailAdapter } from "./adapter.js";
 export { emailChannel } from "./channel.js";
 export { mapEmailError } from "./errors.js";

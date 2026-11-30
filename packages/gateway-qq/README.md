@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-qq
+# loopzero-gateway-qq
 
-QQ **Bot** (Tencent QQ open platform) adapter for [`@getloopscale/loopzero-gateway`](../gateway). Inbound is the
+QQ **Bot** (Tencent QQ open platform) adapter for [`loopzero-gateway`](../gateway). Inbound is the
 bot's signed webhook; outbound is the C2C (direct message) API. The access token is fetched from the
 AppID and AppSecret and refreshed before it expires. Direct messages only: group and channel
 messages are acknowledged and dropped.
@@ -8,8 +8,8 @@ messages are acknowledged and dropped.
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { QQAdapter } from "@getloopscale/loopzero-gateway-qq";
+import { GatewayRunner } from "loopzero-gateway";
+import { QQAdapter } from "loopzero-gateway-qq";
 
 const adapter = new QQAdapter({
   appId: process.env.QQ_APP_ID!,
@@ -33,7 +33,7 @@ response.status(answer.status).json(answer.body ?? {});
 `appSecret` (env `QQ_APP_ID`, `QQ_APP_SECRET`). Its `webhook.verify` checks the
 `X-Signature-Ed25519` and `X-Signature-Timestamp` headers and `webhook.ingest` dispatches the
 event. `webhook.handle` also answers QQ's unsigned callback URL validation (`op` 13) with the
-signed `plain_token`, so `createWebhookHandler` from `@getloopscale/loopzero-gateway` serves the route over
+signed `plain_token`, so `createWebhookHandler` from `loopzero-gateway` serves the route over
 Fetch (`POST /webhooks/qq`): 401 for a bad signature, 503 when no handler is subscribed.
 
 With `configFromEnv(descriptor, process.env, "APP_")` the required values are read from `APP_QQ_*`; secrets (`appSecret`-style keys and tokens) are returned in `.secrets` for log masking. Optional endpoint overrides: `QQ_API_BASE` and `QQ_TOKEN_URL` (optional `apiBase`, `tokenUrl`). A value of the wrong type makes `create` throw `ConfigurationError` with code `invalid_config` naming the key.
@@ -41,8 +41,8 @@ With `configFromEnv(descriptor, process.env, "APP_")` the required values are re
 ## Mount the route
 
 ```ts
-import { createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
-import { qqChannel } from "@getloopscale/loopzero-gateway-qq";
+import { createChannels, createWebhookHandler } from "loopzero-gateway";
+import { qqChannel } from "loopzero-gateway-qq";
 
 const { channels } = createChannels([{ descriptor: qqChannel, config }]);
 const handle = createWebhookHandler({ channels, isStarted: () => true });
@@ -69,4 +69,4 @@ user who has messaged it.
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `2000` (the splitter limit) and `threads` is `false`. See `@getloopscale/loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `2000` (the splitter limit) and `threads` is `false`. See `loopzero-gateway` for the field meanings.

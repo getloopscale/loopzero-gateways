@@ -1,6 +1,6 @@
-# `@getloopscale/loopzero-gateway-email`
+# `loopzero-gateway-email`
 
-Email platform adapter for `@getloopscale/loopzero-gateway`. Built on the community-standard 2026 Node email stack: `nodemailer` (SMTP) + `imapflow` (IMAP IDLE) + `mailparser` (RFC 5322 parsing).
+Email platform adapter for `loopzero-gateway`. Built on the community-standard 2026 Node email stack: `nodemailer` (SMTP) + `imapflow` (IMAP IDLE) + `mailparser` (RFC 5322 parsing).
 
 Status: **0.x, pre-1.0**. Pre-1.0 contract per ADR D338 — breaking changes allowed within 0.x.
 
@@ -12,11 +12,11 @@ authenticate.
 
 ## Channel descriptor
 
-`emailChannel` describes the channel as data for `createChannels` and `configFromEnv` from `@getloopscale/loopzero-gateway`. Its transport is `socket`.
+`emailChannel` describes the channel as data for `createChannels` and `configFromEnv` from `loopzero-gateway`. Its transport is `socket`.
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { emailChannel } from "@getloopscale/loopzero-gateway-email";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { emailChannel } from "loopzero-gateway-email";
 
 const { config, missing, secrets } = configFromEnv(emailChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: emailChannel, config, envPrefix: "APP_" }]);

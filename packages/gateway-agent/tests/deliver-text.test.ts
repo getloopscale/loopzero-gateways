@@ -1,5 +1,5 @@
-import { type BasePlatformAdapter, channelRendering, type OutboundMessage } from "@getloopscale/loopzero-gateway";
-import { ChatPresenter } from "@getloopscale/loopzero-presenter";
+import { type BasePlatformAdapter, channelRendering, type OutboundMessage } from "loopzero-gateway";
+import { ChatPresenter } from "loopzero-presenter";
 import { describe, expect, it } from "vitest";
 
 import { deliverText } from "../src/index.js";

@@ -7,9 +7,9 @@
  * admin, which is what lets the whole fixture be built with no console.
  *
  * Run:
- *   pnpm --filter @getloopscale/loopzero-gateway-integration mattermost:up
- *   pnpm --filter @getloopscale/loopzero-gateway-integration integration
- *   pnpm --filter @getloopscale/loopzero-gateway-integration mattermost:down
+ *   pnpm --filter loopzero-gateway-integration mattermost:up
+ *   pnpm --filter loopzero-gateway-integration integration
+ *   pnpm --filter loopzero-gateway-integration mattermost:down
  */
 
 import { spawnSync } from "node:child_process";
@@ -218,7 +218,7 @@ process.stdout.write(
     `channel:  ${channelId}`,
     "",
     "MATTERMOST_* written to integration/.env. Run: pnpm integration",
-    "Tear down with: pnpm --filter @getloopscale/loopzero-gateway-integration mattermost:down",
+    "Tear down with: pnpm --filter loopzero-gateway-integration mattermost:down",
     "",
   ].join("\n"),
 );

@@ -1,14 +1,14 @@
-# @getloopscale/loopzero-gateway-qq
+# loopzero-gateway-qq
 
 ## 0.5.0
 
 ### Minor Changes
 
-- 7da088b: Send failures use the shared `SendErrorCode` values instead of `x_send_failed`, `qq_send_failed`, `zalo_send_failed` and `yuanbao_send_failed`. An HTTP failure maps by status through `sendErrorFromHttp` (429 is `rate_limit` with `retryAfterMs` from `Retry-After`, 401 is `auth_failed`, and so on); a 200 answer with a platform error code is `platform_error` with that code in `platformCode`; a rejected fetch is `network_error`. The fetch seam's response may now carry optional `headers`. The `@getloopscale/loopzero-gateway` peer floor is now `>=0.25.0`.
+- 7da088b: Send failures use the shared `SendErrorCode` values instead of `x_send_failed`, `qq_send_failed`, `zalo_send_failed` and `yuanbao_send_failed`. An HTTP failure maps by status through `sendErrorFromHttp` (429 is `rate_limit` with `retryAfterMs` from `Retry-After`, 401 is `auth_failed`, and so on); a 200 answer with a platform error code is `platform_error` with that code in `platformCode`; a rejected fetch is `network_error`. The fetch seam's response may now carry optional `headers`. The `loopzero-gateway` peer floor is now `>=0.25.0`.
 
 ### Patch Changes
 
-- 305ddb7: Cache access tokens with the core `createTokenCache`, so concurrent sends with an empty cache make one token request. Raises the `@getloopscale/loopzero-gateway` peer floor to `>=0.25.0`.
+- 305ddb7: Cache access tokens with the core `createTokenCache`, so concurrent sends with an empty cache make one token request. Raises the `loopzero-gateway` peer floor to `>=0.25.0`.
 - e517dc8: Share the HTTP failure handling (non-2xx answers, rejected fetches, send-error mapping) in one internal module instead of three copies. No behaviour change.
 - 6331c13: Share the concurrent token-request test between the adapters. Test-only change.
 
@@ -22,7 +22,7 @@
 
 ### Minor Changes
 
-- 87ce9f8: `yuanbaoChannel`, `qqChannel` and `zaloChannel` bind their config fields to environment variables for `configFromEnv`, validate values with the package `ConfigurationError` (`invalid_config`), and expose optional endpoint overrides. Peer range on `@getloopscale/loopzero-gateway` is now `>=0.20.0`. The Zalo access token variable is `ZALO_ACCESS_TOKEN`.
+- 87ce9f8: `yuanbaoChannel`, `qqChannel` and `zaloChannel` bind their config fields to environment variables for `configFromEnv`, validate values with the package `ConfigurationError` (`invalid_config`), and expose optional endpoint overrides. Peer range on `loopzero-gateway` is now `>=0.20.0`. The Zalo access token variable is `ZALO_ACCESS_TOKEN`.
 
 ### Patch Changes
 
@@ -38,7 +38,7 @@
 
 ### Patch Changes
 
-- bca7cfd: Raise the `@getloopscale/loopzero-gateway` peer floor to the core version that ships the APIs this adapter imports, so npm no longer installs it next to a core it cannot load.
+- bca7cfd: Raise the `loopzero-gateway` peer floor to the core version that ships the APIs this adapter imports, so npm no longer installs it next to a core it cannot load.
 
 ## 0.1.1
 
@@ -50,12 +50,12 @@
 
 ### Minor Changes
 
-- 6178f72: Add `@getloopscale/loopzero-gateway-qq`, a QQ Bot adapter.
+- 6178f72: Add `loopzero-gateway-qq`, a QQ Bot adapter.
 
   `QQAdapter` verifies the Ed25519-signed webhook (`handleWebhook`, which also answers the callback
   URL validation), turns C2C text messages into direct-message events and replies through the QQ Bot
   message API as passive replies, splitting a reply over 2000 characters. Direct messages only.
-  Requires `@getloopscale/loopzero-gateway` 0.15.0 or later. The wire shapes are written from the QQ Bot open
+  Requires `loopzero-gateway` 0.15.0 or later. The wire shapes are written from the QQ Bot open
   platform docs and the adapter has not been run against a live QQ Bot.
 
 ### Patch Changes

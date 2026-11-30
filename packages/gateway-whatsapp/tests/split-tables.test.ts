@@ -1,4 +1,4 @@
-import { chunkText } from "@getloopscale/loopzero-gateway";
+import { chunkText } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { splitForWhatsApp } from "../src/split.js";

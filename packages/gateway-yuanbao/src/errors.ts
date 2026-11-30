@@ -1,6 +1,6 @@
-import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";
 
-/** Configuration error of `@getloopscale/loopzero-gateway-yuanbao`. */
+/** Configuration error of `loopzero-gateway-yuanbao`. */
 export class ConfigurationError extends GatewayConfigurationError {
   override readonly name = "ConfigurationError";
   constructor(opts: GatewayConfigurationErrorOptions) {

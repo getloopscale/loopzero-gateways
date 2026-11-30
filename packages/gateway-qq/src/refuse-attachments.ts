@@ -3,7 +3,7 @@
  * package so the adapter calls nothing its declared core floor lacks.
  */
 
-import type { OutboundMessage, SendResult } from "@getloopscale/loopzero-gateway";
+import type { OutboundMessage, SendResult } from "loopzero-gateway";
 
 /** `attachments_unsupported` when `out` carries attachments (`!== 0`, so a non-array is refused too). */
 export function refuseAttachments(out: OutboundMessage): SendResult | undefined {

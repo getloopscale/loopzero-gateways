@@ -22,7 +22,7 @@ import {
   type OutboundMessage,
   type SendResult,
   sendErrorFromHttp,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { AccessTokenClient, AccessTokenError } from "./access-token.js";
 import { chatEventToMessageEvent, type GoogleChatEventBody } from "./normalize.js";

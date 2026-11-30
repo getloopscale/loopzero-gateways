@@ -5,8 +5,8 @@
  * without its images. The check runs before any other, so a refusal makes no platform call.
  */
 
-import type { OutboundMessage, SendResult } from "@getloopscale/loopzero-gateway";
-import { refuseAttachments as refuse } from "@getloopscale/loopzero-gateway-bot-realtime";
+import type { OutboundMessage, SendResult } from "loopzero-gateway";
+import { refuseAttachments as refuse } from "loopzero-gateway-bot-realtime";
 
 /** `"attachments_unsupported"` when `out` carries attachments, otherwise `undefined`. */
 export function refuseAttachments(out: OutboundMessage): SendResult | undefined {

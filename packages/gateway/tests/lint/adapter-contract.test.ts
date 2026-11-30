@@ -125,10 +125,10 @@ const WEIXIN_BASE_NAME = "WeixinAdapterBase";
 const WEIXIN_BASE_PATH = join(PACKAGES_DIR, "gateway", "src", "adapter", "weixin-base.ts");
 const BASE_PATH = join(PACKAGES_DIR, "gateway", "src", "adapter", "base.ts");
 const BASE_HELPER_CALL = /this\.(?:subscribe|dispatchOnce|outboundText|refuseUnsendable)\(/;
-const SHARED_CORE_IMPORT = "@getloopscale/loopzero-gateway-bot-realtime";
+const SHARED_CORE_IMPORT = "loopzero-gateway-bot-realtime";
 async function withSharedCore(source: string): Promise<string> {
   let out = source;
-  // WeChat and WeCom extend `WeixinAdapterBase` in `@getloopscale/loopzero-gateway`; its flow is theirs.
+  // WeChat and WeCom extend `WeixinAdapterBase` in `loopzero-gateway`; its flow is theirs.
   if (source.includes(WEIXIN_BASE_NAME))
     out = `${await readFile(WEIXIN_BASE_PATH, "utf8")}\n${out}`;
   // The base adapter's helpers (`subscribe`, `dispatchOnce`, `outboundText`, `refuseUnsendable`) hold

@@ -2,7 +2,7 @@
  * `discordChannel` — the Discord channel described as data, bound to environment variables.
  */
 
-import { configFromEnv, createChannels, GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { configFromEnv, createChannels, GatewayConfigurationError } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { DiscordAdapter } from "../src/adapter.js";

@@ -37,9 +37,9 @@ describe("missingFacts", () => {
   const check = (text) => missingFacts(text, { file: "README.md", heading: HEADING, facts: FACTS });
 
   it("accepts a section that names every fact", () => {
-    expect(check(doc("handleChannelWebhook hands over the payload; loopzero-sdk redacts."))).toEqual(
-      [],
-    );
+    expect(
+      check(doc("handleChannelWebhook hands over the payload; loopzero-sdk redacts.")),
+    ).toEqual([]);
   });
 
   it("rejects a deleted section even when the facts survive elsewhere", () => {
@@ -76,8 +76,12 @@ describe("missingFacts", () => {
   });
 
   it("does not count a hyphen-extended near-miss as the repository name", () => {
-    const faults = check(doc("handleChannelWebhook hands over; loopzero-sdk-experimental redacts."));
-    expect(faults).toEqual(["README.md: `## How this fits with LoopZero` never names loopzero-sdk"]);
+    const faults = check(
+      doc("handleChannelWebhook hands over; loopzero-sdk-experimental redacts."),
+    );
+    expect(faults).toEqual([
+      "README.md: `## How this fits with LoopZero` never names loopzero-sdk",
+    ]);
   });
 
   it("reports a missing file as its own fault, not as missing facts", () => {
@@ -236,9 +240,9 @@ describe("innocent documents the gate must not fail", () => {
 
   it("accepts a fence whose closer is indented", () => {
     // Guards the closer's own indentation allowance, which survived a mutation until it had a test.
-    expect(check(doc("handleChannelWebhook, loopzero-sdk.\n\n```ts\nconst a = 1;\n   ```"))).toEqual(
-      [],
-    );
+    expect(
+      check(doc("handleChannelWebhook, loopzero-sdk.\n\n```ts\nconst a = 1;\n   ```")),
+    ).toEqual([]);
   });
 });
 

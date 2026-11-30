@@ -1,4 +1,4 @@
-import { type AgentOutputEvent, fromSdkMessage, type SdkMessage } from "@getloopscale/loopzero-presenter";
+import { type AgentOutputEvent, fromSdkMessage, type SdkMessage } from "loopzero-presenter";
 
 /**
  * The part of an SDK Agent this package uses, so tests can pass a fake.

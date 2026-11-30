@@ -1,6 +1,6 @@
-# `@getloopscale/loopzero-gateway-whatsapp`
+# `loopzero-gateway-whatsapp`
 
-WhatsApp platform adapter for `@getloopscale/loopzero-gateway`. Three backends behind one
+WhatsApp platform adapter for `loopzero-gateway`. Three backends behind one
 `WhatsAppBackend` interface: the Meta WhatsApp Business Cloud API, a `whatsapp-web.js`
 subprocess bridge, and a `baileys` socket.
 
@@ -20,7 +20,7 @@ import {
   parseWebhookPayload,
   verifyWebhookSignature,
   WhatsAppAdapter,
-} from "@getloopscale/loopzero-gateway-whatsapp";
+} from "loopzero-gateway-whatsapp";
 
 // cloud: { accessToken, phoneNumberId, appSecret }, appSecret non-empty; handleMessage: your agent's
 // handler; handleReceipt: what you do with a sent / delivered / read / failed receipt.
@@ -74,7 +74,7 @@ The signature check is the route's job: `toDeliverableEvents` does not do it. It
 app secret: `fromCloud` accepts an empty `appSecret` for an adapter that only sends, but
 `verifyWebhookSignature` throws `ConfigurationError` (`missing_option`) for an empty or
 whitespace-only one, because anyone can compute an HMAC under an empty key. Pass the real secret
-to any adapter that receives webhooks. `@getloopscale/loopzero/server/webhook`
+to any adapter that receives webhooks. `loopzero/server/webhook`
 exports `whatsapp()` and `whatsappSubscribe()` for the signature and the GET handshake. The method
 applies `allowedSenders` and the group rule exactly as `onInbound` does, so a refused sender yields
 no event and one line on stderr naming only the last four digits of the number. On an adapter built
@@ -209,12 +209,12 @@ it exists (B-001).
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `4096` (the splitter limit) and `threads` is `false`. See `@getloopscale/loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `4096` (the splitter limit) and `threads` is `false`. See `loopzero-gateway` for the field meanings.
 
 ## Channel descriptor
 
 `whatsappChannel` describes the channel as data, for `createChannels` and `configFromEnv` from
-`@getloopscale/loopzero-gateway`. It has two variants, chosen with `selectVariant(whatsappChannel, name)`; the
+`loopzero-gateway`. It has two variants, chosen with `selectVariant(whatsappChannel, name)`; the
 descriptor itself is the `cloud` shape.
 
 | Variant | Field | Env | Required | Secret |
@@ -247,8 +247,8 @@ GET answers the subscription check (200 with `hub.challenge` as `text/plain`, el
 delivers each event and answers 200 (500 or 503 when the handler threw or none is subscribed).
 
 ```ts
-import { createChannels, createWebhookHandler, selectVariant } from "@getloopscale/loopzero-gateway";
-import { whatsappChannel } from "@getloopscale/loopzero-gateway-whatsapp";
+import { createChannels, createWebhookHandler, selectVariant } from "loopzero-gateway";
+import { whatsappChannel } from "loopzero-gateway-whatsapp";
 
 const descriptor = selectVariant(whatsappChannel, "cloud");
 const { channels } = createChannels([{ descriptor, config }]);
@@ -257,8 +257,8 @@ const handle = createWebhookHandler({ channels, isStarted: () => true });
 ```
 
 ```ts
-import { configFromEnv, createChannels, selectVariant } from "@getloopscale/loopzero-gateway";
-import { whatsappChannel } from "@getloopscale/loopzero-gateway-whatsapp";
+import { configFromEnv, createChannels, selectVariant } from "loopzero-gateway";
+import { whatsappChannel } from "loopzero-gateway-whatsapp";
 
 const descriptor = selectVariant(whatsappChannel, "cloud");
 const { config, missing } = configFromEnv(descriptor, process.env, "APP_");

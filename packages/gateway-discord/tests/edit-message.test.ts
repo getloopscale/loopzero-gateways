@@ -7,8 +7,8 @@
  * labels are the plan's shared edit behaviours (gateway-preview-streaming, Phase 2).
  */
 
-import type { OutboundMessage } from "@getloopscale/loopzero-gateway";
 import { DiscordAPIError, Events, RateLimitError, Routes } from "discord.js";
+import type { OutboundMessage } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DiscordAdapter } from "../src/adapter.js";

@@ -5,7 +5,7 @@
  * @internal
  */
 
-import type { SendResult } from "@getloopscale/loopzero-gateway";
+import type { SendResult } from "loopzero-gateway";
 
 /** Canonical inbound shape every backend produces. */
 export interface SMSInbound {

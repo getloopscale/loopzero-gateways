@@ -5,7 +5,7 @@ import {
   configFromEnv,
   createChannels,
   GatewayConfigurationError,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { TeamsAdapter } from "../src/adapter.js";

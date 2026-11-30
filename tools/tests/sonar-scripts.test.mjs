@@ -14,12 +14,12 @@ describe("coverage:sonar", () => {
 
   it("covers every workspace package except the live integration one", () => {
     expect(workspaces).toContain("pnpm -r");
-    expect(workspaces).toContain("--filter '!@getloopscale/loopzero-gateway-integration'");
+    expect(workspaces).toContain("--filter '!loopzero-gateway-integration'");
     expect(workspaces).toContain("exec vitest run");
   });
 
   it("restricts integration to its offline tests, never the live suite", () => {
-    expect(integration).toContain("--filter @getloopscale/loopzero-gateway-integration exec vitest run");
+    expect(integration).toContain("--filter loopzero-gateway-integration exec vitest run");
     expect(integration).toContain("tests/unit tests/readiness.test.ts");
     const unit = root.scripts;
     expect(unit["integration"]).toBeDefined();

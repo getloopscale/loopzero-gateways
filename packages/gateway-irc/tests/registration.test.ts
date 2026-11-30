@@ -30,24 +30,24 @@ describe("IrcAdapter.connect", () => {
 
     expect(await adapter.connect()).toBe(true);
 
-    expect(server.linesOf("NICK")).toEqual(["NICK loopbot"]);
-    expect(server.linesOf("USER")).toEqual(["USER loopbot 0 * :loopbot"]);
+    expect(server.linesOf("NICK")).toEqual(["NICK loopclaw"]);
+    expect(server.linesOf("USER")).toEqual(["USER loopclaw 0 * :loopclaw"]);
     expect(server.linesOf("JOIN")).toEqual(["JOIN #loopzero,#second"]);
     expect(server.linesOf("CAP")).toEqual([]);
   });
 
   it("a nick in use is retried with an underscore", async () => {
-    const { server, adapter } = await setUp({ nicksInUse: ["loopbot", "loopbot_"] });
+    const { server, adapter } = await setUp({ nicksInUse: ["loopclaw", "loopclaw_"] });
 
     expect(await adapter.connect()).toBe(true);
 
-    expect(server.linesOf("NICK")).toEqual(["NICK loopbot", "NICK loopbot_", "NICK loopbot__"]);
+    expect(server.linesOf("NICK")).toEqual(["NICK loopclaw", "NICK loopclaw_", "NICK loopclaw__"]);
   });
 
   it("gives up when the nick is still in use after 3 retries", async () => {
     vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const { server, adapter } = await setUp({
-      nicksInUse: ["loopbot", "loopbot_", "loopbot__", "loopbot___"],
+      nicksInUse: ["loopclaw", "loopclaw_", "loopclaw__", "loopclaw___"],
     });
 
     expect(await adapter.connect()).toBe(false);
@@ -64,7 +64,7 @@ describe("IrcAdapter.connect", () => {
     expect(await adapter.connect()).toBe(true);
 
     const expected = Buffer.from("loopacct\0loopacct\0s3cret").toString("base64");
-    expect(server.received.slice(0, 2)).toEqual(["CAP LS 302", "NICK loopbot"]);
+    expect(server.received.slice(0, 2)).toEqual(["CAP LS 302", "NICK loopclaw"]);
     expect(server.linesOf("CAP")).toEqual(["CAP LS 302", "CAP REQ :sasl", "CAP END"]);
     expect(server.linesOf("AUTHENTICATE")).toEqual([
       "AUTHENTICATE PLAIN",
@@ -177,8 +177,8 @@ describe("IrcAdapter.connect", () => {
 
     await adapter.disconnect();
     // The welcome was already on its way when the caller gave up.
-    server.push(":fake.irc.test 001 loopbot :Welcome");
-    server.push(":fake.irc.test 366 loopbot #loopzero :End of /NAMES list.");
+    server.push(":fake.irc.test 001 loopclaw :Welcome");
+    server.push(":fake.irc.test 366 loopclaw #loopzero :End of /NAMES list.");
 
     expect(await connecting).toBe(false);
     const sent = await adapter.sendMessage({
@@ -197,8 +197,8 @@ describe("IrcAdapter.connect", () => {
     await adapter.disconnect();
     const second = adapter.connect();
     await vi.waitFor(() => expect(server.linesOf("USER")).toHaveLength(2));
-    server.push(":fake.irc.test 001 loopbot :Welcome");
-    server.push(":fake.irc.test 366 loopbot #loopzero :End of /NAMES list.");
+    server.push(":fake.irc.test 001 loopclaw :Welcome");
+    server.push(":fake.irc.test 366 loopclaw #loopzero :End of /NAMES list.");
 
     expect(await first).toBe(false);
     expect(await second).toBe(true);

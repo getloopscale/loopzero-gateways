@@ -1,5 +1,5 @@
 /**
- * Typed errors for `@getloopscale/loopzero-gateway-sms` (D389-D396).
+ * Typed errors for `loopzero-gateway-sms` (D389-D396).
  *
  * - `ConfigurationError` — programmer error at construction time
  *   (missing signing secret, missing backend SDK install, malformed
@@ -15,7 +15,7 @@
  * @internal — re-exported by `src/index.ts`.
  */
 
-import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";
 
 /** @knipignore — public input shape for `ConfigurationError` constructor (caller-extensible). */
 export type ConfigurationErrorOptions = GatewayConfigurationErrorOptions;

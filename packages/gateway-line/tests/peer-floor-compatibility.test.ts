@@ -1,11 +1,11 @@
 /**
- * `@getloopscale/loopzero-gateway@0.21.0` has no `channelConfigReaders` export; importing the channel against a
+ * `loopzero-gateway@0.21.0` has no `channelConfigReaders` export; importing the channel against a
  * core that lacks it must still work (#564).
  */
 
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@getloopscale/loopzero-gateway", async (importOriginal) => {
+vi.mock("loopzero-gateway", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   const { channelConfigReaders: _omitted, ...rest } = actual;
   return rest;

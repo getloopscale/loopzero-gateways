@@ -18,7 +18,7 @@
  * reach as little of our parsing as possible.
  */
 
-import { computeLineSignature } from "@getloopscale/loopzero-gateway-line";
+import { computeLineSignature } from "loopzero-gateway-line";
 import { describe, expect, it } from "vitest";
 
 import { decideCapture, InvalidPortError, parseCapturePort } from "../../src/line-capture.js";

@@ -6,9 +6,9 @@
  * the bot's api and `fetch` is stubbed, so nothing reaches api.telegram.org.
  */
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
 import type { Update } from "grammy/types";
+import type { MessageEvent } from "loopzero-gateway";
+import { GatewayRunner } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { TelegramAdapter } from "../src/adapter.js";

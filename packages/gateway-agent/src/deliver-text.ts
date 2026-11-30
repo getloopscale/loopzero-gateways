@@ -1,6 +1,6 @@
-import type { BasePlatformAdapter } from "@getloopscale/loopzero-gateway";
-import { channelRendering } from "@getloopscale/loopzero-gateway";
-import { ChatPresenter } from "@getloopscale/loopzero-presenter";
+import type { BasePlatformAdapter } from "loopzero-gateway";
+import { channelRendering } from "loopzero-gateway";
+import { ChatPresenter } from "loopzero-presenter";
 
 /**
  * Renders `text` for the adapter's platform and sends it. Resolves `undefined` on success, or a

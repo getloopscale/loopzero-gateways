@@ -22,36 +22,36 @@
  * `packages/gateway-whatsapp/tests/backend-conformance.test.ts`.
  */
 
-import type { BasePlatformAdapter } from "@getloopscale/loopzero-gateway";
-import { BuzzAdapter } from "@getloopscale/loopzero-gateway-buzz";
-import { ClickClackAdapter } from "@getloopscale/loopzero-gateway-clickclack";
-import { DiscordAdapter } from "@getloopscale/loopzero-gateway-discord";
-import { EmailAdapter } from "@getloopscale/loopzero-gateway-email";
-import { FeishuLarkAdapter } from "@getloopscale/loopzero-gateway-feishu-lark";
-import { GoogleChatAdapter } from "@getloopscale/loopzero-gateway-google-chat";
-import { IMessageAdapter } from "@getloopscale/loopzero-gateway-imessage";
-import { IrcAdapter } from "@getloopscale/loopzero-gateway-irc";
-import { LineAdapter } from "@getloopscale/loopzero-gateway-line";
-import { MatrixAdapter } from "@getloopscale/loopzero-gateway-matrix";
-import { MattermostAdapter } from "@getloopscale/loopzero-gateway-mattermost";
-import { NextcloudTalkAdapter } from "@getloopscale/loopzero-gateway-nextcloud-talk";
-import { NostrAdapter } from "@getloopscale/loopzero-gateway-nostr";
-import { QQAdapter } from "@getloopscale/loopzero-gateway-qq";
-import { RaftAdapter } from "@getloopscale/loopzero-gateway-raft";
-import { SignalAdapter } from "@getloopscale/loopzero-gateway-signal";
-import { SlackAdapter } from "@getloopscale/loopzero-gateway-slack";
-import { SMSAdapter } from "@getloopscale/loopzero-gateway-sms";
-import { SynologyChatAdapter } from "@getloopscale/loopzero-gateway-synology-chat";
-import { TeamsAdapter } from "@getloopscale/loopzero-gateway-teams";
-import { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";
-import { TlonUrbitAdapter } from "@getloopscale/loopzero-gateway-tlon-urbit";
-import { TwitchAdapter } from "@getloopscale/loopzero-gateway-twitch";
-import { WeChatAdapter } from "@getloopscale/loopzero-gateway-wechat";
-import { WeComAdapter } from "@getloopscale/loopzero-gateway-wecom";
-import { XAdapter } from "@getloopscale/loopzero-gateway-x";
-import { YuanbaoAdapter } from "@getloopscale/loopzero-gateway-yuanbao";
-import { ZaloAdapter } from "@getloopscale/loopzero-gateway-zalo";
-import { ZaloPersonalAdapter } from "@getloopscale/loopzero-gateway-zalo-personal";
+import type { BasePlatformAdapter } from "loopzero-gateway";
+import { BuzzAdapter } from "loopzero-gateway-buzz";
+import { ClickClackAdapter } from "loopzero-gateway-clickclack";
+import { DiscordAdapter } from "loopzero-gateway-discord";
+import { EmailAdapter } from "loopzero-gateway-email";
+import { FeishuLarkAdapter } from "loopzero-gateway-feishu-lark";
+import { GoogleChatAdapter } from "loopzero-gateway-google-chat";
+import { IMessageAdapter } from "loopzero-gateway-imessage";
+import { IrcAdapter } from "loopzero-gateway-irc";
+import { LineAdapter } from "loopzero-gateway-line";
+import { MatrixAdapter } from "loopzero-gateway-matrix";
+import { MattermostAdapter } from "loopzero-gateway-mattermost";
+import { NextcloudTalkAdapter } from "loopzero-gateway-nextcloud-talk";
+import { NostrAdapter } from "loopzero-gateway-nostr";
+import { QQAdapter } from "loopzero-gateway-qq";
+import { RaftAdapter } from "loopzero-gateway-raft";
+import { SignalAdapter } from "loopzero-gateway-signal";
+import { SlackAdapter } from "loopzero-gateway-slack";
+import { SMSAdapter } from "loopzero-gateway-sms";
+import { SynologyChatAdapter } from "loopzero-gateway-synology-chat";
+import { TeamsAdapter } from "loopzero-gateway-teams";
+import { TelegramAdapter } from "loopzero-gateway-telegram";
+import { TlonUrbitAdapter } from "loopzero-gateway-tlon-urbit";
+import { TwitchAdapter } from "loopzero-gateway-twitch";
+import { WeChatAdapter } from "loopzero-gateway-wechat";
+import { WeComAdapter } from "loopzero-gateway-wecom";
+import { XAdapter } from "loopzero-gateway-x";
+import { YuanbaoAdapter } from "loopzero-gateway-yuanbao";
+import { ZaloAdapter } from "loopzero-gateway-zalo";
+import { ZaloPersonalAdapter } from "loopzero-gateway-zalo-personal";
 import { describe, expect, it } from "vitest";
 
 /**

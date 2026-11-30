@@ -21,7 +21,7 @@
  * same reason as LINE.
  */
 
-import { SMSAdapter } from "@getloopscale/loopzero-gateway-sms";
+import { SMSAdapter } from "loopzero-gateway-sms";
 import { expect, it } from "vitest";
 
 import { optional, required, runMarker } from "../../src/credentials.js";

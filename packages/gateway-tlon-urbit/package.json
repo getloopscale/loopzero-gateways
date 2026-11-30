@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-tlon-urbit",
+  "name": "loopzero-gateway-tlon-urbit",
   "version": "0.1.0",
-  "description": "Tlon (Urbit) platform adapter for @getloopscale/loopzero-gateway: direct messages over a ship's HTTP channel and event stream.",
+  "description": "Tlon (Urbit) platform adapter for loopzero-gateway: direct messages over a ship's HTTP channel and event stream.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -44,10 +44,10 @@
     "@urbit/aura": "3.0.0"
   },
   "peerDependencies": {
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.1.0 <1.0.0"
   },
   "devDependencies": {
-    "@getloopscale/loopzero-gateway": "workspace:*",
+    "loopzero-gateway": "workspace:*",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11"

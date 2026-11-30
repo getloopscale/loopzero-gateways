@@ -1,4 +1,4 @@
-import { configFromEnv, createChannels, GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { configFromEnv, createChannels, GatewayConfigurationError } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { IrcAdapter } from "../src/adapter.js";
@@ -7,12 +7,12 @@ import { ConfigurationError, ircChannel } from "../src/channel.js";
 const PREFIX = "APP_";
 const REQUIRED_ENV: Record<string, string> = {
   APP_IRC_HOST: "irc.example.org",
-  APP_IRC_NICK: "loopbot",
+  APP_IRC_NICK: "loopclaw",
   APP_IRC_CHANNELS: "#a",
 };
 const ALL_ENV: Record<string, string> = {
   APP_IRC_HOST: "irc.example.org",
-  APP_IRC_NICK: "loopbot",
+  APP_IRC_NICK: "loopclaw",
   APP_IRC_CHANNELS: "#a, #b",
   APP_IRC_PORT: "6667",
   APP_IRC_TLS: "false",
@@ -77,7 +77,7 @@ describe("ircChannel", () => {
 });
 
 describe("ircChannel conversions", () => {
-  const base = { host: "irc.example.org", nick: "loopbot" };
+  const base = { host: "irc.example.org", nick: "loopclaw" };
   it("accepts a list array, a boolean and a number", () => {
     expect(ircChannel.create({ ...base, channels: ["#a"], tls: false, port: 6667 })).toBeInstanceOf(
       IrcAdapter,
@@ -98,7 +98,7 @@ describe("ircChannel conversions", () => {
 });
 
 describe("ircChannel null and programmatic fields", () => {
-  const base = { host: "irc.example.org", nick: "loopbot", channels: ["#a"] };
+  const base = { host: "irc.example.org", nick: "loopclaw", channels: ["#a"] };
   for (const key of ["port", "tls", "username", "password", "connectTimeoutMs", "socketFactory"]) {
     it(`refuses an explicit null ${key}`, () => {
       expect(() => ircChannel.create({ ...base, [key]: null })).toThrow(new RegExp(key));
@@ -122,7 +122,7 @@ describe("ircChannel null and programmatic fields", () => {
 });
 
 describe("ircChannel empty values for non-string fields", () => {
-  const base = { host: "irc.example.org", nick: "loopbot", channels: ["#a"] };
+  const base = { host: "irc.example.org", nick: "loopclaw", channels: ["#a"] };
   for (const key of ["port", "tls", "connectTimeoutMs", "socketFactory"]) {
     it(`refuses an empty string for ${key}`, () => {
       expect(() => ircChannel.create({ ...base, [key]: "" })).toThrow(new RegExp(key));

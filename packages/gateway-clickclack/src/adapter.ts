@@ -5,8 +5,8 @@
  * @public
  */
 
-import type { AdapterCapabilities, OutboundMessage, SendResult } from "@getloopscale/loopzero-gateway";
-import { RealtimeBotAdapter } from "@getloopscale/loopzero-gateway-bot-realtime";
+import type { AdapterCapabilities, OutboundMessage, SendResult } from "loopzero-gateway";
+import { RealtimeBotAdapter } from "loopzero-gateway-bot-realtime";
 
 import { refuseAttachments } from "./refuse-attachments.js";
 import { CLICKCLACK_MESSAGE_LIMIT, splitForClickClack } from "./split.js";

@@ -6,7 +6,7 @@
  * credential the code no longer reads, or omits one it does. Generating it means
  * they cannot disagree.
  *
- * Run: pnpm --filter @getloopscale/loopzero-gateway-integration env:example
+ * Run: pnpm --filter loopzero-gateway-integration env:example
  */
 
 import { writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ import { PLATFORMS } from "../src/platforms.js";
 
 const lines: string[] = [
   "# Live end-to-end credentials — GENERATED, do not edit by hand.",
-  "# Regenerate: pnpm --filter @getloopscale/loopzero-gateway-integration env:example",
+  "# Regenerate: pnpm --filter loopzero-gateway-integration env:example",
   "#",
   "# Copy to `integration/.env` and fill in what you have. Missing platforms SKIP with a",
   "# named reason; they never fail and never run against a placeholder.",
@@ -59,7 +59,7 @@ lines.push('# regardless of mode". So the inbound sender cannot be a second bot 
 lines.push("# be a USER account, driven over MTProto.");
 lines.push("#");
 lines.push("# Minting the session is the ONE step that needs a person, exactly once:");
-lines.push("#   pnpm --filter @getloopscale/loopzero-gateway-integration session:telegram");
+lines.push("#   pnpm --filter loopzero-gateway-integration session:telegram");
 lines.push("# After that, bootstrap:telegram creates the test group, adds the bot and writes");
 lines.push("# TELEGRAM_TEST_CHAT_ID here by itself.");
 lines.push("#");

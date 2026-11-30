@@ -8,7 +8,7 @@
  * read an outage that is not one.
  */
 
-import { DiscordAdapter } from "@getloopscale/loopzero-gateway-discord";
+import { DiscordAdapter } from "loopzero-gateway-discord";
 
 export function inboundProbeAdapter(token: string): DiscordAdapter {
   return new DiscordAdapter({ token, requireMention: false });

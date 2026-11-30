@@ -5,7 +5,7 @@
  * @internal
  */
 
-import type { WhatsAppMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { WhatsAppMessageEvent } from "loopzero-gateway";
 
 import type { WhatsAppInboundEvent } from "./backend-types.js";
 import { ConfigurationError } from "./errors.js";

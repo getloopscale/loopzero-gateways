@@ -12,7 +12,7 @@
  * @public
  */
 
-import { safeEqualString } from "@getloopscale/loopzero-gateway";
+import { safeEqualString } from "loopzero-gateway";
 
 import type { WhatsAppInboundEvent, WhatsAppStatusReceipt } from "../../backend-types.js";
 import type { MetaIncomingMessage, MetaStatusUpdate, MetaWebhookEnvelope } from "./types.js";

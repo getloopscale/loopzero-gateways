@@ -6,8 +6,8 @@
  * socket and `fetch` are scripted fakes.
  */
 
-import { type GatewayHook, GatewayRunner, type PlatformName } from "@getloopscale/loopzero-gateway";
-import { ClickClackAdapter, type ClickClackSocket } from "@getloopscale/loopzero-gateway-clickclack";
+import { type GatewayHook, GatewayRunner, type PlatformName } from "loopzero-gateway";
+import { ClickClackAdapter, type ClickClackSocket } from "loopzero-gateway-clickclack";
 import { afterEach, describe, expect, it } from "vitest";
 
 const running: GatewayRunner[] = [];

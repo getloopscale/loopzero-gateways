@@ -1,4 +1,4 @@
-import type { MessageEvent, XMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent, XMessageEvent } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 import type { XAdapterOptions, XFetch, XTweet } from "../src/index.js";
 import { X_POST_LIMIT, XAdapter } from "../src/index.js";
@@ -47,7 +47,7 @@ function fake(script: {
 function make(fetchFake: XFetch, extra: Partial<XAdapterOptions> = {}) {
   const adapter = new XAdapter({
     userId: BOT,
-    username: "@loopbot",
+    username: "@loopclaw",
     clientId: "cid",
     clientSecret: "csec",
     refreshToken: "rt0",
@@ -62,7 +62,7 @@ function make(fetchFake: XFetch, extra: Partial<XAdapterOptions> = {}) {
 }
 
 const mention = (over: Partial<XTweet> & { id: string }): XTweet => ({
-  text: "@loopbot hello",
+  text: "@loopclaw hello",
   author_id: "1",
   conversation_id: "conv",
   created_at: "2026-11-10T10:00:00.000Z",

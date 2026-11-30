@@ -13,7 +13,7 @@
  * `splitKeepingRows`, shared with gateway-sms.
  */
 
-import { chunkByGrapheme, splitKeepingRows } from "@getloopscale/loopzero-gateway";
+import { chunkByGrapheme, splitKeepingRows } from "loopzero-gateway";
 
 export function splitForLine(text: string, limit = 5000): string[] {
   if (text.length <= limit) return chunkByGrapheme(text, { limit });

@@ -1,4 +1,4 @@
-import type { MessageEvent as GatewayMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent as GatewayMessageEvent } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { splitForZaloPersonal, ZaloPersonalAdapter } from "../src/index.js";

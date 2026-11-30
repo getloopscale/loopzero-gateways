@@ -17,7 +17,7 @@ import {
   type OutboundMessage,
   SeenIds,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { refuseAttachments } from "./refuse-attachments.js";
 import type { RaftAdapterOptions, RaftChild, RaftSpawn } from "./types.js";

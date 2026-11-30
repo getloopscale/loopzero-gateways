@@ -9,8 +9,8 @@
  * missing, when only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { WeComAdapter } from "@getloopscale/loopzero-gateway-wecom";
+import { GatewayRunner } from "loopzero-gateway";
+import { WeComAdapter } from "loopzero-gateway-wecom";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

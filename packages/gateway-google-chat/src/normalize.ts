@@ -4,7 +4,7 @@
  * @public
  */
 
-import type { GoogleChatMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { GoogleChatMessageEvent } from "loopzero-gateway";
 
 /** The fields of a Chat interaction event this package reads. Everything else stays in `raw`. */
 export interface GoogleChatEventBody {

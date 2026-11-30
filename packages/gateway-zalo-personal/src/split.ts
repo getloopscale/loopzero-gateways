@@ -4,7 +4,7 @@
  * @public
  */
 
-import { chunkByGrapheme } from "@getloopscale/loopzero-gateway";
+import { chunkByGrapheme } from "loopzero-gateway";
 
 /** The most characters one Zalo message carries. */
 export const ZALO_PERSONAL_MESSAGE_LIMIT = 2000;

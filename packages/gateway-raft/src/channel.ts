@@ -7,7 +7,7 @@
  * options `replyArgs` and `spawn` are not configurable from the environment.
  */
 
-import { type ChannelConfigField, channelConfigReaders } from "@getloopscale/loopzero-gateway";
+import { type ChannelConfigField, channelConfigReaders } from "loopzero-gateway";
 
 import { RaftAdapter } from "./adapter.js";
 import type { RaftAdapterOptions } from "./types.js";

@@ -1,5 +1,5 @@
 /**
- * Typed errors for `@getloopscale/loopzero-gateway-line`.
+ * Typed errors for `loopzero-gateway-line`.
  *
  * `ConfigurationError` extends the shared core `GatewayConfigurationError`
  * base (roadmap M2) — only the package prefix is package-specific. Name,
@@ -7,7 +7,7 @@
  * to the previous hand-rolled class (pinned by `tests/errors.test.ts`).
  */
 
-import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";
 
 /** @knipignore — public input shape for `ConfigurationError` constructor (caller-extensible). */
 export type ConfigurationErrorOptions = GatewayConfigurationErrorOptions;

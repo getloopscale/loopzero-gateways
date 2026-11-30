@@ -5,8 +5,8 @@
  * This runs offline: the bot id is stood in, and the event is handed to `deliver()`.
  */
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { DiscordAdapter } from "@getloopscale/loopzero-gateway-discord";
+import type { MessageEvent } from "loopzero-gateway";
+import { DiscordAdapter } from "loopzero-gateway-discord";
 import { describe, expect, it } from "vitest";
 
 import { inboundProbeAdapter } from "../discord/inbound-probe-adapter.js";

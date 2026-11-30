@@ -23,12 +23,12 @@ import {
   type GatewayHook,
   GatewayRunner,
   type PlatformName,
-} from "@getloopscale/loopzero-gateway";
-import { GoogleChatAdapter } from "@getloopscale/loopzero-gateway-google-chat";
-import { IMessageAdapter, type ChildLike as IMessageChild } from "@getloopscale/loopzero-gateway-imessage";
-import { IrcAdapter } from "@getloopscale/loopzero-gateway-irc";
-import { NextcloudTalkAdapter } from "@getloopscale/loopzero-gateway-nextcloud-talk";
-import { type ChildLike, SignalAdapter } from "@getloopscale/loopzero-gateway-signal";
+} from "loopzero-gateway";
+import { GoogleChatAdapter } from "loopzero-gateway-google-chat";
+import { IMessageAdapter, type ChildLike as IMessageChild } from "loopzero-gateway-imessage";
+import { IrcAdapter } from "loopzero-gateway-irc";
+import { NextcloudTalkAdapter } from "loopzero-gateway-nextcloud-talk";
+import { type ChildLike, SignalAdapter } from "loopzero-gateway-signal";
 import { afterEach, describe, expect, it } from "vitest";
 
 /** One new platform, its adapter over a scripted transport, and what the transport saw. */
@@ -341,7 +341,7 @@ async function ircMember(): Promise<Member> {
     host: "127.0.0.1",
     port,
     tls: false,
-    nick: "loopbot",
+    nick: "loopclaw",
     channels: ["#loopzero"],
   });
   return {

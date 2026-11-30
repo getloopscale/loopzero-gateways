@@ -1,4 +1,4 @@
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent } from "loopzero-gateway";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { type IrcAdapter, parseIrcLine, privmsgToMessageEvent } from "../src/index.js";
@@ -39,7 +39,7 @@ describe("parseIrcLine", () => {
   });
 
   it("reads a numeric with an empty trailing parameter", () => {
-    expect(parseIrcLine(":srv 001 loopbot :")?.params).toEqual(["loopbot", ""]);
+    expect(parseIrcLine(":srv 001 loopclaw :")?.params).toEqual(["loopclaw", ""]);
   });
 
   it("returns undefined for an empty line", () => {
@@ -49,7 +49,7 @@ describe("parseIrcLine", () => {
 });
 
 describe("privmsgToMessageEvent", () => {
-  const OWN = "loopbot";
+  const OWN = "loopclaw";
 
   it("an ACTION is delivered with irc.action", () => {
     const raw = ":ana!a@host PRIVMSG #loopzero :\u0001ACTION waves\u0001";
@@ -61,25 +61,25 @@ describe("privmsgToMessageEvent", () => {
   });
 
   it("a VERSION request is dropped", () => {
-    const raw = ":ana!a@host PRIVMSG loopbot :\u0001VERSION\u0001";
+    const raw = ":ana!a@host PRIVMSG loopclaw :\u0001VERSION\u0001";
 
     expect(privmsgToMessageEvent(parseIrcLine(raw)!, raw, OWN, 1000, 1)).toBeUndefined();
   });
 
   it("its own nick is dropped, compared case-insensitively", () => {
-    const raw = ":LoopBot!a@host PRIVMSG #loopzero :echo";
+    const raw = ":LoopClaw!a@host PRIVMSG #loopzero :echo";
 
     expect(privmsgToMessageEvent(parseIrcLine(raw)!, raw, OWN, 1000, 1)).toBeUndefined();
   });
 
   it("a message to the adapter's nick is a dm from the sender", () => {
-    const raw = ":ana!a@host PRIVMSG loopbot :hello";
+    const raw = ":ana!a@host PRIVMSG loopclaw :hello";
     const event = privmsgToMessageEvent(parseIrcLine(raw)!, raw, OWN, 1000, 7);
 
     expect(event?.channel).toEqual({ id: "ana", type: "dm" });
     expect(event?.sender).toEqual({ id: "ana", displayName: "ana" });
     expect(event?.id).toBe("ana:1000:7");
-    expect(event?.irc).toEqual({ target: "loopbot", nick: "ana", action: false, tags: {}, raw });
+    expect(event?.irc).toEqual({ target: "loopclaw", nick: "ana", action: false, tags: {}, raw });
   });
 
   it("takes the msgid tag as the event id when the server sent one", () => {
@@ -145,8 +145,8 @@ describe("IrcAdapter on a live connection", () => {
   it("drops a message its own nick sent, after the server renamed it", async () => {
     const { server, events } = await connected();
 
-    server.push(":loopbot!u@h NICK :loopbot2");
-    server.push(":loopbot2!u@h PRIVMSG #loopzero :my own echo");
+    server.push(":loopclaw!u@h NICK :loopclaw2");
+    server.push(":loopclaw2!u@h PRIVMSG #loopzero :my own echo");
     server.push(":ana!a@host PRIVMSG #loopzero :after");
 
     await until(() => events.length === 1, "the message after the echo");

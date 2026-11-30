@@ -4,7 +4,7 @@
  * @public
  */
 
-import type { IMessageMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { IMessageMessageEvent } from "loopzero-gateway";
 
 /** The fields of an `imsg` message row this package reads. Everything else stays in `raw`. */
 export interface IMessageRow {

@@ -11,7 +11,7 @@
 
 import crypto from "node:crypto";
 
-import { verifyDigest } from "@getloopscale/loopzero-gateway";
+import { verifyDigest } from "loopzero-gateway";
 
 /** How far a webhook timestamp may be from now, in seconds. */
 export const WECHAT_TOLERANCE_S = 300;

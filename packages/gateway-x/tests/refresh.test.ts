@@ -28,7 +28,7 @@ function setup(tokenStatus = 200, extra: Partial<XAdapterOptions> = {}) {
   const api = new XApi(
     {
       userId: "100",
-      username: "@loopbot",
+      username: "@loopclaw",
       clientId: "cid",
       clientSecret: "csec",
       refreshToken: "rt0",
@@ -102,7 +102,7 @@ describe("credentialStore", () => {
     const api = new XApi(
       {
         userId: "100",
-        username: "@loopbot",
+        username: "@loopclaw",
         clientId: "cid",
         clientSecret: "csec",
         refreshToken: "env",
@@ -143,7 +143,7 @@ describe("credentialStore failures", () => {
     return new XApi(
       {
         userId: "100",
-        username: "@loopbot",
+        username: "@loopclaw",
         clientId: "cid",
         clientSecret: "csec",
         refreshToken: "env",
@@ -194,7 +194,7 @@ describe("credentialStore failures", () => {
     let n = 0;
     const opts = {
       userId: "100",
-      username: "@loopbot",
+      username: "@loopclaw",
       clientId: "cid",
       clientSecret: "csec",
       refreshToken: "env",
@@ -230,7 +230,7 @@ describe("credentialStore failures", () => {
     const api = new XApi(
       {
         userId: "100",
-        username: "@loopbot",
+        username: "@loopclaw",
         clientId: "cid",
         clientSecret: "csec",
         refreshToken: "env",

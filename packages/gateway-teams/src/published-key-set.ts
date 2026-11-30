@@ -7,7 +7,7 @@
 
 import { createPublicKey, type JsonWebKey, type KeyObject } from "node:crypto";
 
-import { jwksKeySet } from "@getloopscale/loopzero-gateway";
+import { jwksKeySet } from "loopzero-gateway";
 
 import { readBoundedStream } from "./bounded-stream.js";
 import { errorKind } from "./error-kind.js";

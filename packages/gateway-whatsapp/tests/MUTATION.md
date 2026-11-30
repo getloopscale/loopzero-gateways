@@ -1,6 +1,6 @@
-# Mutation testing — @getloopscale/loopzero-gateway-whatsapp
+# Mutation testing — loopzero-gateway-whatsapp
 
-Run: `pnpm --filter @getloopscale/loopzero-gateway-whatsapp run test:mutation`
+Run: `pnpm --filter loopzero-gateway-whatsapp run test:mutation`
 
 Deliberately outside `test`, so `pnpm -r run test` never pays for it. Scope, and why these five
 files and not the others, is in `stryker.config.json`.

@@ -13,9 +13,9 @@
 // says which names do not resolve, and each diagnostic maps back to the artifact and line that
 // claimed it.
 //
-// EVERY SPECIFIER, NOT JUST OURS. The first version matched `@getloopscale/loopzero-*` alone, which made an import
+// EVERY SPECIFIER, NOT JUST OURS. The first version matched `loopzero-*` alone, which made an import
 // from any other package invisible to it — including the framework this ecosystem is built on. The
-// sibling repository `loopzero-plugins` found ten documented names missing from `@getloopscale/loopzero` itself
+// sibling repository `loopzero-plugins` found ten documented names missing from `loopzero` itself
 // while a gate scoped like the first version would have reported all-clear. A gate that cannot see
 // a whole class of import reports an absence it never checked.
 //
@@ -29,7 +29,7 @@
 // "COULD NOT CHECK" IS NOT "IS WRONG". A third-party package this workspace does not install is
 // counted and listed, and does not fail the run — we cannot check it and say so. A name missing from
 // a module that DID resolve is drift, and does. The first version conflated the two and accused five
-// READMEs of naming types that do not exist, when the truth was that `@getloopscale/loopzero-sdk` was not linked
+// READMEs of naming types that do not exist, when the truth was that `loopzero-sdk` was not linked
 // where the probes stood.
 //
 // This reads the PUBLISHED declarations, so the build must have run first.

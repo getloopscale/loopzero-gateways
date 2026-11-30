@@ -15,8 +15,8 @@ import {
   type MessageEvent,
   type OutboundAttachment,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
-import { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";
+} from "loopzero-gateway";
+import { TelegramAdapter } from "loopzero-gateway-telegram";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** The part of grammy's `InputFile` this file reads. */

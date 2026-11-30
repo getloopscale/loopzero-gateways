@@ -1,4 +1,4 @@
-// Public API for @getloopscale/loopzero-gateway-nextcloud-talk.
+// Public API for loopzero-gateway-nextcloud-talk.
 
 export {
   NextcloudTalkAdapter,

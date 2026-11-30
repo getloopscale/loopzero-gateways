@@ -1,4 +1,4 @@
-# @getloopscale/loopzero-gateway-tlon-urbit
+# loopzero-gateway-tlon-urbit
 
 ## 0.2.2
 
@@ -10,7 +10,7 @@
 
 ### Patch Changes
 
-- f89ac5e: Reconnect with the core `ReconnectBackoff` (peer floor `@getloopscale/loopzero-gateway` 0.26.0). nostr, twitch and tlon-urbit keep their delays. buzz and clickclack now treat `reconnectDelayMs` as the initial delay (default 2 s), double it per failed attempt up to 30 s and reset it after a socket stayed open for 60 s, instead of retrying every 2 s forever; `0` still disables reconnecting.
+- f89ac5e: Reconnect with the core `ReconnectBackoff` (peer floor `loopzero-gateway` 0.26.0). nostr, twitch and tlon-urbit keep their delays. buzz and clickclack now treat `reconnectDelayMs` as the initial delay (default 2 s), double it per failed attempt up to 30 s and reset it after a socket stayed open for 60 s, instead of retrying every 2 s forever; `0` still disables reconnecting.
 
 ## 0.2.0
 
@@ -22,7 +22,7 @@
 
 ### Patch Changes
 
-- bca7cfd: Raise the `@getloopscale/loopzero-gateway` peer floor to the core version that ships the APIs this adapter imports, so npm no longer installs it next to a core it cannot load.
+- bca7cfd: Raise the `loopzero-gateway` peer floor to the core version that ships the APIs this adapter imports, so npm no longer installs it next to a core it cannot load.
 
 ## 0.1.1
 
@@ -39,9 +39,9 @@
 
 ### Minor Changes
 
-- 67e0b78: Add `@getloopscale/loopzero-gateway-tlon-urbit`, a Tlon (Urbit) adapter.
+- 67e0b78: Add `loopzero-gateway-tlon-urbit`, a Tlon (Urbit) adapter.
 
-  `@getloopscale/loopzero-gateway-tlon-urbit` (first release) exports `TlonUrbitAdapter`, which logs in to a bot
+  `loopzero-gateway-tlon-urbit` (first release) exports `TlonUrbitAdapter`, which logs in to a bot
   ship with its `+code`, reads DMs from the `chat` app's `/v3` subscription over the ship's HTTP
   channel and replies with `chat-dm-action` pokes, accepting DM invites. The stream reconnects with
   backoff, replaces a channel the ship dropped, logs in again when the session expires, and stops with
@@ -50,4 +50,4 @@
   Comet names, which join their halves with `--`, are accepted, and channel actions name the ship
   without its `~`, which Eyre requires. An outbound that carries attachments is refused with
   `attachments_unsupported`, making no ship call. It depends on `@urbit/aura` and requires
-  `@getloopscale/loopzero-gateway` 0.13.0 or later, whose `SeenIds` it imports.
+  `loopzero-gateway` 0.13.0 or later, whose `SeenIds` it imports.

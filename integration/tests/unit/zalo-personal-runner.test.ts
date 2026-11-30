@@ -7,8 +7,8 @@
  * at zero. The `zca-js` API is a scripted fake.
  */
 
-import { type GatewayHook, GatewayRunner, type PlatformName } from "@getloopscale/loopzero-gateway";
-import { type ZaloApi, ZaloPersonalAdapter } from "@getloopscale/loopzero-gateway-zalo-personal";
+import { type GatewayHook, GatewayRunner, type PlatformName } from "loopzero-gateway";
+import { type ZaloApi, ZaloPersonalAdapter } from "loopzero-gateway-zalo-personal";
 import { afterEach, describe, expect, it } from "vitest";
 
 function scriptedApi() {

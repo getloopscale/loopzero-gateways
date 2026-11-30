@@ -14,7 +14,7 @@
  * @internal
  */
 
-import type { SlackMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { SlackMessageEvent } from "loopzero-gateway";
 
 export interface BoltMessageBody {
   event: {

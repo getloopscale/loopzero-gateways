@@ -64,7 +64,7 @@ export function reusedStateAdvice(
   return (
     `This looks like state left by a previous run: the container is still holding the accounts ` +
     `this script creates, so creating them again is refused. Recreate it and retry:\n` +
-    `  pnpm --filter @getloopscale/loopzero-gateway-integration ${platform}:down\n` +
-    `  pnpm --filter @getloopscale/loopzero-gateway-integration ${platform}:up`
+    `  pnpm --filter loopzero-gateway-integration ${platform}:down\n` +
+    `  pnpm --filter loopzero-gateway-integration ${platform}:up`
   );
 }

@@ -11,10 +11,10 @@
  * it is what the other two were brought to. If its row ever fails, the reference moved.
  */
 
-import { lineEventToMessageEvent } from "@getloopscale/loopzero-gateway-line";
-import { parseInbound as parseSMS } from "@getloopscale/loopzero-gateway-sms";
-import { parseInbound as parseTelegram } from "@getloopscale/loopzero-gateway-telegram";
-import { normalizeInboundMessages, parseWebhookPayload } from "@getloopscale/loopzero-gateway-whatsapp";
+import { lineEventToMessageEvent } from "loopzero-gateway-line";
+import { parseInbound as parseSMS } from "loopzero-gateway-sms";
+import { parseInbound as parseTelegram } from "loopzero-gateway-telegram";
+import { normalizeInboundMessages, parseWebhookPayload } from "loopzero-gateway-whatsapp";
 import { describe, expect, it } from "vitest";
 
 describe("an app can translate a raw payload without writing platform knowledge", () => {

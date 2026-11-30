@@ -161,14 +161,14 @@ jobs:
       #
       # The frozen install is the action's default, so the separate `pnpm install` step is gone.
       - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
-      # The adapters import @getloopscale/loopzero-gateway, whose types come from its build.
+      # The adapters import loopzero-gateway, whose types come from its build.
       - run: pnpm build
 
       # Always runs, with or without secrets: it prints which platforms are
       # wired up and what each missing one still needs. When a credential
       # expires this is the line in the log that says so.
       - name: Readiness report
-        run: pnpm --filter @getloopscale/loopzero-gateway-integration readiness
+        run: pnpm --filter loopzero-gateway-integration readiness
         env:
           INTEGRATION_LIVE: "1"
           # Same names as `integration/.env`, so a suite never knows which source it got.
@@ -238,18 +238,18 @@ jobs:
       # closed registration, and a self-hosted server is the honest target for a
       # federated protocol anyway. Booted here so the suite finds MATRIX_* set.
       - name: Boot the Matrix homeserver
-        run: pnpm --filter @getloopscale/loopzero-gateway-integration matrix:up
+        run: pnpm --filter loopzero-gateway-integration matrix:up
 
       # Same reasoning as Matrix: self-hosted software, so the server IS the
       # platform and no credential is involved. Slower to boot, hence its own step.
       - name: Boot the Mattermost server
-        run: pnpm --filter @getloopscale/loopzero-gateway-integration mattermost:up
+        run: pnpm --filter loopzero-gateway-integration mattermost:up
 
       # Nextcloud Talk is self-hosted too. The bootstrap installs Talk from the
       # app store and points a bot's webhook at the suite's listener on the
       # runner (host.docker.internal), so nothing here needs a public URL.
       - name: Boot the Nextcloud Talk server
-        run: pnpm --filter @getloopscale/loopzero-gateway-integration nextcloud-talk:up
+        run: pnpm --filter loopzero-gateway-integration nextcloud-talk:up
 
       - name: Live suites
         # The dispatch input reaches the shell as an environment variable, never as
@@ -258,9 +258,9 @@ jobs:
         # metacharacter executes as code with whatever secrets this step holds.
         run: |
           if [ -n "$PLATFORM" ]; then
-            pnpm --filter @getloopscale/loopzero-gateway-integration exec vitest run "tests/$PLATFORM"
+            pnpm --filter loopzero-gateway-integration exec vitest run "tests/$PLATFORM"
           else
-            pnpm --filter @getloopscale/loopzero-gateway-integration integration
+            pnpm --filter loopzero-gateway-integration integration
           fi
         env:
           PLATFORM: ${{ inputs.platform }}
@@ -350,12 +350,12 @@ jobs:
       # next run reuse a volume whose bootstrap token was already consumed.
       - name: Tear down the Matrix homeserver
         if: always()
-        run: pnpm --filter @getloopscale/loopzero-gateway-integration matrix:down
+        run: pnpm --filter loopzero-gateway-integration matrix:down
 
       - name: Tear down the Mattermost server
         if: always()
-        run: pnpm --filter @getloopscale/loopzero-gateway-integration mattermost:down
+        run: pnpm --filter loopzero-gateway-integration mattermost:down
 
       - name: Tear down the Nextcloud Talk server
         if: always()
-        run: pnpm --filter @getloopscale/loopzero-gateway-integration nextcloud-talk:down
+        run: pnpm --filter loopzero-gateway-integration nextcloud-talk:down

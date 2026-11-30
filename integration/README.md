@@ -1,4 +1,4 @@
-# `@getloopscale/loopzero-gateway-integration`
+# `loopzero-gateway-integration`
 
 Live tests. Real credentials, real APIs, real messages.
 
@@ -20,14 +20,14 @@ Worth being exact, because the name claims more than most of the tests deliver.
 By the pyramid in `rules/testing.md`, integration is "clients against APIs" and
 E2E is "critical flows from the user's point of view". Every **per-platform**
 suite here constructs **one adapter** and drives it against **one real API** —
-the first definition, literally. None of them imports `@getloopscale/loopzero-gateway`.
+the first definition, literally. None of them imports `loopzero-gateway`.
 
 So read a green per-platform run as: *every adapter still speaks its platform's
 current protocol*. That is what those suites prove, and it is not the same thing
 as proving the gateway works.
 
 `tests/gateway-e2e.test.ts` is the one that earns the other name, and the only
-file here that imports `@getloopscale/loopzero-gateway`. It drives the flow a consumer actually
+file here that imports `loopzero-gateway`. It drives the flow a consumer actually
 builds — a real person posts, the adapter normalises, `GatewayRunner` runs the
 hook chain, the handler answers through `ctx.reply()`, and the reply is read back
 from the room by the sender. It runs on Matrix because `pnpm matrix:up` boots a
@@ -45,7 +45,7 @@ refusing to restart; and `DeliveryRouter` delivering on the outbound-only path
 that never begins with an inbound event.
 
 What is deliberately **not** driven live is written down rather than left to be
-noticed: `readiness.test.ts` fails when a runtime export of `@getloopscale/loopzero-gateway`
+noticed: `readiness.test.ts` fails when a runtime export of `loopzero-gateway`
 is neither named by a live test nor listed with a reason. Today the reasons are
 all the same one — `chunkText`, `chunkByGrapheme`, `defaultStrategy` and
 `SessionRouter` are pure functions, so a live run would prove nothing a unit test
@@ -63,7 +63,7 @@ production caller at all until #38.
 
 ```bash
 cp integration/.env.example integration/.env     # then fill in what you have
-pnpm integration                         # or: pnpm --filter @getloopscale/loopzero-gateway-integration integration
+pnpm integration                         # or: pnpm --filter loopzero-gateway-integration integration
 pnpm integration:readiness               # what is configured, what each gap needs
 ```
 
@@ -87,7 +87,7 @@ what the code reads.
 `.env.example` is generated from the same source:
 
 ```bash
-pnpm --filter @getloopscale/loopzero-gateway-integration env:example
+pnpm --filter loopzero-gateway-integration env:example
 ```
 
 ---
@@ -142,8 +142,8 @@ So the chat id cannot come from the bot token. What CAN be changed is the
 identity doing the asking:
 
 ```bash
-pnpm --filter @getloopscale/loopzero-gateway-integration session:telegram      # once, needs a phone code
-pnpm --filter @getloopscale/loopzero-gateway-integration bootstrap:telegram    # unattended from here on
+pnpm --filter loopzero-gateway-integration session:telegram      # once, needs a phone code
+pnpm --filter loopzero-gateway-integration bootstrap:telegram    # unattended from here on
 ```
 
 `session:telegram` mints an MTProto session string for a throwaway USER account.
