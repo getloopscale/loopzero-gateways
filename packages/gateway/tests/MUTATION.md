@@ -1,6 +1,6 @@
 # The mutants that survive, and why none of them can be killed
 
-`pnpm --filter @getloopscale/loopzero-gateway run test:mutation` scores 95.6% over the four
+`pnpm --filter loopzero-gateway run test:mutation` scores 95.6% over the four
 source files with real branching logic. The 20 survivors are listed here with the
 reason each one cannot change behaviour, so nobody re-derives it and nobody writes
 a test that appears to kill one.

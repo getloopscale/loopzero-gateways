@@ -7,8 +7,8 @@
  * @public
  */
 
-import { listenerLifecycle, loadPeer, rawBodyCapture } from "@getloopscale/loopzero-gateway";
 import type { Express, Request, Response } from "express";
+import { listenerLifecycle, loadPeer, rawBodyCapture } from "loopzero-gateway";
 
 /** What the route needs from the adapter. */
 export interface SynologyChatInbound {

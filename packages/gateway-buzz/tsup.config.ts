@@ -3,7 +3,7 @@ import { defineConfig } from "tsup";
 export default defineConfig({
   entry: { index: "src/index.ts" },
   format: ["esm", "cjs"],
-  dts: { resolve: ["@getloopscale/loopzero-gateway-bot-realtime"] },
+  dts: { resolve: ["loopzero-gateway-bot-realtime"] },
   sourcemap: true,
   clean: true,
   treeshake: true,
@@ -11,6 +11,6 @@ export default defineConfig({
   outDir: "dist",
   target: "node22",
   platform: "node",
-  external: ["@getloopscale/loopzero-gateway"],
-  noExternal: ["@getloopscale/loopzero-gateway-bot-realtime"],
+  external: ["loopzero-gateway"],
+  noExternal: ["loopzero-gateway-bot-realtime"],
 });

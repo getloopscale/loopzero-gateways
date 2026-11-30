@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-wechat
+# loopzero-gateway-wechat
 
-WeChat (Weixin) **Official Account** platform adapter for [`@getloopscale/loopzero-gateway`](../gateway). Inbound
+WeChat (Weixin) **Official Account** platform adapter for [`loopzero-gateway`](../gateway). Inbound
 is the account's server-URL webhook (signed XML); outbound is the customer-service message API
 (`POST https://api.weixin.qq.com/cgi-bin/message/custom/send`). The access token is fetched from
 the AppID and AppSecret and refreshed before it expires.
@@ -8,8 +8,8 @@ the AppID and AppSecret and refreshed before it expires.
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { WeChatAdapter } from "@getloopscale/loopzero-gateway-wechat";
+import { GatewayRunner } from "loopzero-gateway";
+import { WeChatAdapter } from "loopzero-gateway-wechat";
 
 const adapter = new WeChatAdapter({
   appId: process.env.WECHAT_APP_ID!,
@@ -55,12 +55,12 @@ are written from WeChat's Official Account documentation and tested against a sc
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `600` (the splitter limit) and `threads` is `false`. See `@getloopscale/loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `600` (the splitter limit) and `threads` is `false`. See `loopzero-gateway` for the field meanings.
 
 ## Channel descriptor
 
 `wechatChannel` describes the channel as data, for `createChannels` and `configFromEnv` from
-`@getloopscale/loopzero-gateway`.
+`loopzero-gateway`.
 
 | Field | Env | Required | Secret |
 | --- | --- | --- | --- |
@@ -69,8 +69,8 @@ are written from WeChat's Official Account documentation and tested against a sc
 | `token` | `WECHAT_TOKEN` | yes | yes |
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { wechatChannel } from "@getloopscale/loopzero-gateway-wechat";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { wechatChannel } from "loopzero-gateway-wechat";
 
 const { config, missing } = configFromEnv(wechatChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([
@@ -91,8 +91,8 @@ naming the key) and makes no network call.
 `wechatChannel` declares `transport: "webhook"`, so one Fetch route serves it:
 
 ```ts
-import { configFromEnv, createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
-import { wechatChannel } from "@getloopscale/loopzero-gateway-wechat";
+import { configFromEnv, createChannels, createWebhookHandler } from "loopzero-gateway";
+import { wechatChannel } from "loopzero-gateway-wechat";
 
 const { adapters, channels } = createChannels([
   { descriptor: wechatChannel, config: configFromEnv(wechatChannel, process.env).config },

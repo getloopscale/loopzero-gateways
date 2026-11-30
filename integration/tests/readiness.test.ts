@@ -45,7 +45,7 @@ function describeRow(
   }
   if (missing.length === 0 && reachable === false) {
     lines.push(`             ${spec.reachableVia} points at a server that is not answering`);
-    lines.push(`             ↳ pnpm --filter @getloopscale/loopzero-gateway-integration ${spec.id}:up`);
+    lines.push(`             ↳ pnpm --filter loopzero-gateway-integration ${spec.id}:up`);
   }
   if (missing.length > 0 && spec.caveat !== undefined) {
     lines.push(`             ⚠ ${spec.caveat}`);
@@ -155,7 +155,7 @@ describe("live-test readiness", () => {
     const readme = await readFile(new URL("../../README.md", import.meta.url), "utf8");
     const rows = readme
       .split("\n")
-      .filter((line) => line.startsWith("| `@getloopscale/loopzero-gateway"))
+      .filter((line) => line.startsWith("| `loopzero-gateway"))
       .map((line) => line.split("|").map((cell) => cell.trim()));
 
     for (const platform of PLATFORMS) {
@@ -210,7 +210,7 @@ describe("live-test readiness", () => {
   it("drives every runtime export of the core, or says in writing why not", async () => {
     // The gap this file exists for, pointed at the core instead of at a
     // platform. Measured 2026-08-22: of the ten runtime exports of
-    // `@getloopscale/loopzero-gateway`, this package drove exactly ONE — `GatewayRunner` —
+    // `loopzero-gateway`, this package drove exactly ONE — `GatewayRunner` —
     // and nothing anywhere said so. `DeliveryRouter` had never been sent
     // through a real adapter; `post_outbound` had no production caller at all
     // (#38) and so could not have been observed live even in principle.
@@ -338,14 +338,14 @@ describe("live-test readiness", () => {
         "pure function, no I/O — and unlike chunkText its work is NOT proven over the wire here, " +
         "because no adapter in this package calls it. That is deliberate and documented in " +
         "text/dialect.ts: translation is presentation, it depends on what was said and where it is " +
-        "going at once, so the channel presenter in `loopzero` calls it and `@getloopscale/loopzero-gateway` must " +
-        "not depend on `@getloopscale/loopzero-presenter`. No live suite HERE can drive it without inverting that " +
+        "going at once, so the channel presenter in `loopzero` calls it and `loopzero-gateway` must " +
+        "not depend on `loopzero-presenter`. No live suite HERE can drive it without inverting that " +
         "dependency. Covered by packages/gateway/tests/text/dialect.test.ts, seven cases over the " +
         "four markers and the three dialects; the proof that a real phone receives the result " +
         "belongs to whoever wires the presenter",
       channelRendering:
         "a data table of pure functions, no I/O. Like toDialect, no adapter calls it: it is handed " +
-        "to @getloopscale/loopzero-presenter's ChatPresenter by the consumer's composition root, and no live " +
+        "to loopzero-presenter's ChatPresenter by the consumer's composition root, and no live " +
         "suite here can drive that without making this repository depend on the presenter. " +
         "Covered by packages/gateway/tests/text/channel-rendering.test.ts over all ten platforms, " +
         "and by packages/gateway/tests/presentation/chat-presenter-composition.test.ts, which " +
@@ -396,7 +396,7 @@ describe("live-test readiness", () => {
     const { readdir, readFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
 
-    const core = (await import("@getloopscale/loopzero-gateway")) as Record<string, unknown>;
+    const core = (await import("loopzero-gateway")) as Record<string, unknown>;
     const exports = Object.keys(core).filter((name) => name !== "default");
     expect(exports.length, "no runtime exports found — was the core built?").toBeGreaterThan(0);
 
@@ -453,10 +453,10 @@ describe("gateway configuration readiness (offline, synthetic values)", () => {
       field("apiUrl", "API_URL", true, false),
       field("note", "NOTE", false, false),
     ],
-  } as unknown as Parameters<typeof import("@getloopscale/loopzero-gateway").configFromEnv>[0];
+  } as unknown as Parameters<typeof import("loopzero-gateway").configFromEnv>[0];
 
   it("names unset and blank required variables with their prefix", async () => {
-    const { configFromEnv } = await import("@getloopscale/loopzero-gateway");
+    const { configFromEnv } = await import("loopzero-gateway");
     const env = { DEMO_BOT_TOKEN: "   ", BOT_TOKEN: "unprefixed" };
     const r = configFromEnv(descriptor, env, "DEMO_");
     expect(r.missing).toEqual(["DEMO_BOT_TOKEN", "DEMO_API_URL"]);
@@ -465,7 +465,7 @@ describe("gateway configuration readiness (offline, synthetic values)", () => {
   });
 
   it("is ready when every required variable is present, and masks only secrets", async () => {
-    const { configFromEnv } = await import("@getloopscale/loopzero-gateway");
+    const { configFromEnv } = await import("loopzero-gateway");
     const r = configFromEnv(
       descriptor,
       { DEMO_BOT_TOKEN: " synthetic-token \n", DEMO_API_URL: "https://example.invalid" },

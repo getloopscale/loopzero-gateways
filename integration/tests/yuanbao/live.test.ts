@@ -9,8 +9,8 @@
  * missing, when only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { YuanbaoAdapter } from "@getloopscale/loopzero-gateway-yuanbao";
+import { GatewayRunner } from "loopzero-gateway";
+import { YuanbaoAdapter } from "loopzero-gateway-yuanbao";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

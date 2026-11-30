@@ -2,7 +2,7 @@
  * `telegramChannel` — the Telegram channel described as data (FR-004; alignment AC-004).
  */
 
-import { configFromEnv, createChannels, GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { configFromEnv, createChannels, GatewayConfigurationError } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { TelegramAdapter } from "../src/adapter.js";

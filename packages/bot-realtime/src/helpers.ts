@@ -2,7 +2,7 @@
  * Text-only helpers shared by the realtime bot adapters.
  */
 
-import { chunkByGrapheme, type OutboundMessage, type SendResult } from "@getloopscale/loopzero-gateway";
+import { chunkByGrapheme, type OutboundMessage, type SendResult } from "loopzero-gateway";
 
 /**
  * `attachments_unsupported` when `out` carries attachments, otherwise `undefined`.

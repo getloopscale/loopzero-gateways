@@ -1,9 +1,9 @@
 # Every third-party peer range, verified at every major it claims.
 #
 # A peer range is a promise about an interval, and this repository was keeping exactly one point of
-# each. Measured 2026-08-31 with `@getloopscale/loopzero-dep-check@0.9.2 floors`: the Dependency Gate exercises
+# each. Measured 2026-08-31 with `loopzero-dep-check@0.9.2 floors`: the Dependency Gate exercises
 # the floor of every declared range among the ORGANISATION'S OWN packages — eleven findings, all
-# `@getloopscale/loopzero-*` — and no third-party range at all. So `@mattermost/client ^9.0.0 || ^11.0.0` was
+# `loopzero-*` — and no third-party range at all. So `@mattermost/client ^9.0.0 || ^11.0.0` was
 # verified at 11.9.0 and never at 9.x, and two adapters declared a range with no devDependency, so
 # what their suite ran against was whatever pnpm's peer auto-install happened to pick.
 #
@@ -27,6 +27,7 @@ on:
       - "packages/*/package.json"
       - "scripts/peer-majors.mjs"
       - "scripts/check-peer-major.mjs"
+      - "tools/lib/first-party.mjs"
       - ".github/workflows/peer-majors.yml"
   schedule:
     # Weekly, because the other way this breaks is a dependency publishing a new major while every

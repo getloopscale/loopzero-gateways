@@ -1,5 +1,5 @@
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
 import express from "express";
+import { GatewayRunner } from "loopzero-gateway";
 import { expect, it } from "vitest";
 import { NextcloudTalkAdapter } from "../src/index.js";
 import {

@@ -3,14 +3,14 @@ import type {
   GatewayContext,
   GatewayHandler,
   MessageEvent,
-} from "@getloopscale/loopzero-gateway";
-import { channelRendering, maskSecrets } from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
+import { channelRendering, maskSecrets } from "loopzero-gateway";
 import {
   type AgentOutputEvent,
   ChatPresenter,
   fromSdkMessage,
   type SdkMessage,
-} from "@getloopscale/loopzero-presenter";
+} from "loopzero-presenter";
 
 import { AgentTurnError } from "./errors.js";
 import type { TurnAgent, TurnRun, TurnUsage } from "./run-agent-text.js";
@@ -66,7 +66,7 @@ export interface AgentHandlerOptions {
   /** React to the inbound message when the turn starts. Typing is the runner's job. */
   ackEmoji?: string;
   /**
-   * The runner's adapters. Used to send the ack reaction on `@getloopscale/loopzero-gateway` 0.20.x, whose
+   * The runner's adapters. Used to send the ack reaction on `loopzero-gateway` 0.20.x, whose
    * context has no `react`. With neither, the reaction is skipped (logged once) and the turn
    * still replies.
    */

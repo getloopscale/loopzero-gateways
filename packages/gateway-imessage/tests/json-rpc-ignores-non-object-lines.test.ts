@@ -1,4 +1,4 @@
-import { JsonRpcLineClient } from "@getloopscale/loopzero-gateway";
+import { JsonRpcLineClient } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 import { FakeChild, until } from "./fake-child.js";
 

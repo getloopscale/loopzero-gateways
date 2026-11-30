@@ -1,4 +1,4 @@
-import { type GatewayHook, type MessageEvent, parseChatCommand } from "@getloopscale/loopzero-gateway";
+import { type GatewayHook, type MessageEvent, parseChatCommand } from "loopzero-gateway";
 
 /** What an owner answered: allow once, allow from now on, or refuse. */
 export type ApprovalAnswer = "once" | "always" | "deny";

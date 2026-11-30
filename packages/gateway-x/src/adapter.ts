@@ -16,7 +16,7 @@ import {
   type SendResult,
   sendErrorFromHttp,
   type XThreadTweet,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { XAccessPolicy } from "./allow.js";
 import { XApi, XApiError, XNetworkError, type XPage } from "./api.js";

@@ -10,7 +10,7 @@ import {
   type ChannelConfigField,
   channelConfigReaders,
   GatewayConfigurationError,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { IMessageAdapter } from "./adapter.js";
 import type { IMessageAdapterOptions } from "./types.js";

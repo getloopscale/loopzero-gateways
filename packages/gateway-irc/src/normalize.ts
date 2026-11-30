@@ -4,7 +4,7 @@
  * @public
  */
 
-import type { IrcMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { IrcMessageEvent } from "loopzero-gateway";
 
 import { type IrcLine, ircLower, nickOf } from "./line.js";
 

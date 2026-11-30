@@ -1,6 +1,6 @@
-# `@getloopscale/loopzero-gateway-teams`
+# `loopzero-gateway-teams`
 
-Microsoft Teams platform adapter for `@getloopscale/loopzero-gateway`. Built on the modern `@microsoft/teams.apps` v2 SDK.
+Microsoft Teams platform adapter for `loopzero-gateway`. Built on the modern `@microsoft/teams.apps` v2 SDK.
 
 Status: **0.x, pre-1.0**. Pre-1.0 contract per ADR D324: breaking changes allowed within 0.x.
 
@@ -18,7 +18,7 @@ anything is delivered.
 `teamsActivityVerifier` before you normalize and deliver it:
 
 ```ts
-import { normalizeTeamsActivity, TeamsAdapter, teamsActivityVerifier } from "@getloopscale/loopzero-gateway-teams";
+import { normalizeTeamsActivity, TeamsAdapter, teamsActivityVerifier } from "loopzero-gateway-teams";
 
 const adapter = new TeamsAdapter({ clientId, clientSecret, tenantId });
 adapter.onInbound(async (event) => {
@@ -155,12 +155,12 @@ message it drops.
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `8000` (the splitter limit) and `threads` is `false`. See `@getloopscale/loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `8000` (the splitter limit) and `threads` is `false`. See `loopzero-gateway` for the field meanings.
 
 ## Channel descriptor
 
 `teamsChannel` describes the channel as data, for `createChannels` and `configFromEnv` from
-`@getloopscale/loopzero-gateway`.
+`loopzero-gateway`.
 
 | Field | Env | Required | Secret |
 | --- | --- | --- | --- |
@@ -171,8 +171,8 @@ message it drops.
 | `requireMention` | `TEAMS_REQUIRE_MENTION` | no | no |
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { teamsChannel } from "@getloopscale/loopzero-gateway-teams";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { teamsChannel } from "loopzero-gateway-teams";
 
 const { config, missing } = configFromEnv(teamsChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: teamsChannel, config }]);
@@ -186,8 +186,8 @@ naming the key).
 `teamsChannel` declares `transport: "webhook"`, so one Fetch route serves it:
 
 ```ts
-import { configFromEnv, createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
-import { teamsChannel } from "@getloopscale/loopzero-gateway-teams";
+import { configFromEnv, createChannels, createWebhookHandler } from "loopzero-gateway";
+import { teamsChannel } from "loopzero-gateway-teams";
 
 const { adapters, channels } = createChannels([
   { descriptor: teamsChannel, config: configFromEnv(teamsChannel, process.env).config },

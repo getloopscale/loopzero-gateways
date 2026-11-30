@@ -6,8 +6,8 @@
  * on and throws on any other request, so a push where a reply was expected cannot pass silently.
  */
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { configFromEnv, createChannels, GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent } from "loopzero-gateway";
+import { configFromEnv, createChannels, GatewayConfigurationError } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LineAdapter } from "../src/adapter.js";

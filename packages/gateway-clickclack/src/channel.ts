@@ -1,6 +1,6 @@
 /** `clickclackChannel`: the channel as data, with `CLICKCLACK_*` environment bindings. */
 
-import { type RealtimeBotChannel, realtimeBotChannel } from "@getloopscale/loopzero-gateway-bot-realtime";
+import { type RealtimeBotChannel, realtimeBotChannel } from "loopzero-gateway-bot-realtime";
 import { ClickClackAdapter } from "./adapter.js";
 
 /**

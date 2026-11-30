@@ -20,8 +20,8 @@ Measured against the registry rather than the lockfile:
 
 | Installed | Advisories |
 |---|---|
-| `@getloopscale/loopzero-gateway`, `@getloopscale/loopzero-gateway-sms`, `@getloopscale/loopzero-gateway-telegram` | **0** |
-| all eleven published packages | **2 high**, both the same nodemailer advisory via `@getloopscale/loopzero-gateway-email` |
+| `loopzero-gateway`, `loopzero-gateway-sms`, `loopzero-gateway-telegram` | **0** |
+| all eleven published packages | **2 high**, both the same nodemailer advisory via `loopzero-gateway-email` |
 
 The critical is not among them.
 
@@ -50,7 +50,7 @@ resolution under the *path the advisory names*, and confirm the audit count move
 Both are the same advisory, "Message-level raw option bypasses disableFileAccess/disableUrlAccess",
 against `nodemailer <=9.0.0`.
 
-`@getloopscale/loopzero-gateway-email` declared `nodemailer ^8.0.0` as a peer. The whole of `^8` is inside the
+`loopzero-gateway-email` declared `nodemailer ^8.0.0` as a peer. The whole of `^8` is inside the
 vulnerable range, so a consumer following our range got a vulnerable nodemailer and one who wanted a
 safe one got a peer conflict. The peer was `^9.0.1`, and is now `^10.0.6` (the advisory later reached `<=10.0.5`); nodemailer keeps `createTransport`,
 `sendMail`, `verify` and `close`, which is the entire surface this adapter uses, and the adapter's

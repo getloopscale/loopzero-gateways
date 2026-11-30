@@ -153,7 +153,7 @@ describe("redactSecrets", () => {
     // The design decision, pinned. `addPattern` mutates module state inside the SDK, so an app that
     // imports this package would inherit our shapes in its OWN redaction — and only after the first
     // gateway error, so the same app would redact differently before and after one exception.
-    const { Security } = await import("@getloopscale/loopzero-sdk");
+    const { Security } = await import("loopzero-sdk");
     const ours = ["syt", "dGhlb2tpdA", "ZxWvUtSrQpOnMlKjIhGf", "3AbCdE"].join("_");
     redactSecrets(`warm up ${ours}`);
     expect(Security.redact(`elsewhere ${ours}`)).toContain(ours);

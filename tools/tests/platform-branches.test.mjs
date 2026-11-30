@@ -16,9 +16,9 @@ const count = (source) => countPlatformBranches(source).count;
 const kinds = (source) => countPlatformBranches(source).sites.map((s) => s.kind);
 
 const TELEGRAM_IMPORT =
-  'import { TelegramAdapter, telegramChannel } from "@getloopscale/loopzero-gateway-telegram";';
+  'import { TelegramAdapter, telegramChannel } from "loopzero-gateway-telegram";';
 const LINE_IMPORT =
-  'import { LineAdapter, lineChannel, lineEventToMessageEvent, verifyLineSignature } from "@getloopscale/loopzero-gateway-line";';
+  'import { LineAdapter, lineChannel, lineEventToMessageEvent, verifyLineSignature } from "loopzero-gateway-line";';
 
 /** The union `PlatformName` resolves to, read by the compiler from the core's own source. */
 function platformNameUnion() {
@@ -50,20 +50,20 @@ describe("countPlatformBranches", () => {
 
   it("counts an import from a hyphenated platform package", () => {
     const source = [
-      'import { GoogleChatAdapter } from "@getloopscale/loopzero-gateway-google-chat";',
+      'import { GoogleChatAdapter } from "loopzero-gateway-google-chat";',
       "new GoogleChatAdapter(options);",
     ].join("\n");
     expect(count(source)).toBe(1);
     const fromSubpath = [
-      'import { verifyGoogleChatToken } from "@getloopscale/loopzero-gateway-google-chat/verify";',
+      'import { verifyGoogleChatToken } from "loopzero-gateway-google-chat/verify";',
       "verifyGoogleChatToken(header);",
     ].join("\n");
     expect(count(fromSubpath)).toBe(1);
   });
 
-  it("counts an import from @getloopscale/loopzero-gateway-feishu-lark as a feishu_lark branch", () => {
+  it("counts an import from loopzero-gateway-feishu-lark as a feishu_lark branch", () => {
     const source = [
-      'import { FeishuLarkAdapter } from "@getloopscale/loopzero-gateway-feishu-lark";',
+      'import { FeishuLarkAdapter } from "loopzero-gateway-feishu-lark";',
       "new FeishuLarkAdapter();",
     ].join("\n");
     expect(kinds(source)).toEqual(["construct"]);
@@ -71,8 +71,8 @@ describe("countPlatformBranches", () => {
 
   it("does not count a hyphenated package that names no platform", () => {
     // The suffix maps to a key only when it names one: no hyphenated name is a platform by shape.
-    expect(count('import { X } from "@getloopscale/loopzero-gateway-acme-chat";\nnew X(o);')).toBe(0);
-    expect(count('import { X } from "@getloopscale/loopzero-gateway-google_chat";\nnew X(o);')).toBe(0);
+    expect(count('import { X } from "loopzero-gateway-acme-chat";\nnew X(o);')).toBe(0);
+    expect(count('import { X } from "loopzero-gateway-google_chat";\nnew X(o);')).toBe(0);
   });
 
   it("counts a translator or verifier called from a platform package", () => {
@@ -147,9 +147,9 @@ describe("countPlatformBranches", () => {
 
   it("counts zero for a file that imports only descriptors and the core", () => {
     const source = [
-      'import { createChannels, GatewayRunner } from "@getloopscale/loopzero-gateway";',
-      'import { telegramChannel } from "@getloopscale/loopzero-gateway-telegram";',
-      'import { lineChannel } from "@getloopscale/loopzero-gateway-line";',
+      'import { createChannels, GatewayRunner } from "loopzero-gateway";',
+      'import { telegramChannel } from "loopzero-gateway-telegram";',
+      'import { lineChannel } from "loopzero-gateway-line";',
       "const descriptors = [telegramChannel, lineChannel];",
       "const byPlatform = new Map(descriptors.map((d) => [d.platform, d]));",
       "const { adapters } = createChannels(descriptors.map((descriptor) => ({ descriptor, config: config[descriptor.platform] })));",
@@ -162,7 +162,7 @@ describe("countPlatformBranches", () => {
   it("does not count a construction from the core", () => {
     expect(
       count(
-        `${TELEGRAM_IMPORT}\nimport { GatewayRunner } from "@getloopscale/loopzero-gateway";\nnew GatewayRunner(o);`,
+        `${TELEGRAM_IMPORT}\nimport { GatewayRunner } from "loopzero-gateway";\nnew GatewayRunner(o);`,
       ),
     ).toBe(0);
   });
@@ -176,7 +176,7 @@ describe("countPlatformBranches", () => {
 
   it("counts a construction or call through a namespace import or a static member", () => {
     const source = [
-      'import * as Line from "@getloopscale/loopzero-gateway-line";',
+      'import * as Line from "loopzero-gateway-line";',
       "new Line.LineAdapter(o);",
       "Line.verifyLineSignature(s, b, h);",
     ].join("\n");

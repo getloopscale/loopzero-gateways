@@ -1,7 +1,7 @@
 /**
  * The contract every package descriptor (`xChannel`, `wechatChannel`, …) must meet, written once.
  *
- * The caller injects `vitest` and `@getloopscale/loopzero-gateway` because this file lives outside any package and
+ * The caller injects `vitest` and `loopzero-gateway` because this file lives outside any package and
  * so cannot resolve them itself.
  */
 

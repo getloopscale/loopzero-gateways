@@ -3,7 +3,7 @@
  *
  * Every other suite in this package is an integration test: one adapter against
  * one real API, proving the platform still serves the contract we coded against.
- * None of them imports `@getloopscale/loopzero-gateway`, so until this file existed the core
+ * None of them imports `loopzero-gateway`, so until this file existed the core
  * had no live coverage at all (issue #20) — `GatewayRunner`, the hook chain and
  * `ctx.reply()` were proven only against fakes.
  *
@@ -27,7 +27,7 @@
  * is not a convenience here; it is the only way the flow can be observed.
  */
 
-import type { MessageEvent as GatewayMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent as GatewayMessageEvent } from "loopzero-gateway";
 import {
   DeliveryRouter,
   type GatewayContext,
@@ -35,8 +35,8 @@ import {
   GatewayLifecycleError,
   GatewayRunner,
   type PostOutboundContext,
-} from "@getloopscale/loopzero-gateway";
-import { MatrixAdapter } from "@getloopscale/loopzero-gateway-matrix";
+} from "loopzero-gateway";
+import { MatrixAdapter } from "loopzero-gateway-matrix";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../src/credentials.js";

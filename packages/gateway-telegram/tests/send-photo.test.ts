@@ -4,8 +4,8 @@
  * Every platform call is a spy on the bot's own `api` object, so nothing reaches api.telegram.org.
  */
 
-import type { OutboundAttachment, OutboundMessage } from "@getloopscale/loopzero-gateway";
 import { GrammyError, HttpError, InputFile } from "grammy";
+import type { OutboundAttachment, OutboundMessage } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TelegramAdapter } from "../src/adapter.js";

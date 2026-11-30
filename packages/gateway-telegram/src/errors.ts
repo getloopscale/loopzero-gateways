@@ -1,12 +1,12 @@
 /**
- * Typed errors for `@getloopscale/loopzero-gateway-telegram`.
+ * Typed errors for `loopzero-gateway-telegram`.
  *
  * `ConfigurationError` extends the shared core `GatewayConfigurationError`, as every gateway
  * package's does, so `createChannels` reports a refused Telegram config as a rejected channel
  * rather than rethrowing it as a defect.
  */
 
-import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";
 
 /**
  * Misconfiguration of the Telegram channel, raised before any network call.

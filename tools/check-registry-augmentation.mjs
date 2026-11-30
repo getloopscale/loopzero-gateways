@@ -67,12 +67,12 @@ const CASES = [
  * three are exactly what the two measured defects broke.
  */
 function probe(body) {
-  return `import type { MessageEvent, PlatformName, BaseMessageEvent } from "@getloopscale/loopzero-gateway";
+  return `import type { MessageEvent, PlatformName, BaseMessageEvent } from "loopzero-gateway";
 
 type Ev<P extends string> = Omit<BaseMessageEvent, "platform"> & { readonly platform: P };
 type Exact<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
-declare module "@getloopscale/loopzero-gateway" {
+declare module "loopzero-gateway" {
   interface PlatformEventRegistry { ${body} }
 }
 
@@ -102,7 +102,7 @@ const TSCONFIG = {
     module: "esnext",
     moduleResolution: "bundler",
     skipLibCheck: true,
-    paths: { "@getloopscale/loopzero-gateway": [DTS] },
+    paths: { "loopzero-gateway": [DTS] },
   },
   include: ["probe.ts"],
 };

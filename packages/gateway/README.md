@@ -1,16 +1,16 @@
-# @getloopscale/loopzero-gateway
+# loopzero-gateway
 
-Multi-platform messaging gateway for `@getloopscale/loopzero-sdk`. Transport-agnostic primitives — adapters live in separate peer-dep packages.
+Multi-platform messaging gateway for `loopzero-sdk`. Transport-agnostic primitives — adapters live in separate peer-dep packages.
 
 > **Status: 0.x, pre-1.0.** Breaking changes allowed within the `0.x` line per semver.
 
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-sdk
+pnpm add loopzero-gateway loopzero-sdk
 # Plus one or more transport adapters:
-pnpm add @getloopscale/loopzero-gateway-telegram grammy
-pnpm add @getloopscale/loopzero-gateway-discord discord.js
+pnpm add loopzero-gateway-telegram grammy
+pnpm add loopzero-gateway-discord discord.js
 ```
 
 
@@ -40,15 +40,15 @@ declared-and-ignored field costs at the far end.
 
 ## Sending an agent's reply
 
-`@getloopscale/loopzero-presenter`'s `ChatPresenter` turns one agent turn into one chat message: it keeps the
+`loopzero-presenter`'s `ChatPresenter` turns one agent turn into one chat message: it keeps the
 answer's text, drops the model's reasoning and the tool events, and emits once, on `finish`.
 `channelRendering(platform)` gives it the two things it needs to know about the destination, as
 `{ translate, format }`.
 
 ```typescript
-import { channelRendering, type MessageEvent } from "@getloopscale/loopzero-gateway";
-import { type AgentOutputEvent, ChatPresenter } from "@getloopscale/loopzero-presenter";
-import type { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";
+import { channelRendering, type MessageEvent } from "loopzero-gateway";
+import { type AgentOutputEvent, ChatPresenter } from "loopzero-presenter";
+import type { TelegramAdapter } from "loopzero-gateway-telegram";
 
 async function reply(
   adapter: TelegramAdapter,
@@ -94,7 +94,7 @@ presenter per turn; it keeps state between `present()` calls.
   Any other `unit` throws `RangeError`.
 - `channelRendering` throws a `RangeError` for a platform it does not know, rather than letting
   the presenter fall back to markdown.
-- `@getloopscale/loopzero-presenter` is your dependency, not this package's: `@getloopscale/loopzero-gateway` does not depend
+- `loopzero-presenter` is your dependency, not this package's: `loopzero-gateway` does not depend
   on it.
 
 ## Sending an image
@@ -110,7 +110,7 @@ Only Telegram sends images today. Code that holds the adapter reads `supportsAtt
 attaching: every other adapter reports `false` and refuses an outbound carrying attachments with
 `attachments_unsupported`, making no platform call, so an image is never dropped in silence. An
 edit carrying attachments is refused the same way on every adapter, Telegram included.
-`BasePlatformAdapter`, `OutboundAttachment` and `SendResult` come from `@getloopscale/loopzero-gateway`.
+`BasePlatformAdapter`, `OutboundAttachment` and `SendResult` come from `loopzero-gateway`.
 
 ```typescript
 async function sendChart(
@@ -144,7 +144,7 @@ if (sent.error?.code === "attachments_unsupported") {
 | `attachments_unsupported` | the adapter cannot send attachments, the outbound is an edit, or (Telegram) an attachment's `kind` is neither `image` nor `audio` |
 | `invalid_attachment` | Telegram only: `attachments` is not a list, holds more than 10 attachments, an entry has no bytes, an image is over 10 MiB, or an audio clip is over 50 MiB or its `mediaType` is not `audio/*` |
 
-An adapter that is called directly (not through `GatewayRunner` or `DeliveryRouter`) refuses attachments it cannot send with `this.refuseAttachments(out)`, a protected helper on `BasePlatformAdapter` that returns `attachments_unsupported` or `undefined`. The function behind it, `refuseUnsupportedAttachments(adapter, out)`, is exported from `@getloopscale/loopzero-gateway`.
+An adapter that is called directly (not through `GatewayRunner` or `DeliveryRouter`) refuses attachments it cannot send with `this.refuseAttachments(out)`, a protected helper on `BasePlatformAdapter` that returns `attachments_unsupported` or `undefined`. The function behind it, `refuseUnsupportedAttachments(adapter, out)`, is exported from `loopzero-gateway`.
 
 ## Voice notes and spoken replies
 
@@ -185,8 +185,8 @@ the handler always runs once. `write` receives one line per failure with the typ
 only. The gateway makes no network call; pass plugin-voice's `transcribe`:
 
 ```typescript
-import { GatewayRunner, withMediaUnderstanding } from "@getloopscale/loopzero-gateway";
-import { transcribe } from "@getloopscale/loopzero-plugin-voice";
+import { GatewayRunner, withMediaUnderstanding } from "loopzero-gateway";
+import { transcribe } from "loopzero-plugin-voice";
 
 const runner = new GatewayRunner({
   adapters: [adapter],
@@ -205,7 +205,7 @@ Slack, Mattermost, Matrix and Teams. E-mail, SMS, LINE and WhatsApp cannot, beca
 platforms have no edit call. A caller that wants a reply to appear as a preview and then become
 the final text reads `supportsEdit` before it starts, and falls back to `sendMessage` whenever an
 edit is refused. `BasePlatformAdapter`, `OutboundMessage` and `SendResult` come from
-`@getloopscale/loopzero-gateway`.
+`loopzero-gateway`.
 
 ```typescript
 async function sendWithPreview(
@@ -302,7 +302,7 @@ codes is follow-up work.
 `commandHook` is one `pre_inbound` hook for many commands. It recognises a command behind one leading mention (`<@U123> /help`, `@bot /help`) and with Telegram's `@bot` suffix (`/help@my_bot`), matches the name exactly (`/new chat` is `/new` with arg `chat`; `/newer` passes through), and answers `/help` with `helpText(commands)`.
 
 ```ts
-import { commandHook } from "@getloopscale/loopzero-gateway";
+import { commandHook } from "loopzero-gateway";
 
 const hook = commandHook([
   { name: "new", description: "Start a new chat", arg: "none", run: () => ({ block: true, message: "Reset." }) },
@@ -335,7 +335,7 @@ the hook is logged (redacted) and becomes a silent block.
 | `pairingOff`  | `string`                 | `Pairing is not enabled.`                                                |
 
 ```typescript
-import { createAccessPolicyHook, createFilePairingStore } from "@getloopscale/loopzero-gateway";
+import { createAccessPolicyHook, createFilePairingStore } from "loopzero-gateway";
 
 const hook = createAccessPolicyHook({
   owners: new Set(["telegram:12345"]),
@@ -355,7 +355,7 @@ key; email ids compare case-insensitively.
 When one gateway serves several agents, `createAgentBindings` picks the agent per message. A rule names an `agent` and any of `platform`, `account` and `peer` (the sender id in a DM, the channel id otherwise). A rule matches when every field it sets equals the message's. The most specific match wins (peer 4, account 2, platform 1), ties go to the earlier rule, and no match gives `defaultAgent`.
 
 ```ts
-import { bindingStrategy, createAgentBindings, defaultStrategy, SessionRouter } from "@getloopscale/loopzero-gateway";
+import { bindingStrategy, createAgentBindings, defaultStrategy, SessionRouter } from "loopzero-gateway";
 
 const bindings = createAgentBindings({
   defaultAgent: "personal",
@@ -381,7 +381,7 @@ const router = new SessionRouter(bindingStrategy(bindings, defaultStrategy));
 Groups ignore `dmScope`: `<platform>-grp-<channel>`, or `<platform>-grp-<channel>-<sender>` with `groupScope: "channel-sender"`. A thread with a topic is `<platform>-tpc-<channel>-<topic>`.
 
 ```ts
-import { scopedStrategy, SessionRouter } from "@getloopscale/loopzero-gateway";
+import { scopedStrategy, SessionRouter } from "loopzero-gateway";
 
 const router = new SessionRouter(
   scopedStrategy({ dmScope: "per-peer", peerLinks: new Map([["telegram:42", "ana"], ["slack:U1", "ana"]]) }),
@@ -408,7 +408,7 @@ Creation throws `GatewayConfigurationError` with code `invalid_session_scope` fo
 keeps one file per key under `dir` (mode 0600, written to a temp file and renamed). Keys match
 `[A-Za-z0-9._:-]+`, otherwise `set` and `get` throw `GatewayConfigurationError` with code
 `invalid_credential_key`. `get` returns `undefined` for a missing key; any other read error throws
-code `credential_store_unreadable`. `@getloopscale/loopzero-gateway-x` uses it to keep a rotated refresh token.
+code `credential_store_unreadable`. `loopzero-gateway-x` uses it to keep a rotated refresh token.
 
 ## Caching an expiring access token
 
@@ -443,9 +443,9 @@ const outcome = await rpc.request("version", {}, 5_000);
 ## Minimal example
 
 ```typescript
-import { Agent } from "@getloopscale/loopzero-sdk";
-import { GatewayRunner, SessionRouter } from "@getloopscale/loopzero-gateway";
-import { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";
+import { Agent } from "loopzero-sdk";
+import { GatewayRunner, SessionRouter } from "loopzero-gateway";
+import { TelegramAdapter } from "loopzero-gateway-telegram";
 
 const router = new SessionRouter();
 const adapter = new TelegramAdapter({ token: process.env.TELEGRAM_BOT_TOKEN! });
@@ -476,9 +476,9 @@ channel from its descriptor without connecting anything, and `connectFailure: "i
 channels that connect when another one cannot.
 
 ```typescript
-import { createChannels, GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { lineChannel } from "@getloopscale/loopzero-gateway-line";
-import { telegramChannel } from "@getloopscale/loopzero-gateway-telegram";
+import { createChannels, GatewayRunner } from "loopzero-gateway";
+import { lineChannel } from "loopzero-gateway-line";
+import { telegramChannel } from "loopzero-gateway-telegram";
 
 const { adapters, rejected } = createChannels([
   { descriptor: telegramChannel, config: { token: process.env.TELEGRAM_BOT_TOKEN } },
@@ -513,7 +513,7 @@ variables by full name in `missing`, and returns secret values in `secrets` for 
 `selectVariant` picks one of a descriptor's `variants` (for example a WhatsApp backend).
 
 ```typescript
-import { configFromEnv, createChannels, selectVariant } from "@getloopscale/loopzero-gateway";
+import { configFromEnv, createChannels, selectVariant } from "loopzero-gateway";
 
 const descriptor = selectVariant(whatsappChannel, process.env.APP_WHATSAPP_BACKEND);
 const { config, missing, secrets } = configFromEnv(descriptor, process.env, "APP_");
@@ -587,7 +587,7 @@ A throw gives 500 with no body and calls `onError(platform, error)`. `statusForD
 maps `deliver()` outcomes to a status, worst wins.
 
 ```ts
-import { createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
+import { createChannels, createWebhookHandler } from "loopzero-gateway";
 
 const { channels } = createChannels(entries);
 const handler = createWebhookHandler({
@@ -609,8 +609,8 @@ set the field is unknown, and unknown is treated as not authenticated (fail clos
 that lets owners control an agent should refuse owner entries on such a channel.
 
 ```typescript
-import { isAuthenticatedSender } from "@getloopscale/loopzero-gateway";
-import { telegramChannel } from "@getloopscale/loopzero-gateway-telegram";
+import { isAuthenticatedSender } from "loopzero-gateway";
+import { telegramChannel } from "loopzero-gateway-telegram";
 
 isAuthenticatedSender(telegramChannel); // true
 ```
@@ -623,7 +623,7 @@ as `payload: unknown`. These packages own the translation. `loopzero-sdk` is use
 today: redacting a throw before it reaches a log, at two call sites.
 
 ```ts
-import { parseInbound } from "@getloopscale/loopzero-gateway-telegram";
+import { parseInbound } from "loopzero-gateway-telegram";
 
 // Inside onMessage. The signature and the JSON parse already happened.
 const event = parseInbound(message.payload);
@@ -633,25 +633,25 @@ if (event !== null) {
 ```
 
 `parseInbound` returns `null` rather than throwing for a body it does not recognise. Measured
-against `@getloopscale/loopzero@0.48.14`: `onMessage` is
+against `loopzero@0.48.14`: `onMessage` is
 awaited **before** the 200 is built, and nothing inside `handleChannelWebhook` catches — so a throw
 on an unparseable payload means the 200 is never built. Mounted in a LoopZero route, the rejection
 reaches that route's error boundary and is answered **500**: the platform sees a failed delivery
 where it expected an acknowledgement.
 
-### WhatsApp, since `@getloopscale/loopzero@0.60.0`
+### WhatsApp, since `loopzero@0.60.0`
 
-Until that release this was impossible rather than undocumented: `@getloopscale/loopzero/server/webhook`
+Until that release this was impossible rather than undocumented: `loopzero/server/webhook`
 exported no `whatsapp` validator, so the `validators` map could not carry one and the path
 answered 404 by construction. Meta's subscribe handshake had no seam at all
 ([getloopscale/loopzero#556](https://github.com/getloopscale/loopzero/issues/556), filed from
 here). Both halves exist now, and the wiring needs three things that are easy to miss:
 
 ```ts
-import { handleChannelWebhook } from "@getloopscale/loopzero/server/agent";
-import { route } from "@getloopscale/loopzero/server/define";
-import { whatsapp, whatsappSubscribe } from "@getloopscale/loopzero/server/webhook";
-import { parseWebhookPayload, WhatsAppAdapter } from "@getloopscale/loopzero-gateway-whatsapp";
+import { handleChannelWebhook } from "loopzero/server/agent";
+import { route } from "loopzero/server/define";
+import { whatsapp, whatsappSubscribe } from "loopzero/server/webhook";
+import { parseWebhookPayload, WhatsAppAdapter } from "loopzero-gateway-whatsapp";
 
 // The adapter applies the sender allowlist and the group rule, and drops a message addressed to
 // another phone number of the same Meta app. `normalizeInboundMessages` alone applies none of them.
@@ -703,13 +703,13 @@ and they are what `gateway-sms` uses through its own `createWebhookServer`.
 
 Not verified here: the `loopzero` behaviour above was measured by the session that shipped
 0.60.0, driving a scaffolded app over HTTP. What this repository checked is narrower and
-stated as such — that `@getloopscale/loopzero@0.60.0` does export `whatsapp` and `whatsappSubscribe` from
-`@getloopscale/loopzero/server/webhook`, that `route` lives on `@getloopscale/loopzero/server/define` rather than on the
-`@getloopscale/loopzero/server` umbrella that warns it is deprecated, and that `parseWebhookPayload` takes the
+stated as such — that `loopzero@0.60.0` does export `whatsapp` and `whatsappSubscribe` from
+`loopzero/server/webhook`, that `route` lives on `loopzero/server/define` rather than on the
+`loopzero/server` umbrella that warns it is deprecated, and that `parseWebhookPayload` takes the
 `unknown` payload `onMessage` hands over. A real delivery from Meta needs an approved app and a public URL, and
 has not happened on either side.
 
-`parseInbound` under that name exists on `@getloopscale/loopzero-gateway-telegram` and `@getloopscale/loopzero-gateway-sms`,
+`parseInbound` under that name exists on `loopzero-gateway-telegram` and `loopzero-gateway-sms`,
 with different arguments: SMS takes `(options, ctx)` because the `SignatureContext` it needs carries
 the raw body, the headers and the URL, and `ChannelMessage` provides none of the three — so it is wired through its
 own `createWebhookServer` rather than this seam.
@@ -729,7 +729,7 @@ signature compare that webhook adapters otherwise hand-write. They return
 signature; an empty `secrets` value throws `RangeError`.
 
 ```ts
-import { verifyHmac } from "@getloopscale/loopzero-gateway";
+import { verifyHmac } from "loopzero-gateway";
 
 // WhatsApp-style: `X-Hub-Signature-256: sha256=<hex>`, over the raw body.
 const ok = verifyHmac({
@@ -751,7 +751,7 @@ the built message to `verifyDigest` for keyless SHA-1/SHA-256 schemes.
 Platforms that sign requests with an RS256 JWT can share one key-set cache and verifier:
 
 ```ts
-import { jwksKeySet, verifyRs256Jwt } from "@getloopscale/loopzero-gateway";
+import { jwksKeySet, verifyRs256Jwt } from "loopzero-gateway";
 
 const keys = jwksKeySet({ url: "https://www.googleapis.com/oauth2/v3/certs" });
 const result = await verifyRs256Jwt(bearerToken, keys);
@@ -778,7 +778,7 @@ Apache-2.0
 Adapters that hold a long-lived socket or stream can reuse the runner's backoff:
 
 ```ts
-import { ReconnectBackoff } from "@getloopscale/loopzero-gateway";
+import { ReconnectBackoff } from "loopzero-gateway";
 
 const backoff = new ReconnectBackoff({ initialDelayMs: 1000, maxDelayMs: 30_000 });
 // on open:      backoff.opened();

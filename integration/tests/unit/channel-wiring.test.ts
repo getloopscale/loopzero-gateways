@@ -17,9 +17,9 @@ import {
   GatewayConfigurationError,
   type GatewayHandler,
   type MessageEvent,
-} from "@getloopscale/loopzero-gateway";
-import { computeLineSignature } from "@getloopscale/loopzero-gateway-line";
-import { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";
+} from "loopzero-gateway";
+import { computeLineSignature } from "loopzero-gateway-line";
+import { TelegramAdapter } from "loopzero-gateway-telegram";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { wireChannels as descriptorWired } from "./fixtures/channel-wiring/descriptor-wired.js";

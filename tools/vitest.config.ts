@@ -9,10 +9,17 @@ export default defineConfig({
     maxWorkers: Math.max(2, cpus().length - 4),
     // Several of these tests drive the TypeScript compiler in-process (`ts.createProgram`),
     // which pays a one-time lib-loading cost. Alone that fits inside the 5s default; run under
-    // `pnpm -r test`, with twelve package suites competing for the same cores, it does not — and
+    // `pnpm -r test`, with twelve package suites competing for the same cores, it does not, and
     // the suite failed on load rather than on behaviour. Stating the cost is the fix; shortening
     // the work would mean testing less of it.
-    testTimeout: 30_000,
+    // The worst case is this suite run a second time, under v8 coverage, by the sonar:scan test
+    // (tests/sonar-coverage.test.mjs) while `pnpm -r test` is still running everything else.
+    // Measured on a 12-thread host for the first `ts.createProgram` test of a file
+    // (platform-branches "keeps its platform list equal to PlatformName", value-exports
+    // "counts a class, a function and a const as values"): 1.2s to 2.5s alone, 4.3s to 5.5s
+    // alone under coverage, 16.1s to 16.4s in the full suite under coverage, and 33.1s to 35.2s
+    // in that nested run, which broke the old 30s limit. 60s leaves room over the worst figure.
+    testTimeout: 60_000,
     include: ["tests/**/*.test.mjs"],
     environment: "node",
   },

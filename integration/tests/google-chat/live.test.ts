@@ -14,8 +14,8 @@
  * message names as the record of the run.
  */
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { GoogleChatAdapter } from "@getloopscale/loopzero-gateway-google-chat";
+import type { MessageEvent } from "loopzero-gateway";
+import { GoogleChatAdapter } from "loopzero-gateway-google-chat";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

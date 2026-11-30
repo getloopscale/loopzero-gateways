@@ -1,4 +1,4 @@
-import type { MessageEvent as GatewayMessageEvent, OutboundMessage } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent as GatewayMessageEvent, OutboundMessage } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {

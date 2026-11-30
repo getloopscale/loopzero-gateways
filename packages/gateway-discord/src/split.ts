@@ -11,7 +11,7 @@
  * @internal
  */
 
-import { chunkText } from "@getloopscale/loopzero-gateway";
+import { chunkText } from "loopzero-gateway";
 
 export const DISCORD_MAX_MESSAGE = 2000;
 const SAFE_DISCORD_CHUNK = 1900;

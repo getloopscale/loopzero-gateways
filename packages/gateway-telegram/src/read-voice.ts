@@ -11,8 +11,8 @@
  * download URL, which contains the bot token.
  */
 
-import type { InboundAudio } from "@getloopscale/loopzero-gateway";
 import type { Context } from "grammy";
+import type { InboundAudio } from "loopzero-gateway";
 
 /** The largest voice read: Bot API `getFile` serves files of at most 20 MB. */
 const MAX_VOICE_BYTES = 20 * 1024 * 1024;

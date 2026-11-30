@@ -3,7 +3,7 @@
  * tweets, and posting a reply.
  */
 
-import { createTokenCache, type TokenCache } from "@getloopscale/loopzero-gateway";
+import { createTokenCache, type TokenCache } from "loopzero-gateway";
 
 import type { XAdapterOptions, XFetch, XTweet, XUser } from "./types.js";
 

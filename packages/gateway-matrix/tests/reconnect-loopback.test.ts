@@ -5,7 +5,7 @@
  */
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { GatewayRunner, type MessageEvent } from "@getloopscale/loopzero-gateway";
+import { GatewayRunner, type MessageEvent } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MatrixAdapter } from "../src/adapter.js";

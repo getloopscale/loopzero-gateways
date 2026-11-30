@@ -4,7 +4,7 @@ import {
   type MessageEvent,
   type OutboundMessage,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { AgentTurnError, createAgentHandler, type TurnAgent } from "../src/index.js";

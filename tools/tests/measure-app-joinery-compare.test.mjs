@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 const BEFORE = [
-  'import { TelegramAdapter } from "@getloopscale/loopzero-gateway-telegram";',
+  'import { TelegramAdapter } from "loopzero-gateway-telegram";',
   "// a comment line is not code",
   "export const a = new TelegramAdapter({ token });",
   "",
@@ -43,7 +43,7 @@ const BEFORE = [
 ].join("\n");
 
 const AFTER = [
-  'import { telegramChannel } from "@getloopscale/loopzero-gateway-telegram";',
+  'import { telegramChannel } from "loopzero-gateway-telegram";',
   "export const list = [telegramChannel];",
 ].join("\n");
 

@@ -11,9 +11,9 @@
  * Teardown removing exactly what bootstrap wrote keeps the two symmetrical:
  * either the server and its credentials both exist, or neither does.
  *
- * Run: pnpm --filter @getloopscale/loopzero-gateway-integration matrix:down
- *      pnpm --filter @getloopscale/loopzero-gateway-integration mattermost:down
- *      pnpm --filter @getloopscale/loopzero-gateway-integration nextcloud-talk:down
+ * Run: pnpm --filter loopzero-gateway-integration matrix:down
+ *      pnpm --filter loopzero-gateway-integration mattermost:down
+ *      pnpm --filter loopzero-gateway-integration nextcloud-talk:down
  */
 
 import { spawnSync } from "node:child_process";

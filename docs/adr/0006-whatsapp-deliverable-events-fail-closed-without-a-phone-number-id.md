@@ -39,7 +39,7 @@ adapter's backend declares no `phoneNumberId`.**
   means "no number to compare". (Amended on 2026-10-11 for `toDeliverableEvent`; see the
   amendment below.)
 
-`toDeliverableEvents` is new in this unreleased minor version of `@getloopscale/loopzero-gateway-whatsapp`, so
+`toDeliverableEvents` is new in this unreleased minor version of `loopzero-gateway-whatsapp`, so
 tightening it breaks no published consumer.
 
 ## Considered Options

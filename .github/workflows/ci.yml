@@ -55,9 +55,9 @@ jobs:
       #
       # Lint first because it needs nothing and reports in seconds. Then BUILD,
       # then typecheck — that order is not cosmetic. The adapters import
-      # `@getloopscale/loopzero-gateway`, whose type declarations are emitted by its build, so
+      # `loopzero-gateway`, whose type declarations are emitted by its build, so
       # `typecheck` before `build` fails on a clean checkout with "Cannot find
-      # module '@getloopscale/loopzero-gateway'". It passes locally either way, because dist/
+      # module 'loopzero-gateway'". It passes locally either way, because dist/
       # is already lying around from a previous run. This workflow's very first
       # execution caught exactly that.
       - name: Lint and format check
@@ -140,7 +140,7 @@ jobs:
       # every PR rather than nightly. `test:unit` runs those and the readiness
       # report; neither opens a socket to a platform.
       - name: Integration package — offline units
-        run: pnpm --filter @getloopscale/loopzero-gateway-integration test:unit
+        run: pnpm --filter loopzero-gateway-integration test:unit
 
       # Guards this workflow against itself. If someone renames the root `test`
       # script or drops a package's test script, the suite would silently stop

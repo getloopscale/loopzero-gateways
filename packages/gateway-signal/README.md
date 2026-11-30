@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-signal
+# loopzero-gateway-signal
 
-Signal platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+Signal platform adapter for [`loopzero-gateway`](../gateway).
 
 It drives [signal-cli](https://github.com/AsamK/signal-cli) in JSON-RPC mode
 (`signal-cli -a <account> jsonRpc`) over the child process's stdio. signal-cli keeps the
@@ -16,7 +16,7 @@ text (receipts, typing notices) produce no event.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-signal
+pnpm add loopzero-gateway loopzero-gateway-signal
 ```
 
 signal-cli must be on `PATH` (or passed as `signalCliPath`), with the account already
@@ -25,8 +25,8 @@ registered or linked to it.
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { SignalAdapter } from "@getloopscale/loopzero-gateway-signal";
+import { GatewayRunner } from "loopzero-gateway";
+import { SignalAdapter } from "loopzero-gateway-signal";
 
 const adapter = new SignalAdapter({ account: "+5511999990000" });
 
@@ -83,7 +83,7 @@ A successful send returns the Signal timestamp of the message as `messageId`.
 2026-11-05: no real-account send/receive run was performed in the factory sandbox:
 `signal-cli` and a registered Signal account were unavailable. Offline tests cover
 receive normalization, outbound JSON-RPC, and replying through `deliver()`; they
-are not evidence of LoopBot or real-account operation.
+are not evidence of LoopClaw or real-account operation.
 
 To verify with an account, run the GatewayRunner example above using a registered
 or linked number, send it a unique message from a second account, and confirm the
@@ -92,11 +92,11 @@ send/receive outcome here after performing that check.
 
 ## Channel descriptor
 
-`signalChannel` describes the channel as data for `createChannels` and `configFromEnv` from `@getloopscale/loopzero-gateway` (transport `socket`; no field is secret).
+`signalChannel` describes the channel as data for `createChannels` and `configFromEnv` from `loopzero-gateway` (transport `socket`; no field is secret).
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { signalChannel } from "@getloopscale/loopzero-gateway-signal";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { signalChannel } from "loopzero-gateway-signal";
 
 const { config, missing } = configFromEnv(signalChannel, process.env, "APP_");
 // Pass the same prefix as `envPrefix`: a missing `account` is then rejected as

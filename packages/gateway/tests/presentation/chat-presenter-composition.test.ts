@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { type AgentOutputEvent, ChatPresenter } from "@getloopscale/loopzero-presenter";
+import { type AgentOutputEvent, ChatPresenter } from "loopzero-presenter";
 import { describe, expect, it } from "vitest";
 
 import type { OutboundMessage } from "../../src/adapter/base.js";
@@ -83,14 +83,14 @@ describe("ChatPresenter composed with channelRendering", () => {
     expect(() => assertNoReasoning(adapter.sent)).toThrow(/reasoning reached the channel/);
   });
 
-  it("keeps @getloopscale/loopzero-presenter out of the runtime and peer dependencies", async () => {
+  it("keeps loopzero-presenter out of the runtime and peer dependencies", async () => {
     const manifest = JSON.parse(
       await readFile(new URL("../../package.json", import.meta.url), "utf8"),
     ) as Record<string, Record<string, string> | undefined>;
 
-    expect(Object.keys(manifest.dependencies ?? {})).not.toContain("@getloopscale/loopzero-presenter");
-    expect(Object.keys(manifest.peerDependencies ?? {})).not.toContain("@getloopscale/loopzero-presenter");
-    expect(Object.keys(manifest.devDependencies ?? {})).toContain("@getloopscale/loopzero-presenter");
+    expect(Object.keys(manifest.dependencies ?? {})).not.toContain("loopzero-presenter");
+    expect(Object.keys(manifest.peerDependencies ?? {})).not.toContain("loopzero-presenter");
+    expect(Object.keys(manifest.devDependencies ?? {})).toContain("loopzero-presenter");
   });
 
   it("sends nothing for a turn with no text", async () => {

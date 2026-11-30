@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-tlon-urbit
+# loopzero-gateway-tlon-urbit
 
-Tlon (Urbit) platform adapter for [`@getloopscale/loopzero-gateway`](../gateway): it answers direct messages sent
+Tlon (Urbit) platform adapter for [`loopzero-gateway`](../gateway): it answers direct messages sent
 to a bot ship, through the ship's own HTTP interface.
 
 ## How inbound arrives
@@ -12,7 +12,7 @@ There is no webhook to host.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-tlon-urbit
+pnpm add loopzero-gateway loopzero-gateway-tlon-urbit
 ```
 
 `@urbit/aura` (date and id encoding) is a dependency and installs with it. No Urbit client library
@@ -21,8 +21,8 @@ is used: the channel protocol is spoken over `fetch`.
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { TlonUrbitAdapter } from "@getloopscale/loopzero-gateway-tlon-urbit";
+import { GatewayRunner } from "loopzero-gateway";
+import { TlonUrbitAdapter } from "loopzero-gateway-tlon-urbit";
 
 const adapter = new TlonUrbitAdapter({
   shipUrl: "https://sampel-palnet.tlon.network",
@@ -72,8 +72,8 @@ await runner.start();
 `tlonUrbitChannel` is a `ChannelDescriptor` for `createChannels` and `configFromEnv`:
 
 ```typescript
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { tlonUrbitChannel } from "@getloopscale/loopzero-gateway-tlon-urbit";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { tlonUrbitChannel } from "loopzero-gateway-tlon-urbit";
 
 const { config, missing } = configFromEnv(tlonUrbitChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: tlonUrbitChannel, config }]);

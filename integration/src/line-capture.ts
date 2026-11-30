@@ -19,7 +19,7 @@
  * property: the body is not parsed until the signature verifies.
  */
 
-import { verifyLineSignature } from "@getloopscale/loopzero-gateway-line";
+import { verifyLineSignature } from "loopzero-gateway-line";
 
 /** Port the capture server listens on when `LINE_CAPTURE_PORT` is unset. */
 const DEFAULT_CAPTURE_PORT = 8787;
@@ -28,7 +28,7 @@ const DEFAULT_CAPTURE_PORT = 8787;
  * What a captured user id must look like to be safe to persist.
  *
  * Deliberately NOT a claim about LINE's id format. Real ids are `U` followed by
- * hex, but `@getloopscale/loopzero-gateway-line` types `userId` as a plain `string` and its
+ * hex, but `loopzero-gateway-line` types `userId` as a plain `string` and its
  * own fixtures use values like `U-alice`, so pinning an exact alphabet here
  * would reject a legitimate id on the strength of a guess — a false negative
  * that breaks the script for the one person running it.

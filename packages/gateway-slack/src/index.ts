@@ -1,5 +1,5 @@
 /**
- * Public API for `@getloopscale/loopzero-gateway-slack`.
+ * Public API for `loopzero-gateway-slack`.
  *
  * @public
  */

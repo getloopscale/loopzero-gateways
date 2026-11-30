@@ -18,7 +18,7 @@ import {
   type RpcNotification,
   type RpcOutcome,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { ConfigurationError } from "./errors.js";
 import { GROUP_PREFIX, type SignalEnvelope, signalEnvelopeToMessageEvent } from "./normalize.js";

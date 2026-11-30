@@ -4,7 +4,7 @@
 
 import crypto from "node:crypto";
 
-import { verifyHmac } from "@getloopscale/loopzero-gateway";
+import { verifyHmac } from "loopzero-gateway";
 
 /** How far a callback timestamp may be from now, in seconds. */
 export const YUANBAO_TOLERANCE_S = 300;

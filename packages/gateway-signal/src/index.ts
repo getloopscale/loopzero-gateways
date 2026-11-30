@@ -1,4 +1,4 @@
-// Public API for @getloopscale/loopzero-gateway-signal.
+// Public API for loopzero-gateway-signal.
 
 export { SignalAdapter } from "./adapter.js";
 export { signalChannel } from "./channel.js";

@@ -5,7 +5,7 @@
  * @internal
  */
 
-import { type JwksKeySet, verifyRs256Jwt } from "@getloopscale/loopzero-gateway";
+import { type JwksKeySet, verifyRs256Jwt } from "loopzero-gateway";
 
 /** Google's OAuth 2.0 signing keys as a JWK set, the keys that sign Chat's ID tokens. */
 export const GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
