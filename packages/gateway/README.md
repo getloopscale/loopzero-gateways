@@ -97,6 +97,15 @@ presenter per turn; it keeps state between `present()` calls.
 - `loopzero-presenter` is your dependency, not this package's: `loopzero-gateway` does not depend
   on it.
 
+## Receiving an image
+
+An inbound event may carry `images`, a list of `InboundImage`: `mediaType`, optional `size` and
+`filename`, and `read()`, which fetches the bytes on its first call and returns the same bytes
+after. Nothing is downloaded until a hook or the handler calls `read()`, so a `pre_inbound` hook
+that refuses a sender costs no request. `read()` rejects when the platform cannot deliver the
+bytes, with a message that is safe to log. The Mattermost adapter fills `images`; an adapter that
+does not read images leaves the field out.
+
 ## Sending an image
 
 `ctx.reply` takes an optional `attachments` list of images, each an `OutboundAttachment`: its
@@ -106,10 +115,11 @@ an empty list out. `post_outbound` hooks see the same outbound, image bytes incl
 the bytes or the list until the reply's promise settles: Telegram reads each image only when its
 turn comes. `DeliveryRouter.send` takes the same `attachments` field for a scheduled delivery.
 
-Only Telegram sends images today. Code that holds the adapter reads `supportsAttachments` before
+Telegram and Mattermost send attachments today, images and audio both; `adapter.capabilities.attachments`
+lists the kinds. Code that holds the adapter reads `supportsAttachments` before
 attaching: every other adapter reports `false` and refuses an outbound carrying attachments with
 `attachments_unsupported`, making no platform call, so an image is never dropped in silence. An
-edit carrying attachments is refused the same way on every adapter, Telegram included.
+edit carrying attachments is refused the same way on every adapter, those two included.
 `BasePlatformAdapter`, `OutboundAttachment` and `SendResult` come from `loopzero-gateway`.
 
 ```typescript

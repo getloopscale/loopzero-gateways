@@ -1,5 +1,6 @@
 /**
- * Every adapter answers `out.attachments`: Telegram sends them, every other one refuses (B-674).
+ * Every adapter answers `out.attachments`: Telegram and Mattermost send them, every other one
+ * refuses (B-674).
  *
  * The probe below declares no `supportsAttachments`, so the first assertion reads the base default.
  * The rest is a source scan, the way `adapter-edit-contract.test.ts` holds `supportsEdit`: the core
@@ -44,8 +45,8 @@ class AttachmentProbe extends BasePlatformAdapter {
 
 const PACKAGES_DIR = join(__dirname, "..", "..", "..");
 
-/** The one adapter whose platform send takes images. */
-const SENDS_ATTACHMENTS = "gateway-telegram";
+/** The adapters whose platform send takes attachments. */
+const SENDS_ATTACHMENTS: readonly string[] = ["gateway-mattermost", "gateway-telegram"];
 
 const DECLARES_SUPPORTS_ATTACHMENTS = /^\s+override readonly supportsAttachments = true;/m;
 const SEND_DECLARATION = /^\s+(?:override )?async sendMessage\(out: OutboundMessage\)[^{]*\{/m;
@@ -109,19 +110,21 @@ describe("the attachment contract", () => {
     expect(await adapterPackages()).toHaveLength(30);
   });
 
-  it("exactly one package declares supportsAttachments true", async () => {
+  it("only the sending packages declare supportsAttachments true", async () => {
     const declaring = (await adapterPackages())
       .filter(({ adapter }) => DECLARES_SUPPORTS_ATTACHMENTS.test(adapter))
       .map(({ pkg }) => pkg);
-    expect(declaring).toEqual([SENDS_ATTACHMENTS]);
+    expect(declaring).toEqual(SENDS_ATTACHMENTS);
   });
 
   it("every other adapter's sendMessage opens with refuseAttachments", async () => {
-    const refusing = (await adapterPackages()).filter(({ pkg }) => pkg !== SENDS_ATTACHMENTS);
+    const refusing = (await adapterPackages()).filter(
+      ({ pkg }) => !SENDS_ATTACHMENTS.includes(pkg),
+    );
     const offenders = refusing
       .map(({ pkg, adapter }) => ({ pkg, why: refusalVerdict(adapter, SEND_DECLARATION) }))
       .filter(({ why }) => why !== undefined);
-    expect(refusing).toHaveLength(29);
+    expect(refusing).toHaveLength(28);
     expect(offenders).toEqual([]);
   });
 

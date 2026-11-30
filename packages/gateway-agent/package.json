@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-agent",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Agent bridge for loopzero-gateway: run a LoopZero SDK agent turn to text and deliver text to a channel rendered for its platform.",
   "license": "Apache-2.0",
   "repository": {
@@ -41,7 +41,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "loopzero-gateway": ">=0.1.0 <1.0.0",
+    "loopzero-gateway": ">=0.1.1 <1.0.0",
     "loopzero-presenter": ">=0.1.0 <1.0.0",
     "loopzero-sdk": ">=0.1.0 <1.0.0"
   },

@@ -39,7 +39,21 @@ export interface MattermostPost {
   readonly create_at: number;
   readonly metadata?: {
     readonly mentions?: ReadonlyArray<string>;
+    /** The files attached to the post, as the server lists them. */
+    readonly files?: ReadonlyArray<MattermostFileInfo>;
   };
+}
+
+/**
+ * One file of a post (subset of Mattermost's `FileInfo`).
+ *
+ * @public
+ */
+export interface MattermostFileInfo {
+  readonly id: string;
+  readonly name?: string;
+  readonly mime_type?: string;
+  readonly size?: number;
 }
 
 /**

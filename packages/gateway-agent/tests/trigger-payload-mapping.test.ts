@@ -31,7 +31,7 @@ function setup(map: TriggerOptions["map"]) {
   const adapter = new FakeAdapter();
   const prompts: string[] = [];
   const agent: TurnAgent = {
-    async send(prompt) {
+    async send(prompt: string) {
       prompts.push(prompt);
       return {
         stream: () =>
