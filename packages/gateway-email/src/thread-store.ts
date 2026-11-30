@@ -7,7 +7,7 @@
  * @internal
  */
 
-import type { EmailMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { EmailMessageEvent } from "loopzero-gateway";
 
 /**
  * Sentinel runtime export — workaround for rollup-plugin-dts deep type-only

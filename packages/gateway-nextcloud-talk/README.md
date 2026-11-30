@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-nextcloud-talk
+# loopzero-gateway-nextcloud-talk
 
-Nextcloud Talk platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+Nextcloud Talk platform adapter for [`loopzero-gateway`](../gateway).
 
 It runs as a Talk **bot**: Talk posts every message in the bot's rooms to a webhook, signed with
 the bot's secret, and the bot answers through Talk's bot endpoint with a message it signs the
@@ -18,7 +18,7 @@ refuses a bot URL on a private address until `allow_local_remote_servers` is set
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-nextcloud-talk express
+pnpm add loopzero-gateway loopzero-gateway-nextcloud-talk express
 ```
 
 ## Set up the bot
@@ -34,8 +34,8 @@ occ talk:bot:setup <bot id> <room token>
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { NextcloudTalkAdapter } from "@getloopscale/loopzero-gateway-nextcloud-talk";
+import { GatewayRunner } from "loopzero-gateway";
+import { NextcloudTalkAdapter } from "loopzero-gateway-nextcloud-talk";
 
 const adapter = new NextcloudTalkAdapter({
   baseUrl: "https://cloud.example.com",
@@ -101,25 +101,25 @@ parts before it are already in the room.
 On 2026-11-05, the offline package suite passed (66 tests), including a signed inbound
 webhook routed through `GatewayRunner` to a signed outbound reply. Package typechecking
 also passed. This verifies the gateway reply path without platform code in the application.
-It does not verify a live LoopBot model reply.
+It does not verify a live LoopClaw model reply.
 
 A real-account send-and-receive run was not performed in that environment: Docker was
 unavailable and no real-account credentials were supplied. To run the existing live suite,
 follow `integration/scripts/bootstrap-nextcloud-talk.ts` and run
-`pnpm --filter @getloopscale/loopzero-gateway-integration exec vitest run tests/nextcloud-talk`.
+`pnpm --filter loopzero-gateway-integration exec vitest run tests/nextcloud-talk`.
 Record the date and observed receive and reply results after that run succeeds.
 
 ## Capabilities
 
-`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `@getloopscale/loopzero-gateway`.
+`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `loopzero-gateway`.
 
 ## Channel descriptor and environment variables
 
-`nextcloudTalkChannel` describes the channel as data, for `createChannels` and `configFromEnv` from `@getloopscale/loopzero-gateway`. It uses a `"webhook"` transport and builds a `NextcloudTalkAdapter` without any network call.
+`nextcloudTalkChannel` describes the channel as data, for `createChannels` and `configFromEnv` from `loopzero-gateway`. It uses a `"webhook"` transport and builds a `NextcloudTalkAdapter` without any network call.
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { nextcloudTalkChannel } from "@getloopscale/loopzero-gateway-nextcloud-talk";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { nextcloudTalkChannel } from "loopzero-gateway-nextcloud-talk";
 
 const { config, missing, secrets } = configFromEnv(nextcloudTalkChannel, process.env, "APP_");
 // `missing` lists the unset required variables; `secrets` holds values to mask in logs.
@@ -141,8 +141,8 @@ List values accept an array or a comma-separated string, booleans `true`/`false`
 The descriptor's `webhook.handle` checks Talk's signature over the random and the raw body and answers with the adapter's own status (401 for a bad signature, 503 when no handler is subscribed). The adapter's Express listener still starts in `connect()`.
 
 ```ts
-import { createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
-import { nextcloudTalkChannel } from "@getloopscale/loopzero-gateway-nextcloud-talk";
+import { createChannels, createWebhookHandler } from "loopzero-gateway";
+import { nextcloudTalkChannel } from "loopzero-gateway-nextcloud-talk";
 
 const { channels } = createChannels([{ descriptor: nextcloudTalkChannel, config }]);
 const handle = createWebhookHandler({ channels, isStarted: () => true });

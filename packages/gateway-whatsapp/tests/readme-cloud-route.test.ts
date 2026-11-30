@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { WhatsAppMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { WhatsAppMessageEvent } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WhatsAppStatusReceipt } from "../src/index.js";
@@ -49,8 +49,8 @@ async function loadRoute(
 ): Promise<OnWebhook> {
   const source = readmeRouteSource();
   const importTarget = JSON.stringify(join(PACKAGE_DIR, "src", "index.ts"));
-  if (!source.includes('from "@getloopscale/loopzero-gateway-whatsapp"')) {
-    throw new Error("the README route no longer imports from @getloopscale/loopzero-gateway-whatsapp");
+  if (!source.includes('from "loopzero-gateway-whatsapp"')) {
+    throw new Error("the README route no longer imports from loopzero-gateway-whatsapp");
   }
   const dir = mkdtempSync(join(tmpdir(), "whatsapp-readme-route-"));
   tempDirs.push(dir);
@@ -60,7 +60,7 @@ async function loadRoute(
     [
       "// biome-ignore-all lint: generated from README.md",
       "const { cloud, handleMessage, handleReceipt } = (globalThis as any).__whatsappReadmeRoute;",
-      source.replace('from "@getloopscale/loopzero-gateway-whatsapp"', `from ${importTarget}`),
+      source.replace('from "loopzero-gateway-whatsapp"', `from ${importTarget}`),
       "export { onWebhook };",
     ].join("\n"),
   );

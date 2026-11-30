@@ -71,10 +71,10 @@ const EQUALITY = new Set([
 ]);
 
 /**
- * `@getloopscale/loopzero-gateway-<suffix>` and its subpaths. A hyphenated suffix names an underscored key:
+ * `loopzero-gateway-<suffix>` and its subpaths. A hyphenated suffix names an underscored key:
  * `gateway-google-chat` is `google_chat` (plan D1).
  */
-const PLATFORM_PACKAGE = /^@getloopscale\/loopzero-gateway-([a-z]+(?:-[a-z]+)*)(?:\/.*)?$/;
+const PLATFORM_PACKAGE = /^loopzero-gateway-([a-z]+(?:-[a-z]+)*)(?:\/.*)?$/;
 
 function isPlatformName(text) {
   return PLATFORM_NAMES.includes(text);
@@ -139,7 +139,7 @@ function moduleDeclarationsOf(sourceFile) {
   );
 }
 
-/** Is this specifier a platform package, `@getloopscale/loopzero-gateway-<suffix>`, the suffix being the key with `_` as `-`? */
+/** Is this specifier a platform package, `loopzero-gateway-<suffix>`, the suffix being the key with `_` as `-`? */
 function isPlatformPackage(specifier) {
   const match = PLATFORM_PACKAGE.exec(specifier);
   return match !== null && isPlatformName(match[1].replaceAll("-", "_"));

@@ -1,7 +1,7 @@
 /**
  * The cases every signed-webhook channel descriptor owes: the route `createWebhookHandler` mounts,
  * and the env bindings `configFromEnv` reads. A package's test file passes its own vitest and
- * `@getloopscale/loopzero-gateway` functions in, because this file sits outside every package and resolves
+ * `loopzero-gateway` functions in, because this file sits outside every package and resolves
  * neither; what stays in the package's file is what differs from one platform to the next.
  */
 

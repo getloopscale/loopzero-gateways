@@ -15,8 +15,8 @@
 
 import { spawnSync } from "node:child_process";
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { IMessageAdapter } from "@getloopscale/loopzero-gateway-imessage";
+import type { MessageEvent } from "loopzero-gateway";
+import { IMessageAdapter } from "loopzero-gateway-imessage";
 import { describe, expect, it } from "vitest";
 
 import { liveRunEnabled, optional, required, runMarker } from "../../src/credentials.js";

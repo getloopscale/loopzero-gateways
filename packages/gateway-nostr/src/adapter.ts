@@ -12,7 +12,7 @@ import {
   type OutboundMessage,
   SeenIds,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { makeAuthEvent } from "nostr-tools/nip42";
 import { finalizeEvent, getPublicKey, type NostrEvent } from "nostr-tools/pure";
 

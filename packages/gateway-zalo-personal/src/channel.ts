@@ -6,7 +6,7 @@
  * `ChannelDescriptor`.
  */
 
-import { channelConfigReaders } from "@getloopscale/loopzero-gateway";
+import { channelConfigReaders } from "loopzero-gateway";
 
 import { ZaloPersonalAdapter } from "./adapter.js";
 import type { ZaloCredentials, ZaloPersonalAdapterOptions } from "./types.js";

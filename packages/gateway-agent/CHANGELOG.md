@@ -1,4 +1,4 @@
-# @getloopscale/loopzero-gateway-agent
+# loopzero-gateway-agent
 
 ## 0.6.0
 
@@ -24,25 +24,25 @@
 
 ### Patch Changes
 
-- 6d42c80: Widen the `@getloopscale/loopzero-sdk` peer range to `>=5.3.0 <10` so npm admits SDK 6, 7, 8 and 9.
+- 6d42c80: Widen the `loopzero-sdk` peer range to `>=5.3.0 <10` so npm admits SDK 6, 7, 8 and 9.
 
 ## 0.3.1
 
 ### Patch Changes
 
-- f573ef6: Raise the `@getloopscale/loopzero-sdk` peer floor from `4.62.0` to `5.3.0`. Every `@getloopscale/loopzero-presenter` the package admits (`>=0.10.0`) requires `@getloopscale/loopzero-sdk@^5.3.0`, so an sdk below 5.3.0 installed no presenter the package accepts.
+- f573ef6: Raise the `loopzero-sdk` peer floor from `4.62.0` to `5.3.0`. Every `loopzero-presenter` the package admits (`>=0.10.0`) requires `loopzero-sdk@^5.3.0`, so an sdk below 5.3.0 installed no presenter the package accepts.
 
 ## 0.3.0
 
 ### Minor Changes
 
-- ff830ef: Add `createChatApprover`: asks an owner in the chat to `/approve`, `/approve always` or `/deny` a tool call and waits. Silence, a failed send, an unknown conversation and a second question in the same conversation all deny; non-owners are refused; the answer commands never reach the agent. Raises the `@getloopscale/loopzero-gateway` peer floor to 0.19.0 for `parseChatCommand`.
+- ff830ef: Add `createChatApprover`: asks an owner in the chat to `/approve`, `/approve always` or `/deny` a tool call and waits. Silence, a failed send, an unknown conversation and a second question in the same conversation all deny; non-owners are refused; the answer commands never reach the agent. Raises the `loopzero-gateway` peer floor to 0.19.0 for `parseChatCommand`.
 - fb0519b: Add `createAgentHandler`, which answers a channel message with one SDK agent turn: exactly one reply (the answer, a no-answer text, or an error text), secrets masked across streamed frames, an optional ack reaction, and a typed `AgentTurnError` thrown after a failed turn so `on_error` hooks fire.
 - f8c3b1d: Add `createTrigger`, which runs an agent on a signed webhook and posts the answer to a channel (401 on a bad signature, 400 for an oversized delivery id, 503 while the reply adapter is down, 200 for a repeated id, 202 while the run goes on in the background), and `frameUntrusted`, which wraps untrusted text in a tag with a forged closing tag escaped.
 
 ### Patch Changes
 
-- b28c508: Raise the `@getloopscale/loopzero-sdk` peer floor from `2.18.0` to `4.62.0`: `@getloopscale/loopzero-sdk@2.18.0` publishes declarations that reference names it never defines, so a consumer at the old floor failed declaration checking (#584).
+- b28c508: Raise the `loopzero-sdk` peer floor from `2.18.0` to `4.62.0`: `loopzero-sdk@2.18.0` publishes declarations that reference names it never defines, so a consumer at the old floor failed declaration checking (#584).
 
 ## 0.2.0
 

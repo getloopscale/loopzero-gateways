@@ -2,7 +2,7 @@
  * `signalChannel` — the Signal channel described as data, bound to environment variables.
  */
 
-import { configFromEnv, createChannels, GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { configFromEnv, createChannels, GatewayConfigurationError } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SignalAdapter } from "../src/adapter.js";

@@ -1,13 +1,13 @@
 /**
- * `@getloopscale/loopzero-gateway-teams` — public API.
+ * `loopzero-gateway-teams` — public API.
  *
- * Microsoft Teams adapter for `@getloopscale/loopzero-gateway`, built on `@microsoft/teams.apps@^2`.
+ * Microsoft Teams adapter for `loopzero-gateway`, built on `@microsoft/teams.apps@^2`.
  *
  * @public
  */
 
 // Re-export for consumer ergonomics.
-export type { TeamsMessageEvent } from "@getloopscale/loopzero-gateway";
+export type { TeamsMessageEvent } from "loopzero-gateway";
 export type {
   TeamsActivityVerifierOptions,
   TeamsActivityVerifyResult,

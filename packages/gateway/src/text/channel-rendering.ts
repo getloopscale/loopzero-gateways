@@ -11,7 +11,7 @@
  * adapter does with `format` — this one.
  *
  * Pure data and pure functions: no I/O, and the same input always gives the same output.
- * `@getloopscale/loopzero-gateway` still does not depend on `@getloopscale/loopzero-presenter`; `ChannelRendering` matches
+ * `loopzero-gateway` still does not depend on `loopzero-presenter`; `ChannelRendering` matches
  * the presenter's `translate` and `format` options structurally.
  */
 

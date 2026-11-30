@@ -9,7 +9,7 @@
 
 import crypto from "node:crypto";
 
-import { verifyDigest } from "@getloopscale/loopzero-gateway";
+import { verifyDigest } from "loopzero-gateway";
 
 /** Byte-order comparison, as the platform spec sorts (not locale-aware). */
 const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);

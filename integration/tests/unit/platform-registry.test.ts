@@ -2,7 +2,7 @@
  * A gateway authored outside this repository — proved through the PUBLISHED entry point.
  *
  * This is the whole point of B-008, and where it is asserted matters more than what it asserts.
- * The test imports `@getloopscale/loopzero-gateway` as a package, so TypeScript resolves it through the manifest's
+ * The test imports `loopzero-gateway` as a package, so TypeScript resolves it through the manifest's
  * `types` field to `dist/index.d.ts` — the same declaration an npm consumer receives. A test placed
  * next to the source would import `src/` and be blind to the one defect this arrangement exists to
  * catch — see `docs/adr/0002-platform-event-registry.md` § Consequences.
@@ -16,7 +16,7 @@
  * These assertions run at `tsc`; `vitest` proves the file was collected.
  */
 
-import type { MessageEvent, PlatformName } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent, PlatformName } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 /** A platform the core has never heard of, shaped the way a real third-party gateway would shape it. */
@@ -36,7 +36,7 @@ interface AcmeChatMessageEvent {
 
 // The registration itself — the mechanism under test. A third-party package writes exactly this
 // block, against the published module specifier, from its own source.
-declare module "@getloopscale/loopzero-gateway" {
+declare module "loopzero-gateway" {
   interface PlatformEventRegistry {
     acmechat: AcmeChatMessageEvent;
   }

@@ -1,6 +1,6 @@
 /** The WeCom descriptor's webhook driven through `createWebhookHandler` with real Fetch requests. */
 
-import { type ChannelDescriptor, createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
+import { type ChannelDescriptor, createChannels, createWebhookHandler } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { wecomChannel } from "../src/channel.js";

@@ -1,4 +1,4 @@
-import { configFromEnv, createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
+import { configFromEnv, createChannels, createWebhookHandler } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { describeWebhookChannel } from "../../../shared/webhook-channel-cases.js";

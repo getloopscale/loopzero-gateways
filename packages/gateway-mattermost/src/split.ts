@@ -20,7 +20,7 @@
  * @internal
  */
 
-import { chunkText } from "@getloopscale/loopzero-gateway";
+import { chunkText } from "loopzero-gateway";
 
 /** Mattermost's default `MaxPostSize`, in runes. */
 export const MATTERMOST_MAX_POST = 16_383;

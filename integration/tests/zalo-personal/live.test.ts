@@ -9,8 +9,8 @@
  * missing, when only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { ZaloPersonalAdapter } from "@getloopscale/loopzero-gateway-zalo-personal";
+import { GatewayRunner } from "loopzero-gateway";
+import { ZaloPersonalAdapter } from "loopzero-gateway-zalo-personal";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

@@ -16,13 +16,13 @@
  * @public
  */
 
+import type { Express, Request, Response } from "express";
 import {
   DEFAULT_WEBHOOK_MAX_BYTES,
   listenerLifecycle,
   loadPeer,
   rawBodyCapture,
-} from "@getloopscale/loopzero-gateway";
-import type { Express, Request, Response } from "express";
+} from "loopzero-gateway";
 import type { SMSAdapter } from "./adapter.js";
 import type { SignatureContext } from "./backend-types.js";
 
@@ -135,7 +135,7 @@ export async function createWebhookServer(opts: WebhookServerOptions): Promise<W
     handler,
   );
 
-  // The lifecycle lives in `@getloopscale/loopzero-gateway`, written once. It was duplicated here and in
+  // The lifecycle lives in `loopzero-gateway`, written once. It was duplicated here and in
   // gateway-line, and the same write-once latch bug had to be fixed in both files by one commit —
   // which is what turned the duplication from a style question into a defect (#89).
   return listenerLifecycle({ app, port: opts.port ?? 3000, injected: opts.app !== undefined });

@@ -16,7 +16,7 @@
  * came up.
  */
 
-import { MattermostAdapter } from "@getloopscale/loopzero-gateway-mattermost";
+import { MattermostAdapter } from "loopzero-gateway-mattermost";
 import { expect, it } from "vitest";
 
 import { optional, required, runMarker } from "../../src/credentials.js";
@@ -152,7 +152,7 @@ describeLiveInbound(MATTERMOST, "inbound round trip", () => {
     const senderToken = optional("MATTERMOST_TEST_SENDER_TOKEN");
     if (senderToken === undefined) {
       expect
-        .soft(senderToken, "run `pnpm --filter @getloopscale/loopzero-gateway-integration mattermost:up` first")
+        .soft(senderToken, "run `pnpm --filter loopzero-gateway-integration mattermost:up` first")
         .toBeUndefined();
       return;
     }

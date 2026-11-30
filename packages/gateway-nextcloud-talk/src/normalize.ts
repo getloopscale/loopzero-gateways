@@ -4,7 +4,7 @@
  * @public
  */
 
-import type { NextcloudTalkMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { NextcloudTalkMessageEvent } from "loopzero-gateway";
 
 /**
  * The fields of a Talk bot webhook body the adapter reads. Talk sends ActivityStreams-shaped JSON;

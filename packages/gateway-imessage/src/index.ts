@@ -1,4 +1,4 @@
-// Public API for @getloopscale/loopzero-gateway-imessage.
+// Public API for loopzero-gateway-imessage.
 
 export { IMessageAdapter } from "./adapter.js";
 export { imessageChannel } from "./channel.js";

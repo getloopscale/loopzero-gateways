@@ -9,8 +9,8 @@
  * `NOSTR_PEER_SECRET_KEY` are set, and it fails, naming what is missing, when only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { NostrAdapter, NostrRelayClient, parseNostrSecretKey } from "@getloopscale/loopzero-gateway-nostr";
+import { GatewayRunner } from "loopzero-gateway";
+import { NostrAdapter, NostrRelayClient, parseNostrSecretKey } from "loopzero-gateway-nostr";
 import { makeAuthEvent } from "nostr-tools/nip42";
 import { unwrapEvent, wrapEvent } from "nostr-tools/nip59";
 import { finalizeEvent, getPublicKey } from "nostr-tools/pure";

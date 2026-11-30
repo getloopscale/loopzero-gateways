@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-discord
+# loopzero-gateway-discord
 
-Discord platform adapter for `@getloopscale/loopzero-gateway`. Wraps [discord.js](https://discord.js.org/) in the `BasePlatformAdapter` contract.
+Discord platform adapter for `loopzero-gateway`. Wraps [discord.js](https://discord.js.org/) in the `BasePlatformAdapter` contract.
 
 > **Status: 0.x, pre-1.0.**
 
@@ -12,14 +12,14 @@ resolves. There is no webhook to host and nothing for an application to authenti
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway-discord @getloopscale/loopzero-gateway @getloopscale/loopzero-sdk discord.js
+pnpm add loopzero-gateway-discord loopzero-gateway loopzero-sdk discord.js
 ```
 
 ## Usage
 
 ```typescript
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { DiscordAdapter } from "@getloopscale/loopzero-gateway-discord";
+import { GatewayRunner } from "loopzero-gateway";
+import { DiscordAdapter } from "loopzero-gateway-discord";
 
 const adapter = new DiscordAdapter({
   token: process.env.DISCORD_BOT_TOKEN!,
@@ -55,11 +55,11 @@ stderr line says why. `deliver()` and the socket path apply the same rule, and `
 ## Channel descriptor
 
 `discordChannel` describes this channel as data, for `createChannels` and `configFromEnv` in
-`@getloopscale/loopzero-gateway`: a `socket` channel, since the bot opens its own websocket in `connect()`.
+`loopzero-gateway`: a `socket` channel, since the bot opens its own websocket in `connect()`.
 
 ```typescript
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { discordChannel } from "@getloopscale/loopzero-gateway-discord";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { discordChannel } from "loopzero-gateway-discord";
 
 const { config, missing, secrets } = configFromEnv(discordChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: discordChannel, config }]);
@@ -110,7 +110,7 @@ satisfies both type lines.
 **Fix — one line in your `tsconfig.json`:**
 
 ```jsonc
-{ "include": ["src", "node_modules/@getloopscale/loopzero-gateway-discord/shims/types-node-26.d.ts"] }
+{ "include": ["src", "node_modules/loopzero-gateway-discord/shims/types-node-26.d.ts"] }
 ```
 
 That file ships with this package and restores the renamed type. It is **opt-in and
@@ -135,4 +135,4 @@ Apache-2.0
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `2000` (the splitter limit) and `threads` is `true`. See `@getloopscale/loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `2000` (the splitter limit) and `threads` is `true`. See `loopzero-gateway` for the field meanings.

@@ -10,7 +10,7 @@ import {
   createChannels,
   GatewayConfigurationError,
   selectVariant,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { GoogleChatAdapter } from "../src/adapter.js";

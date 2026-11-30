@@ -1,4 +1,4 @@
-import { GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { realtimeBotChannel } from "../src/index.js";

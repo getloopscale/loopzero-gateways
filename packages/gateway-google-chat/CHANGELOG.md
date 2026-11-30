@@ -1,15 +1,15 @@
-# @getloopscale/loopzero-gateway-google-chat
+# loopzero-gateway-google-chat
 
 ## 0.5.0
 
 ### Minor Changes
 
-- ec85246: Map HTTP send failures with `sendErrorFromHttp`: 429 is now `rate_limit` with `retryAfterMs`, 401 `auth_failed`, 403 `permission_denied`, 5xx `server_error`, and a rejected fetch `network_error`. The old codes move to `platformCode`: `google_chat_auth_error`, `google_chat_http_error`, `talk_unauthorized`, `talk_bad_request`, `talk_http_error`, `synology_api_error` and `twitch_api_error` (Synology body-level errors are now `platform_error`). Raises the `@getloopscale/loopzero-gateway` peer floor to 0.25.0.
+- ec85246: Map HTTP send failures with `sendErrorFromHttp`: 429 is now `rate_limit` with `retryAfterMs`, 401 `auth_failed`, 403 `permission_denied`, 5xx `server_error`, and a rejected fetch `network_error`. The old codes move to `platformCode`: `google_chat_auth_error`, `google_chat_http_error`, `talk_unauthorized`, `talk_bad_request`, `talk_http_error`, `synology_api_error` and `twitch_api_error` (Synology body-level errors are now `platform_error`). Raises the `loopzero-gateway` peer floor to 0.25.0.
 
 ### Patch Changes
 
-- 305ddb7: Cache access tokens with the core `createTokenCache`, so concurrent sends with an empty cache make one token request. Raises the `@getloopscale/loopzero-gateway` peer floor to `>=0.25.0`.
-- 3479b0d: Verify inbound tokens with the core `jwksKeySet` and `verifyRs256Jwt` instead of an own key-set cache and RS256 check. Both adapters now need `@getloopscale/loopzero-gateway` >=0.26.0, which ships them.
+- 305ddb7: Cache access tokens with the core `createTokenCache`, so concurrent sends with an empty cache make one token request. Raises the `loopzero-gateway` peer floor to `>=0.25.0`.
+- 3479b0d: Verify inbound tokens with the core `jwksKeySet` and `verifyRs256Jwt` instead of an own key-set cache and RS256 check. Both adapters now need `loopzero-gateway` >=0.26.0, which ships them.
 
 ## 0.4.0
 
@@ -21,7 +21,7 @@
 
 ### Minor Changes
 
-- 9d477da: Export a `ChannelDescriptor` with env bindings: `whatsappChannel` (variants `cloud` and `baileys`), `teamsChannel` and `googleChatChannel`, for `createChannels` and `configFromEnv`. The `@getloopscale/loopzero-gateway` peer range is now `>=0.20.0 <1.0.0`.
+- 9d477da: Export a `ChannelDescriptor` with env bindings: `whatsappChannel` (variants `cloud` and `baileys`), `teamsChannel` and `googleChatChannel`, for `createChannels` and `configFromEnv`. The `loopzero-gateway` peer range is now `>=0.20.0 <1.0.0`.
 
 ## 0.2.0
 
@@ -33,9 +33,9 @@
 
 ### Minor Changes
 
-- e52ab4f: Add `@getloopscale/loopzero-gateway-google-chat`, a Google Chat adapter.
+- e52ab4f: Add `loopzero-gateway-google-chat`, a Google Chat adapter.
 
-  `@getloopscale/loopzero-gateway-google-chat` (first release) exports `GoogleChatAdapter`, for a Chat app
+  `loopzero-gateway-google-chat` (first release) exports `GoogleChatAdapter`, for a Chat app
   configured with an HTTP endpoint. Chat's requests arrive on an Express route (default port 3000,
   path `/google-chat`; `express` is an optional peer), or on the caller's own Express app given as
   `app`, which then owns listening. A port another listener holds makes `connect()` answer `false`. Every request's bearer token is checked
@@ -52,7 +52,7 @@
   `disconnect()` starts a fresh session instead of inheriting the `false`. Replies go through
   `spaces.messages.create`; `channel.id` is the space name, `spaces/<id>`, and anything else is
   refused with `invalid_space`. Long messages are not split. The package has no runtime
-  dependencies and requires `@getloopscale/loopzero-gateway` 0.12.0 or later, the first version with the
+  dependencies and requires `loopzero-gateway` 0.12.0 or later, the first version with the
   `google_chat` key.
 
 ### Patch Changes

@@ -4,13 +4,13 @@
 
 ### Minor Changes
 
-- d4c45f8: Widen the `@getloopscale/loopzero-sdk` peer range to `>=4.62.0 <16` so `@getloopscale/loopzero-host` installs with sdk 13 and 15. The gateway's tests and typecheck now run against `@getloopscale/loopzero-sdk@15.0.0` and pass without source changes.
+- d4c45f8: Widen the `loopzero-sdk` peer range to `>=4.62.0 <16` so `loopzero-host` installs with sdk 13 and 15. The gateway's tests and typecheck now run against `loopzero-sdk@15.0.0` and pass without source changes.
 
 ## 0.32.0
 
 ### Minor Changes
 
-- c0a55b8: `MessageEvent` gains an optional `addressed` flag, set by these adapters on group and thread events whether or not `requireMention` is on, and `@getloopscale/loopzero-gateway` adds `groupActivationHook({ mode, modeFor? })`, which blocks unaddressed group messages per chat.
+- c0a55b8: `MessageEvent` gains an optional `addressed` flag, set by these adapters on group and thread events whether or not `requireMention` is on, and `loopzero-gateway` adds `groupActivationHook({ mode, modeFor? })`, which blocks unaddressed group messages per chat.
 
 ## 0.31.0
 
@@ -36,7 +36,7 @@
 
 ### Patch Changes
 
-- 6d42c80: Widen the `@getloopscale/loopzero-sdk` peer range to `>=4.62.0 <10` so npm admits SDK 6, 7, 8 and 9.
+- 6d42c80: Widen the `loopzero-sdk` peer range to `>=4.62.0 <10` so npm admits SDK 6, 7, 8 and 9.
 
 ## 0.28.0
 
@@ -49,8 +49,8 @@
 
 ### Patch Changes
 
-- 6f73151: Remove the two package-local copies of the line-framed JSON-RPC client: `gateway-signal` and `gateway-imessage` now use the one `JsonRpcLineClient` exported by `@getloopscale/loopzero-gateway`, so a single implementation exists. Raises their `@getloopscale/loopzero-gateway` peer floor to `>=0.27.0`, the first core release that exports it.
-- 03c3a2c: Use the core `JsonRpcLineClient` instead of a local copy, and raise the `@getloopscale/loopzero-gateway` peer floor to 0.27.0.
+- 6f73151: Remove the two package-local copies of the line-framed JSON-RPC client: `gateway-signal` and `gateway-imessage` now use the one `JsonRpcLineClient` exported by `loopzero-gateway`, so a single implementation exists. Raises their `loopzero-gateway` peer floor to `>=0.27.0`, the first core release that exports it.
+- 03c3a2c: Use the core `JsonRpcLineClient` instead of a local copy, and raise the `loopzero-gateway` peer floor to 0.27.0.
 - 776b2a8: `splitKeepingRows` decides whether a straddled table row fits a part by reading only that row, instead of walking `partLimit` units from the row's start first. With `unit: "codepoint"` that walk cost as much again as the cut itself on every part a row straddled, which put `gateway-nextcloud-talk`'s `splitForTalk` at 1.55x to 1.7x of the plain cut on a 1,000,000-character table in CI, past its 1.5x budget. The parts are the same.
 
 ## 0.27.0
@@ -90,15 +90,15 @@
 
 ### Patch Changes
 
-- b28c508: Raise the `@getloopscale/loopzero-sdk` peer floor from `2.18.0` to `4.62.0`: `@getloopscale/loopzero-sdk@2.18.0` publishes declarations that reference names it never defines, so a consumer at the old floor failed declaration checking (#584).
+- b28c508: Raise the `loopzero-sdk` peer floor from `2.18.0` to `4.62.0`: `loopzero-sdk@2.18.0` publishes declarations that reference names it never defines, so a consumer at the old floor failed declaration checking (#584).
 
 ## 0.22.0
 
 ### Minor Changes
 
-- 963a0ff: `@getloopscale/loopzero-gateway` exports `channelConfigReaders(prefix)`, the config readers (`invalid`, `isAbsent`, `readString`, `requiredString`, `readBoolean`, `readFunction`) that channel packages each copied. `@getloopscale/loopzero-gateway-line` uses them and raises its `@getloopscale/loopzero-gateway` peer floor to `>=0.21.0`.
-- 4e7c21b: Add `CredentialStore` and `createFileCredentialStore` to `@getloopscale/loopzero-gateway`, and `credentialStore` / `credentialKey` to `XAdapterOptions` so a rotated X refresh token survives a restart.
-- a12e04c: Raise the `@getloopscale/loopzero-gateway` peer floor of `@getloopscale/loopzero-gateway-x` to 0.20.0 and bump the workspace `@getloopscale/loopzero-gateway` version to match.
+- 963a0ff: `loopzero-gateway` exports `channelConfigReaders(prefix)`, the config readers (`invalid`, `isAbsent`, `readString`, `requiredString`, `readBoolean`, `readFunction`) that channel packages each copied. `loopzero-gateway-line` uses them and raises its `loopzero-gateway` peer floor to `>=0.21.0`.
+- 4e7c21b: Add `CredentialStore` and `createFileCredentialStore` to `loopzero-gateway`, and `credentialStore` / `credentialKey` to `XAdapterOptions` so a rotated X refresh token survives a restart.
+- a12e04c: Raise the `loopzero-gateway` peer floor of `loopzero-gateway-x` to 0.20.0 and bump the workspace `loopzero-gateway` version to match.
 
 ### Patch Changes
 
@@ -162,14 +162,14 @@
 
 - 6178f72: Make `qq` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `qq` key in `PlatformEventRegistry`, the `QQMessageEvent` type and a
+  `loopzero-gateway` gains the `qq` key in `PlatformEventRegistry`, the `QQMessageEvent` type and a
   `channelRendering` row (`plain`, markers removed). `PlatformName` grows by one member. Code that
   lists every platform in a `Record<PlatformName, …>` or in a switch with a `never` default must add
   it.
 
 - 971efb1: Make `x` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `x` key in `PlatformEventRegistry`, the `XMessageEvent` and
+  `loopzero-gateway` gains the `x` key in `PlatformEventRegistry`, the `XMessageEvent` and
   `XThreadTweet` types and a `channelRendering` row (`plain`, markers removed). `PlatformName` grows
   by one member. Code that lists every platform in a `Record<PlatformName, …>` or in a switch with a
   `never` default must add it.
@@ -185,40 +185,40 @@
 - 00af16f: `BasePlatformAdapter` gains `react(channelId, messageId, emoji)`, which adds an emoji reaction to an inbound message. The default resolves `react_unsupported`; the Discord, Slack, Telegram and Matrix adapters implement it.
 - db894a4: Make `raft` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `raft` key in `PlatformEventRegistry`, the `RaftMessageEvent` type
+  `loopzero-gateway` gains the `raft` key in `PlatformEventRegistry`, the `RaftMessageEvent` type
   and a `channelRendering` row (`plain`, markers removed). `PlatformName` grows by one member. Code
   that lists every platform in a `Record<PlatformName, …>` or in a switch with a `never` default must
   add it.
 
 - 3efe7e7: Make `wechat` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `wechat` key in `PlatformEventRegistry`, the `WeChatMessageEvent` type
+  `loopzero-gateway` gains the `wechat` key in `PlatformEventRegistry`, the `WeChatMessageEvent` type
   and a `channelRendering` row (`plain`, markers removed). `PlatformName` grows by one member. Code
   that lists every platform in a `Record<PlatformName, …>` or in a switch with a `never` default must
   add it.
 
 - 5980e00: Make `wecom` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `wecom` key in `PlatformEventRegistry`, the `WeComMessageEvent` type
+  `loopzero-gateway` gains the `wecom` key in `PlatformEventRegistry`, the `WeComMessageEvent` type
   and a `channelRendering` row (`plain`, markers removed). `PlatformName` grows by one member. Code
   that lists every platform in a `Record<PlatformName, …>` or in a switch with a `never` default must
   add it.
 
 - d7ed3ab: Make `yuanbao` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `yuanbao` key in `PlatformEventRegistry`, the `YuanbaoMessageEvent`
+  `loopzero-gateway` gains the `yuanbao` key in `PlatformEventRegistry`, the `YuanbaoMessageEvent`
   type and a `channelRendering` row (`plain`, markers removed). `PlatformName` grows by one member.
   Code that lists every platform in a `Record<PlatformName, …>` or in a switch with a `never`
   default must add it.
 
 - 6555723: Make `zalo` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `zalo` key in `PlatformEventRegistry`, the `ZaloMessageEvent` type and
+  `loopzero-gateway` gains the `zalo` key in `PlatformEventRegistry`, the `ZaloMessageEvent` type and
   a `channelRendering` row (`plain`, markers removed). `PlatformName` grows by one member. Code that
   lists every platform in a `Record<PlatformName, …>` or in a switch with a `never` default must add
   it.
 
-- 00733b8: `@getloopscale/loopzero-gateway` exports `WeixinAdapterBase` and `parseFlatXml`: the token, send and dispatch flow and the XML reader that the WeChat and WeCom adapters used to carry a copy each. The WeChat and WeCom adapters now extend the base.
+- 00733b8: `loopzero-gateway` exports `WeixinAdapterBase` and `parseFlatXml`: the token, send and dispatch flow and the XML reader that the WeChat and WeCom adapters used to carry a copy each. The WeChat and WeCom adapters now extend the base.
 
 ### Patch Changes
 
@@ -235,7 +235,7 @@
 
 - 458c34c: Wire channels from descriptors, and keep the channels that connect when another cannot.
 
-  `@getloopscale/loopzero-gateway` exports `createChannels` and the types `ChannelDescriptor`,
+  `loopzero-gateway` exports `createChannels` and the types `ChannelDescriptor`,
   `ChannelConfigField`, `ChannelWebhook`, `WebhookRequest`, `IngestResult`, `ChannelEntry`,
   `ChannelRejection` and `CreateChannelsResult`. `createChannels(entries)` builds an adapter per
   entry and returns `{ adapters, rejected }`: an entry whose required field is absent, `null` or
@@ -254,14 +254,14 @@
   but a structural type declaring `start(): Promise<void>` that a `GatewayRunner` is assigned to
   fails with TS2322, and a subclass overriding `start()` with that signature fails with TS2416.
 
-  `@getloopscale/loopzero-gateway-telegram` exports `telegramChannel`, a socket channel whose config has a
+  `loopzero-gateway-telegram` exports `telegramChannel`, a socket channel whose config has a
   required, secret `token` and an optional `allowedUsers`, and a `ConfigurationError` (a
   `GatewayConfigurationError` with the `gateway-telegram` prefix). Called directly,
   `telegramChannel.create` refuses a token that is not a string or is empty, and an `allowedUsers`
   that is not an array of strings; through `createChannels`, an absent or empty token is rejected
   first, as `missing_required_config`.
 
-  `@getloopscale/loopzero-gateway-line` exports `lineChannel`, a webhook channel whose `webhook.verify` checks the
+  `loopzero-gateway-line` exports `lineChannel`, a webhook channel whose `webhook.verify` checks the
   `x-line-signature` header against the raw body and whose `webhook.ingest` dispatches a verified
   payload through `dispatchWebhookBody`, so a reply uses the cached reply token, or answers
   `"malformed"` without dispatching. It answers `"no_handler"` (a member of `IngestResult`) when the
@@ -278,13 +278,13 @@
   subclass overriding the method with `Promise<void>` fails with TS2416. `createWebhookServer` is
   unchanged and still answers 200 before it dispatches.
 
-  Both descriptors are typed locally and import nothing `@getloopscale/loopzero-gateway` 0.9.0 lacks, so the peer
+  Both descriptors are typed locally and import nothing `loopzero-gateway` 0.9.0 lacks, so the peer
   range stays `>=0.9.0 <1.0.0`.
 
 - e009dc3: Pair each platform with the rendering `ChatPresenter` needs.
 
-  `@getloopscale/loopzero-gateway` exports `channelRendering(platform)` and the type `ChannelRendering`, a
-  `{ translate, format }` pair to spread into `@getloopscale/loopzero-presenter`'s `ChatPresenter` options.
+  `loopzero-gateway` exports `channelRendering(platform)` and the type `ChannelRendering`, a
+  `{ translate, format }` pair to spread into `loopzero-presenter`'s `ChatPresenter` options.
   whatsapp and slack get single-character emphasis (`*bold*`, `_italic_`, `~strike~`), discord,
   mattermost and teams keep markdown, and telegram, matrix, email, line and sms get the four inline
   markers removed with `format: "plain"`. Before this, the presenter's defaults put `**bold**` on
@@ -294,11 +294,11 @@
   Only bold, italic, strikethrough and inline code are translated. Headings, links, lists and block
   quotes pass through, and fenced code blocks are not handled yet: the inline-code rule rewrites
   their backticks. A platform the table does not know throws a `RangeError`. `toDialect` is
-  unchanged, and `@getloopscale/loopzero-gateway` still does not depend on `@getloopscale/loopzero-presenter`.
+  unchanged, and `loopzero-gateway` still does not depend on `loopzero-presenter`.
 
 - 67e0b78: Make `nostr`, `feishu_lark`, `synology_chat`, `tlon_urbit` and `twitch` first-party platforms.
 
-  `@getloopscale/loopzero-gateway` gains the five keys in `PlatformEventRegistry`, the `NostrMessageEvent`,
+  `loopzero-gateway` gains the five keys in `PlatformEventRegistry`, the `NostrMessageEvent`,
   `FeishuLarkMessageEvent`, `SynologyChatMessageEvent`, `TlonUrbitMessageEvent` and
   `TwitchMessageEvent` types, and a `channelRendering` row for each (`plain`, markers removed).
   `PlatformName` grows by five members. Code that lists every platform in a
@@ -309,7 +309,7 @@
 
 - 3f1788d: Send an image from a gateway handler, and refuse it wherever a platform cannot show one.
 
-  `@getloopscale/loopzero-gateway` exports `OutboundAttachment` (`kind: "image"`, `mediaType`, `data`, optional
+  `loopzero-gateway` exports `OutboundAttachment` (`kind: "image"`, `mediaType`, `data`, optional
   `filename`). `OutboundMessage` gains an optional `attachments` list, `ctx.reply(text, { attachments })`
   carries it to the adapter (an empty list is left out), and `BasePlatformAdapter` declares
   `supportsAttachments`, `false` by default. `DeliveryRouter.send` takes the same `attachments`
@@ -317,7 +317,7 @@
   `attachments_unsupported`, with no `sendMessage` call, when the adapter does not declare
   `supportsAttachments`.
 
-  `@getloopscale/loopzero-gateway-telegram` reports `supportsAttachments: true` and sends each image through
+  `loopzero-gateway-telegram` reports `supportsAttachments: true` and sends each image through
   `sendPhoto`, the text as the first photo's caption up to 1024 UTF-16 units and after the photos
   when longer. A non-image kind is refused as `attachments_unsupported`; a missing image, more
   than 10 images or an image over 10 MiB as `invalid_attachment`; all with no request.
@@ -339,26 +339,26 @@
   image. Code that switches exhaustively on `OutboundAttachment["kind"]` gains a case.
 - 48b1b04: Make `buzz` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `buzz` key in `PlatformEventRegistry`, the `BuzzMessageEvent`
+  `loopzero-gateway` gains the `buzz` key in `PlatformEventRegistry`, the `BuzzMessageEvent`
   type and a `channelRendering` row (`plain`, markers removed). `PlatformName` grows by one member.
   Code that lists every platform in a `Record<PlatformName, …>` or in a switch with a `never` default
   must add it.
 
 - 1b27d5d: Make `clickclack` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `clickclack` key in `PlatformEventRegistry`, the `ClickClackMessageEvent`
+  `loopzero-gateway` gains the `clickclack` key in `PlatformEventRegistry`, the `ClickClackMessageEvent`
   type and a `channelRendering` row (`plain`, markers removed). `PlatformName` grows by one member.
   Code that lists every platform in a `Record<PlatformName, …>` or in a switch with a `never` default
   must add it.
 
 - baadf93: Make `zalo_personal` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `zalo_personal` key in `PlatformEventRegistry`, the
+  `loopzero-gateway` gains the `zalo_personal` key in `PlatformEventRegistry`, the
   `ZaloPersonalMessageEvent` type and a `channelRendering` row (`plain`, markers removed).
   `PlatformName` grows by one member. Code that lists every platform in a `Record<PlatformName, …>`
   or in a switch with a `never` default must add it.
 
-- e980fb8: `@getloopscale/loopzero-gateway` exports `SeenIds` (a bounded set of delivered ids) and `splitKeepingRows` (a
+- e980fb8: `loopzero-gateway` exports `SeenIds` (a bounded set of delivered ids) and `splitKeepingRows` (a
   grapheme-safe split that keeps Markdown table rows whole). The SMS and LINE adapters import
   `splitKeepingRows` instead of carrying copies; their peer floor is now `>=0.13.0`.
 - 17c0713: Keep Markdown table rows whole when Discord, Slack, Teams, Telegram, WhatsApp and Mattermost split a long reply. A cut that fell inside a table row now moves back to the start of that row when the row fits in a part, so each row reaches the platform byte-identical. `chunkText` gains the opt-in `keepTableRows` option; text with no table row splits into the same chunks as before.
@@ -414,7 +414,7 @@
   `#alias` the adapter never resolved costs one lookup before the edit. Teams and Matrix do not
   retry a refused markup as plain text on an edit, as they do on a send.
 
-  The six adapters keep `>=0.9.0` as their peer range on `@getloopscale/loopzero-gateway` in this release. At run
+  The six adapters keep `>=0.9.0` as their peer range on `loopzero-gateway` in this release. At run
   time they work against any core in that range, since no adapter calls the base `editMessage`. Their
   sources declare both members with `override`, so building them against a core older than this one
   reports TS4113. The floor rises to this core in the next release, once it is on npm
@@ -424,7 +424,7 @@
 
 - e646038: Make `google_chat` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `google_chat` key in `PlatformEventRegistry`, the
+  `loopzero-gateway` gains the `google_chat` key in `PlatformEventRegistry`, the
   `GoogleChatMessageEvent` type, and a `channelRendering("google_chat")` row. `PlatformName` grows by
   one member. Code that lists every platform in a `Record<PlatformName, …>` or in a switch with a
   `never` default must add a `google_chat` entry, and a package that registered its own `google_chat`
@@ -432,7 +432,7 @@
 
 - e646038: Make `imessage` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `imessage` key in `PlatformEventRegistry`, the `IMessageMessageEvent`
+  `loopzero-gateway` gains the `imessage` key in `PlatformEventRegistry`, the `IMessageMessageEvent`
   type, and a `channelRendering("imessage")` row (`plain`, markers removed). `PlatformName` grows by
   one member. Code that lists every platform in a `Record<PlatformName, …>` or in a switch with a
   `never` default must add an `imessage` entry, and a package that registered its own `imessage` key
@@ -440,7 +440,7 @@
 
 - e646038: Make `irc` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `irc` key in `PlatformEventRegistry`, the `IrcMessageEvent` type,
+  `loopzero-gateway` gains the `irc` key in `PlatformEventRegistry`, the `IrcMessageEvent` type,
   and a `channelRendering("irc")` row (`plain`, markers removed). `PlatformName` grows by one
   member. Code that lists every platform in a `Record<PlatformName, …>` or in a switch with a
   `never` default must add an `irc` entry, and a package that registered its own `irc` key through
@@ -448,7 +448,7 @@
 
 - e646038: Make `nextcloud_talk` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `nextcloud_talk` key in `PlatformEventRegistry`, the
+  `loopzero-gateway` gains the `nextcloud_talk` key in `PlatformEventRegistry`, the
   `NextcloudTalkMessageEvent` type, and a `channelRendering("nextcloud_talk")` row (`markdown`,
   passed through). `PlatformName` grows by one member. Code that lists every platform in a
   `Record<PlatformName, …>` or in a switch with a `never` default must add a `nextcloud_talk`
@@ -457,7 +457,7 @@
 
 - e646038: Make `signal` a first-party platform.
 
-  `@getloopscale/loopzero-gateway` gains the `signal` key in `PlatformEventRegistry`, the `SignalMessageEvent`
+  `loopzero-gateway` gains the `signal` key in `PlatformEventRegistry`, the `SignalMessageEvent`
   type, and a `channelRendering("signal")` row (`markdown`, text unchanged). `PlatformName` grows by
   one member. Code that lists every platform in a `Record<PlatformName, …>` or in a switch with a
   `never` default must add a `signal` entry, and a package that registered its own `signal` key
@@ -514,7 +514,7 @@
   resolving over no listener. Under Express 5 the error reached the `listen` callback, which ignored
   it, so a second server on a port another one held reported itself started and answered nothing;
   under Express 4 the error was emitted on the server with no listener attached. The
-  `createWebhookServer` of `@getloopscale/loopzero-gateway-line` and `@getloopscale/loopzero-gateway-sms` returns this lifecycle,
+  `createWebhookServer` of `loopzero-gateway-line` and `loopzero-gateway-sms` returns this lifecycle,
   so their `start()` now rejects with `EADDRINUSE` in that case, and a later `start()` tries again.
   `ListenableApp.listen` declares the error argument Express 5 passes, and `ListenerLike` the
   optional `once("error")` Express 4's server has.
@@ -525,7 +525,7 @@
 
 - 39d06f8: Wire channels from descriptors, and keep the channels that connect when another cannot.
 
-  `@getloopscale/loopzero-gateway` exports `createChannels` and the types `ChannelDescriptor`,
+  `loopzero-gateway` exports `createChannels` and the types `ChannelDescriptor`,
   `ChannelConfigField`, `ChannelWebhook`, `WebhookRequest`, `IngestResult`, `ChannelEntry`,
   `ChannelRejection` and `CreateChannelsResult`. `createChannels(entries)` builds an adapter per
   entry and returns `{ adapters, rejected }`: an entry whose required field is absent, `null` or
@@ -544,14 +544,14 @@
   but a structural type declaring `start(): Promise<void>` that a `GatewayRunner` is assigned to
   fails with TS2322, and a subclass overriding `start()` with that signature fails with TS2416.
 
-  `@getloopscale/loopzero-gateway-telegram` exports `telegramChannel`, a socket channel whose config has a
+  `loopzero-gateway-telegram` exports `telegramChannel`, a socket channel whose config has a
   required, secret `token` and an optional `allowedUsers`, and a `ConfigurationError` (a
   `GatewayConfigurationError` with the `gateway-telegram` prefix). Called directly,
   `telegramChannel.create` refuses a token that is not a string or is empty, and an `allowedUsers`
   that is not an array of strings; through `createChannels`, an absent or empty token is rejected
   first, as `missing_required_config`.
 
-  `@getloopscale/loopzero-gateway-line` exports `lineChannel`, a webhook channel whose `webhook.verify` checks the
+  `loopzero-gateway-line` exports `lineChannel`, a webhook channel whose `webhook.verify` checks the
   `x-line-signature` header against the raw body and whose `webhook.ingest` dispatches a verified
   payload through `dispatchWebhookBody`, so a reply uses the cached reply token, or answers
   `"malformed"` without dispatching. It answers `"no_handler"` (a member of `IngestResult`) when the
@@ -568,13 +568,13 @@
   subclass overriding the method with `Promise<void>` fails with TS2416. `createWebhookServer` is
   unchanged and still answers 200 before it dispatches.
 
-  Both descriptors are typed locally and import nothing `@getloopscale/loopzero-gateway` 0.9.0 lacks, so the peer
+  Both descriptors are typed locally and import nothing `loopzero-gateway` 0.9.0 lacks, so the peer
   range stays `>=0.9.0 <1.0.0`.
 
 - e13abe8: Pair each platform with the rendering `ChatPresenter` needs.
 
-  `@getloopscale/loopzero-gateway` exports `channelRendering(platform)` and the type `ChannelRendering`, a
-  `{ translate, format }` pair to spread into `@getloopscale/loopzero-presenter`'s `ChatPresenter` options.
+  `loopzero-gateway` exports `channelRendering(platform)` and the type `ChannelRendering`, a
+  `{ translate, format }` pair to spread into `loopzero-presenter`'s `ChatPresenter` options.
   whatsapp and slack get single-character emphasis (`*bold*`, `_italic_`, `~strike~`), discord,
   mattermost and teams keep markdown, and telegram, matrix, email, line and sms get the four inline
   markers removed with `format: "plain"`. Before this, the presenter's defaults put `**bold**` on
@@ -584,7 +584,7 @@
   Only bold, italic, strikethrough and inline code are translated. Headings, links, lists and block
   quotes pass through, and fenced code blocks are not handled yet: the inline-code rule rewrites
   their backticks. A platform the table does not know throws a `RangeError`. `toDialect` is
-  unchanged, and `@getloopscale/loopzero-gateway` still does not depend on `@getloopscale/loopzero-presenter`.
+  unchanged, and `loopzero-gateway` still does not depend on `loopzero-presenter`.
 
 ## 0.10.0
 
@@ -602,13 +602,13 @@
   only to warn once, because emphasis there is inline in the text rather than a transport flag. An
   adapter is transport; translation depends on what was said AND where it is going, which makes it
   presentation. It ships here as a pure function so the channel presenter in `loopzero` can call it
-  without `@getloopscale/loopzero-gateway` ever depending on `@getloopscale/loopzero-presenter` (B-019 FR-005 / AC-004).
+  without `loopzero-gateway` ever depending on `loopzero-presenter` (B-019 FR-005 / AC-004).
 
   Taught three dialects — WhatsApp (`*bold*`, `_em_`, `~strike~`), LINE and SMS (markers dropped, no
   rich text). A platform it has not been taught passes through UNCHANGED: inventing a mapping is
   wrong invisibly, passing `**bold**` through is wrong where somebody can see it.
 
-- e05b146: The `@getloopscale/loopzero-sdk` peer range admits the published `latest`. `>=2.18.0 <5` excluded `5.9.0`, so the
+- e05b146: The `loopzero-sdk` peer range admits the published `latest`. `>=2.18.0 <5` excluded `5.9.0`, so the
   dependency gate counted this package among those a release would strand
   (getloopscale/shared-workflows#64).
 
@@ -620,17 +620,17 @@
   | 5.9.0 — the published latest                                      | clean     | 164 passed |
 
   The floor is the surprise: `>=2.18.0` had never been exercised here — the devDependency was
-  `^4.62.0` — and it holds. This package makes one import from `@getloopscale/loopzero-sdk`, and it has not moved
+  `^4.62.0` — and it holds. This package makes one import from `loopzero-sdk`, and it has not moved
   across three majors.
 
-  No code changed. A clean consumer install of the tarball with `@getloopscale/loopzero-sdk@5.9.0` reports no
+  No code changed. A clean consumer install of the tarball with `loopzero-sdk@5.9.0` reports no
   `ERESOLVE` and resolves one copy.
 
 ## 0.9.0
 
 ### Minor Changes
 
-- b38172b: **The peer floor on `@getloopscale/loopzero-gateway` rises with this release.** Every adapter now implements
+- b38172b: **The peer floor on `loopzero-gateway` rises with this release.** Every adapter now implements
   `deliver` over `runHandler`, and neither exists in an older core — an adapter installed against one
   does not build. `dep-check` caught that by building the whole workspace against the floor each
   package claimed, which is the one thing a version range cannot tell you by reading it.
@@ -676,7 +676,7 @@
   creating a listener, which is a port nothing answers on with no error and no log, and the fix had to
   be applied to both files by one commit because the latch lived in the copied half.
 
-  `@getloopscale/loopzero-gateway` now exports `loadPeer`, `rawBodyCapture` and `listenerLifecycle`. **This does not
+  `loopzero-gateway` now exports `loadPeer`, `rawBodyCapture` and `listenerLifecycle`. **This does not
   make express a dependency of the core**: nothing in that module imports it. Every shape is
   structural — a request is whatever has `readableEnded` and `on`, a listener is whatever has `listen`
   and `close` — so the two packages that use express keep declaring it and the core never learns the
@@ -753,20 +753,20 @@
 
 - 29e2e28: The seam between the three repositories is documented, and the reason given for one contract was corrected.
 
-  `@getloopscale/loopzero-gateway`'s README — the npm page — now says which repository owns which half: LoopZero the
+  `loopzero-gateway`'s README — the npm page — now says which repository owns which half: LoopZero the
   HTTP route and the signature check, these packages the translation of the payload it hands over, the
   SDK one redaction helper. A `quality:integration-story` gate fails when that disappears and passes
   when the prose is rewritten around the same facts.
 
   Both adapters' published docblocks stated that a LoopZero app's `onMessage` runs AFTER the 200 is
-  answered, so a throw there had no status left to change. Measured against `@getloopscale/loopzero@0.48.14`,
+  answered, so a throw there had no status left to change. Measured against `loopzero@0.48.14`,
   `handleChannelWebhook` awaits `onMessage` BEFORE building the response and catches nothing around
   it: a throw means the 200 is never built, and mounted in a LoopZero route the rejection reaches that
   route's error boundary and is answered 500 where the platform expected an acknowledgement. `parseInbound` returning `null`
   is unchanged and still the right contract — only the stated reason was wrong, and it was reaching
   users through the `.d.ts` on hover.
 
-  `@getloopscale/loopzero-gateway-sms`'s docblocks also named the wrong seam. Its `parseInbound` is
+  `loopzero-gateway-sms`'s docblocks also named the wrong seam. Its `parseInbound` is
   `(options, ctx)`, and the `SignatureContext` it needs carries the raw body, the headers and the URL
   — none of which LoopZero's `ChannelMessage` provides, so the signature check cannot be performed
   from inside `onMessage` for any provider. SMS goes through its own `createWebhookServer`, and the
@@ -782,7 +782,7 @@
   other packages extend through TypeScript declaration merging:
 
   ```ts
-  declare module "@getloopscale/loopzero-gateway" {
+  declare module "loopzero-gateway" {
     interface PlatformEventRegistry {
       signal: SignalMessageEvent;
     }
@@ -983,7 +983,7 @@
 
 ### Patch Changes
 
-- e926cd9: Align the gateway cluster to the hardened `@getloopscale/loopzero-sdk` 2.18.0 Harness (ecosystem M6). Bumped the `@getloopscale/loopzero-sdk` peer + dev dependency from `^1.9.0` to `^2.18.0` across all 11 packages. The only consumed SDK surface is `Security.redact` (in the gateway core runner) — a stable public API (ADR D68) unchanged across 1.x→2.x — so the alignment is a pin bump, not a migration. Validated: all 11 packages typecheck + build + test green against 2.18.0 (543 tests passed). No dead/unwired surfaces (`no-stubs-no-mocks-no-wired` checklist clean).
+- e926cd9: Align the gateway cluster to the hardened `loopzero-sdk` 2.18.0 Harness (ecosystem M6). Bumped the `loopzero-sdk` peer + dev dependency from `^1.9.0` to `^2.18.0` across all 11 packages. The only consumed SDK surface is `Security.redact` (in the gateway core runner) — a stable public API (ADR D68) unchanged across 1.x→2.x — so the alignment is a pin bump, not a migration. Validated: all 11 packages typecheck + build + test green against 2.18.0 (543 tests passed). No dead/unwired surfaces (`no-stubs-no-mocks-no-wired` checklist clean).
 
 ## [Unreleased]
 
@@ -996,23 +996,23 @@
 ### Patch Changes
 
 - Updated dependencies
-  - @getloopscale/loopzero-sdk@1.3.0
+  - loopzero-sdk@1.3.0
 
 ## 1.0.0
 
 ### Patch Changes
 
 - Updated dependencies
-  - @getloopscale/loopzero-sdk@1.2.0
+  - loopzero-sdk@1.2.0
 
 ## [Unreleased]
 
 ### Added — Tier 1 Expansion variants (T0.1, ADRs D389/D397/D405/D413)
 
-- `SMSMessageEvent` variant added to the `MessageEvent` discriminated union. Required for `@getloopscale/loopzero-gateway-sms`.
-- `MattermostMessageEvent` variant added to the `MessageEvent` discriminated union. Required for `@getloopscale/loopzero-gateway-mattermost`.
-- `LineMessageEvent` variant added to the `MessageEvent` discriminated union. Required for `@getloopscale/loopzero-gateway-line`.
-- `MatrixMessageEvent` variant added to the `MessageEvent` discriminated union. Required for `@getloopscale/loopzero-gateway-matrix`.
+- `SMSMessageEvent` variant added to the `MessageEvent` discriminated union. Required for `loopzero-gateway-sms`.
+- `MattermostMessageEvent` variant added to the `MessageEvent` discriminated union. Required for `loopzero-gateway-mattermost`.
+- `LineMessageEvent` variant added to the `MessageEvent` discriminated union. Required for `loopzero-gateway-line`.
+- `MatrixMessageEvent` variant added to the `MessageEvent` discriminated union. Required for `loopzero-gateway-matrix`.
 - `PlatformName` union opened to include `"sms" | "mattermost" | "line" | "matrix"` (10 platforms total).
 
 ### Changed
@@ -1023,7 +1023,7 @@
 
 ### Added
 
-- `EmailMessageEvent` variant added to the `MessageEvent` discriminated union (ADR D339). Required for `@getloopscale/loopzero-gateway-email`.
+- `EmailMessageEvent` variant added to the `MessageEvent` discriminated union (ADR D339). Required for `loopzero-gateway-email`.
 - `PlatformName` union opened to include `"email"`.
 
 ### Changed
@@ -1034,7 +1034,7 @@
 
 ### Added
 
-- `TeamsMessageEvent` variant added to the `MessageEvent` discriminated union (ADR D325). Required for `@getloopscale/loopzero-gateway-teams`.
+- `TeamsMessageEvent` variant added to the `MessageEvent` discriminated union (ADR D325). Required for `loopzero-gateway-teams`.
 - `PlatformName` union opened to include `"teams"`.
 
 ### Changed
@@ -1045,7 +1045,7 @@
 
 ### Added
 
-- `WhatsAppMessageEvent` variant added to the `MessageEvent` discriminated union (ADR D308). Required for `@getloopscale/loopzero-gateway-whatsapp`.
+- `WhatsAppMessageEvent` variant added to the `MessageEvent` discriminated union (ADR D308). Required for `loopzero-gateway-whatsapp`.
 - `PlatformName` union opened to include `"whatsapp"`.
 
 ### Changed
@@ -1056,7 +1056,7 @@
 
 ### Added
 
-- Initial release. Core gateway primitives for `@getloopscale/loopzero-sdk`.
+- Initial release. Core gateway primitives for `loopzero-sdk`.
 - `BasePlatformAdapter` abstract class — contract for transport adapters (ADR D172).
 - `MessageEvent` discriminated union with `platform` discriminator (ADR D173).
 - `GatewayRunner` — top-level orchestrator with drain timeout on `stop()` (EC-E).
@@ -1065,4 +1065,4 @@
 - `HookExecutor` with `pre_inbound` / `post_outbound` / `on_error` (ADRs D176, D177).
 - `ctx.reply` auto-routes to the adapter matching `event.platform` (EC-G).
 - `{ block: true, message }` from `pre_inbound` triggers auto-reply before short-circuit (EC-D).
-- All runner error log paths wrap text in `Security.redact(...)` from `@getloopscale/loopzero-sdk` (EC-F, ADR D68).
+- All runner error log paths wrap text in `Security.redact(...)` from `loopzero-sdk` (EC-F, ADR D68).

@@ -12,7 +12,7 @@ import {
   ReconnectBackoff,
   SeenIds,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import type { RealtimeBotOptions, RealtimeSocket } from "./types.js";
 

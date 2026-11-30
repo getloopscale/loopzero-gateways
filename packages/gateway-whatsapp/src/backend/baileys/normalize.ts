@@ -96,7 +96,7 @@ function extractText(message: Record<string, unknown> | undefined, depth = 0): s
  * contract, not a special rule: it refuses anything it cannot fully read, exactly as it refuses
  * an unidentifiable sender or a non-text body. An earlier version of this comment justified the
  * drop by a "freshness window" that would reject stale messages. **No such window exists** —
- * `receivedAt` is declared in `@getloopscale/loopzero-gateway` and read by nothing. A review caught the claim.
+ * `receivedAt` is declared in `loopzero-gateway` and read by nothing. A review caught the claim.
  * The replay defence in this backend is the `type !== "notify"` filter on `messages.upsert`.
  *
  * Worth knowing when comparing backends: `backend/cloud/webhook.ts` takes the opposite branch,

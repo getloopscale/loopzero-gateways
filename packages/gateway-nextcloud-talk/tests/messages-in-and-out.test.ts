@@ -1,6 +1,6 @@
 import { connect } from "node:net";
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {

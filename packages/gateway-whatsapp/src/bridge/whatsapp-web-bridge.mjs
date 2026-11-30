@@ -101,7 +101,7 @@ for (const [name, value] of [
     emitError(
       `${SPECIFIER} is installed but does not export ${name} as a constructor. ` +
         `Expected a function, got ${typeof value}. This usually means an incompatible version — ` +
-        `the web backend expects the peer range declared in @getloopscale/loopzero-gateway-whatsapp.`,
+        `the web backend expects the peer range declared in loopzero-gateway-whatsapp.`,
       "peer_incompatible",
     );
     process.exit(1);

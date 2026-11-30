@@ -5,7 +5,7 @@
  * reveals a chat once someone has spoken in it. Send one message to the bot (or
  * to the group it is in) and run this.
  *
- * Run: pnpm --filter @getloopscale/loopzero-gateway-integration discover:telegram
+ * Run: pnpm --filter loopzero-gateway-integration discover:telegram
  */
 
 import { required } from "../src/credentials.js";

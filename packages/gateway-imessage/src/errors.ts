@@ -8,7 +8,7 @@
  * @internal
  */
 
-import type { SendResult } from "@getloopscale/loopzero-gateway";
+import type { SendResult } from "loopzero-gateway";
 
 /** The send may have completed; its receipt is missing. */
 const OUTCOME_UNCERTAIN = -32001;

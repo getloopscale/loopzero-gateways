@@ -1,4 +1,4 @@
-// Public API for @getloopscale/loopzero-gateway-google-chat.
+// Public API for loopzero-gateway-google-chat.
 
 export { GoogleChatAdapter, type GoogleChatInbound } from "./adapter.js";
 export { googleChatChannel } from "./channel.js";

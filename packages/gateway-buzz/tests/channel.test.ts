@@ -2,7 +2,7 @@ import {
   GatewayConfigurationError as ConfigurationError,
   configFromEnv,
   createChannels,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 import { BuzzAdapter } from "../src/adapter.js";
 import { buzzChannel } from "../src/channel.js";

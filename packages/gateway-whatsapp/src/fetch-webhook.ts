@@ -9,7 +9,7 @@
  * No secret, signature or body text is logged or answered.
  */
 
-import { safeEqualString } from "@getloopscale/loopzero-gateway";
+import { safeEqualString } from "loopzero-gateway";
 
 import type { WhatsAppAdapter } from "./adapter.js";
 import { verifyWebhookSignature } from "./backend/cloud/signature.js";

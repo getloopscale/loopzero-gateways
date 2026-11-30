@@ -1,10 +1,10 @@
-import type { BasePlatformAdapter, PlatformName } from "@getloopscale/loopzero-gateway";
-import { GatewayConfigurationError, maskSecrets } from "@getloopscale/loopzero-gateway";
+import type { BasePlatformAdapter, PlatformName } from "loopzero-gateway";
+import { GatewayConfigurationError, maskSecrets } from "loopzero-gateway";
 
 import { deliverText } from "./deliver-text.js";
 
 /**
- * Structurally equal to `@getloopscale/loopzero-agents`' `DeliverPort`; no dependency on `@getloopscale/loopzero-agents`.
+ * Structurally equal to `loopzero-agents`' `DeliverPort`; no dependency on `loopzero-agents`.
  *
  * @public
  */

@@ -4,7 +4,7 @@
  * @public
  */
 
-import type { SignalMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { SignalMessageEvent } from "loopzero-gateway";
 
 /** The fields of a signal-cli envelope this package reads. Everything else stays in `raw`. */
 export interface SignalEnvelope {

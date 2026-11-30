@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-slack",
+  "name": "loopzero-gateway-slack",
   "version": "0.1.0",
-  "description": "Slack (@slack/bolt) platform adapter for @getloopscale/loopzero-gateway. ADRs D267-D285.",
+  "description": "Slack (@slack/bolt) platform adapter for loopzero-gateway. ADRs D267-D285.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -42,14 +42,14 @@
   },
   "peerDependencies": {
     "@slack/bolt": "^4.0.0 || ^5.0.0",
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.1.0 <1.0.0"
   },
   "devDependencies": {
     "@slack/bolt": "^4.6.0",
     "@stryker-mutator/core": "10",
     "@stryker-mutator/vitest-runner": "10",
-    "@getloopscale/loopzero-gateway": "workspace:*",
-    "@getloopscale/loopzero-sdk": "^0.1.0",
+    "loopzero-gateway": "workspace:*",
+    "loopzero-sdk": "^0.1.0",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11",

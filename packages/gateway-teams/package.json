@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-teams",
+  "name": "loopzero-gateway-teams",
   "version": "0.1.0",
-  "description": "Microsoft Teams platform adapter for @getloopscale/loopzero-gateway. Built on @microsoft/teams.apps v2 SDK. ADRs D315-D326.",
+  "description": "Microsoft Teams platform adapter for loopzero-gateway. Built on @microsoft/teams.apps v2 SDK. ADRs D315-D326.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -43,15 +43,15 @@
   },
   "peerDependencies": {
     "@microsoft/teams.apps": "^2.0.0",
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.1.0 <1.0.0"
   },
   "devDependencies": {
     "@microsoft/teams.apps": "^2.0.15",
     "@microsoft/teams.apps-2-1": "npm:@microsoft/teams.apps@2.1.0",
     "@stryker-mutator/core": "10",
     "@stryker-mutator/vitest-runner": "10",
-    "@getloopscale/loopzero-gateway": "workspace:*",
-    "@getloopscale/loopzero-sdk": "^0.1.0",
+    "loopzero-gateway": "workspace:*",
+    "loopzero-sdk": "^0.1.0",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11",

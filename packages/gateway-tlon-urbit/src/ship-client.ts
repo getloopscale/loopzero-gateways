@@ -9,7 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 
-import { ReconnectBackoff } from "@getloopscale/loopzero-gateway";
+import { ReconnectBackoff } from "loopzero-gateway";
 
 import { TlonAuthError } from "./errors.js";
 import { readSseFrames } from "./sse.js";

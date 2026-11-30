@@ -14,7 +14,7 @@ import {
   type OutboundMessage,
   type SendResult,
   sendErrorFromHttp,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { type TalkWebhookBody, talkBodyToMessageEvent } from "./normalize.js";
 import { refuseAttachments } from "./refuse-attachments.js";

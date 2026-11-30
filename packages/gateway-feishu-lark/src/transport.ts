@@ -3,7 +3,7 @@
  * `WSClient`. The SDK is an optional peer, loaded on first use.
  */
 
-import { loadPeer } from "@getloopscale/loopzero-gateway";
+import { loadPeer } from "loopzero-gateway";
 
 import type { LarkApiResult, LarkConnectionHandlers, LarkTransport } from "./types.js";
 
@@ -70,7 +70,7 @@ const loadSdk = (): Promise<LarkSdk> =>
     () => import("@larksuiteoapi/node-sdk"),
     () => {
       throw new Error(
-        "@getloopscale/loopzero-gateway-feishu-lark needs @larksuiteoapi/node-sdk: pnpm add @larksuiteoapi/node-sdk",
+        "loopzero-gateway-feishu-lark needs @larksuiteoapi/node-sdk: pnpm add @larksuiteoapi/node-sdk",
       );
     },
   );

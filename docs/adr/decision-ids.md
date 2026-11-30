@@ -31,7 +31,7 @@ promote it, or to remove the citation from the docblock that carries it.
 | id | status | decision | cited by | recovered from |
 |---|---|---|---|---|
 | `D101` | **lost** | — | `gateway` | — |
-| `D170` | recorded | `@getloopscale/loopzero-gateway` workspace-package separation | `gateway` | `packages/gateway/src/README.md` |
+| `D170` | recorded | `loopzero-gateway` workspace-package separation | `gateway` | `packages/gateway/src/README.md` |
 | `D171` | recorded | Each platform adapter is its own peer-dep workspace package | `gateway-discord`, `gateway-telegram` | `packages/gateway/src/README.md` |
 | `D172` | recorded | `BasePlatformAdapter` abstract class | `gateway`, `gateway-whatsapp` | `packages/gateway/src/README.md` |
 | `D173` | recorded | `MessageEvent` discriminated union by `platform` | `gateway` | `packages/gateway/src/README.md` |

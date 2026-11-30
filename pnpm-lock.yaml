@@ -38,9 +38,6 @@ importers:
       '@changesets/cli':
         specifier: ^2.31.0
         version: 2.31.1(@types/node@22.20.5)
-      '@getloopscale/loopzero':
-        specifier: ^0.1.0
-        version: 0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
       '@types/node':
         specifier: ^22.20.1
         version: 22.20.5
@@ -50,105 +47,15 @@ importers:
       knip:
         specifier: ^5.88.1
         version: 5.88.1(@types/node@22.20.5)(typescript@5.9.3)
+      loopzero:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
       typescript:
         specifier: 5.9.3
         version: 5.9.3
 
   integration:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../packages/gateway
-      '@getloopscale/loopzero-gateway-buzz':
-        specifier: workspace:*
-        version: link:../packages/gateway-buzz
-      '@getloopscale/loopzero-gateway-clickclack':
-        specifier: workspace:*
-        version: link:../packages/gateway-clickclack
-      '@getloopscale/loopzero-gateway-discord':
-        specifier: workspace:*
-        version: link:../packages/gateway-discord
-      '@getloopscale/loopzero-gateway-email':
-        specifier: workspace:*
-        version: link:../packages/gateway-email
-      '@getloopscale/loopzero-gateway-feishu-lark':
-        specifier: workspace:*
-        version: link:../packages/gateway-feishu-lark
-      '@getloopscale/loopzero-gateway-google-chat':
-        specifier: workspace:*
-        version: link:../packages/gateway-google-chat
-      '@getloopscale/loopzero-gateway-imessage':
-        specifier: workspace:*
-        version: link:../packages/gateway-imessage
-      '@getloopscale/loopzero-gateway-irc':
-        specifier: workspace:*
-        version: link:../packages/gateway-irc
-      '@getloopscale/loopzero-gateway-line':
-        specifier: workspace:*
-        version: link:../packages/gateway-line
-      '@getloopscale/loopzero-gateway-matrix':
-        specifier: workspace:*
-        version: link:../packages/gateway-matrix
-      '@getloopscale/loopzero-gateway-mattermost':
-        specifier: workspace:*
-        version: link:../packages/gateway-mattermost
-      '@getloopscale/loopzero-gateway-nextcloud-talk':
-        specifier: workspace:*
-        version: link:../packages/gateway-nextcloud-talk
-      '@getloopscale/loopzero-gateway-nostr':
-        specifier: workspace:*
-        version: link:../packages/gateway-nostr
-      '@getloopscale/loopzero-gateway-qq':
-        specifier: workspace:*
-        version: link:../packages/gateway-qq
-      '@getloopscale/loopzero-gateway-raft':
-        specifier: workspace:*
-        version: link:../packages/gateway-raft
-      '@getloopscale/loopzero-gateway-signal':
-        specifier: workspace:*
-        version: link:../packages/gateway-signal
-      '@getloopscale/loopzero-gateway-slack':
-        specifier: workspace:*
-        version: link:../packages/gateway-slack
-      '@getloopscale/loopzero-gateway-sms':
-        specifier: workspace:*
-        version: link:../packages/gateway-sms
-      '@getloopscale/loopzero-gateway-synology-chat':
-        specifier: workspace:*
-        version: link:../packages/gateway-synology-chat
-      '@getloopscale/loopzero-gateway-teams':
-        specifier: workspace:*
-        version: link:../packages/gateway-teams
-      '@getloopscale/loopzero-gateway-telegram':
-        specifier: workspace:*
-        version: link:../packages/gateway-telegram
-      '@getloopscale/loopzero-gateway-tlon-urbit':
-        specifier: workspace:*
-        version: link:../packages/gateway-tlon-urbit
-      '@getloopscale/loopzero-gateway-twitch':
-        specifier: workspace:*
-        version: link:../packages/gateway-twitch
-      '@getloopscale/loopzero-gateway-wechat':
-        specifier: workspace:*
-        version: link:../packages/gateway-wechat
-      '@getloopscale/loopzero-gateway-wecom':
-        specifier: workspace:*
-        version: link:../packages/gateway-wecom
-      '@getloopscale/loopzero-gateway-whatsapp':
-        specifier: workspace:*
-        version: link:../packages/gateway-whatsapp
-      '@getloopscale/loopzero-gateway-x':
-        specifier: workspace:*
-        version: link:../packages/gateway-x
-      '@getloopscale/loopzero-gateway-yuanbao':
-        specifier: workspace:*
-        version: link:../packages/gateway-yuanbao
-      '@getloopscale/loopzero-gateway-zalo':
-        specifier: workspace:*
-        version: link:../packages/gateway-zalo
-      '@getloopscale/loopzero-gateway-zalo-personal':
-        specifier: workspace:*
-        version: link:../packages/gateway-zalo-personal
       '@line/bot-sdk':
         specifier: ^9.0.0
         version: 9.9.0
@@ -167,6 +74,99 @@ importers:
       express:
         specifier: ^5.2.1
         version: 5.3.0
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../packages/gateway
+      loopzero-gateway-buzz:
+        specifier: workspace:*
+        version: link:../packages/gateway-buzz
+      loopzero-gateway-clickclack:
+        specifier: workspace:*
+        version: link:../packages/gateway-clickclack
+      loopzero-gateway-discord:
+        specifier: workspace:*
+        version: link:../packages/gateway-discord
+      loopzero-gateway-email:
+        specifier: workspace:*
+        version: link:../packages/gateway-email
+      loopzero-gateway-feishu-lark:
+        specifier: workspace:*
+        version: link:../packages/gateway-feishu-lark
+      loopzero-gateway-google-chat:
+        specifier: workspace:*
+        version: link:../packages/gateway-google-chat
+      loopzero-gateway-imessage:
+        specifier: workspace:*
+        version: link:../packages/gateway-imessage
+      loopzero-gateway-irc:
+        specifier: workspace:*
+        version: link:../packages/gateway-irc
+      loopzero-gateway-line:
+        specifier: workspace:*
+        version: link:../packages/gateway-line
+      loopzero-gateway-matrix:
+        specifier: workspace:*
+        version: link:../packages/gateway-matrix
+      loopzero-gateway-mattermost:
+        specifier: workspace:*
+        version: link:../packages/gateway-mattermost
+      loopzero-gateway-nextcloud-talk:
+        specifier: workspace:*
+        version: link:../packages/gateway-nextcloud-talk
+      loopzero-gateway-nostr:
+        specifier: workspace:*
+        version: link:../packages/gateway-nostr
+      loopzero-gateway-qq:
+        specifier: workspace:*
+        version: link:../packages/gateway-qq
+      loopzero-gateway-raft:
+        specifier: workspace:*
+        version: link:../packages/gateway-raft
+      loopzero-gateway-signal:
+        specifier: workspace:*
+        version: link:../packages/gateway-signal
+      loopzero-gateway-slack:
+        specifier: workspace:*
+        version: link:../packages/gateway-slack
+      loopzero-gateway-sms:
+        specifier: workspace:*
+        version: link:../packages/gateway-sms
+      loopzero-gateway-synology-chat:
+        specifier: workspace:*
+        version: link:../packages/gateway-synology-chat
+      loopzero-gateway-teams:
+        specifier: workspace:*
+        version: link:../packages/gateway-teams
+      loopzero-gateway-telegram:
+        specifier: workspace:*
+        version: link:../packages/gateway-telegram
+      loopzero-gateway-tlon-urbit:
+        specifier: workspace:*
+        version: link:../packages/gateway-tlon-urbit
+      loopzero-gateway-twitch:
+        specifier: workspace:*
+        version: link:../packages/gateway-twitch
+      loopzero-gateway-wechat:
+        specifier: workspace:*
+        version: link:../packages/gateway-wechat
+      loopzero-gateway-wecom:
+        specifier: workspace:*
+        version: link:../packages/gateway-wecom
+      loopzero-gateway-whatsapp:
+        specifier: workspace:*
+        version: link:../packages/gateway-whatsapp
+      loopzero-gateway-x:
+        specifier: workspace:*
+        version: link:../packages/gateway-x
+      loopzero-gateway-yuanbao:
+        specifier: workspace:*
+        version: link:../packages/gateway-yuanbao
+      loopzero-gateway-zalo:
+        specifier: workspace:*
+        version: link:../packages/gateway-zalo
+      loopzero-gateway-zalo-personal:
+        specifier: workspace:*
+        version: link:../packages/gateway-zalo-personal
       matrix-js-sdk:
         specifier: ^42.2.0
         version: 42.4.0
@@ -194,7 +194,7 @@ importers:
 
   packages/bot-realtime:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -209,18 +209,18 @@ importers:
 
   packages/gateway:
     devDependencies:
-      '@getloopscale/loopzero-presenter':
-        specifier: ^0.1.0
-        version: 0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@stryker-mutator/core':
         specifier: '10'
         version: 10.1.1(@types/node@26.6.6)
       '@stryker-mutator/vitest-runner':
         specifier: '10'
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@4.1.12)
+      loopzero-presenter:
+        specifier: ^0.1.0
+        version: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -236,16 +236,16 @@ importers:
 
   packages/gateway-agent:
     devDependencies:
-      '@getloopscale/loopzero-agents':
+      loopzero-agents:
         specifier: 0.1.0
-        version: 0.1.0(@getloopscale/loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
-      '@getloopscale/loopzero-gateway':
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
-      '@getloopscale/loopzero-presenter':
+      loopzero-presenter:
         specifier: ^0.1.0
-        version: 0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
-      '@getloopscale/loopzero-sdk':
+        version: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+      loopzero-sdk:
         specifier: ^0.1.0
         version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
@@ -260,10 +260,10 @@ importers:
 
   packages/gateway-buzz:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
-      '@getloopscale/loopzero-gateway-bot-realtime':
+      loopzero-gateway-bot-realtime:
         specifier: workspace:*
         version: link:../bot-realtime
       tsup:
@@ -278,10 +278,10 @@ importers:
 
   packages/gateway-clickclack:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
-      '@getloopscale/loopzero-gateway-bot-realtime':
+      loopzero-gateway-bot-realtime:
         specifier: workspace:*
         version: link:../bot-realtime
       tsup:
@@ -296,12 +296,6 @@ importers:
 
   packages/gateway-discord:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@stryker-mutator/core':
         specifier: '10'
         version: 10.1.1(@types/node@26.6.6)
@@ -311,6 +305,12 @@ importers:
       discord.js:
         specifier: ^14.27.0
         version: 14.28.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -326,12 +326,6 @@ importers:
 
   packages/gateway-email:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@stryker-mutator/core':
         specifier: '10'
         version: 10.1.1(@types/node@26.6.6)
@@ -347,6 +341,12 @@ importers:
       imapflow:
         specifier: ^1.7.6
         version: 1.7.8
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       mailparser:
         specifier: ^3.9.17
         version: 3.14.2
@@ -368,12 +368,12 @@ importers:
 
   packages/gateway-feishu-lark:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
       '@larksuiteoapi/node-sdk':
         specifier: 1.76.0
         version: 1.76.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -386,15 +386,15 @@ importers:
 
   packages/gateway-google-chat:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
       express:
         specifier: ^5.2.1
         version: 5.3.0
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -407,7 +407,7 @@ importers:
 
   packages/gateway-imessage:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -422,7 +422,7 @@ importers:
 
   packages/gateway-irc:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -437,12 +437,6 @@ importers:
 
   packages/gateway-line:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@line/bot-sdk':
         specifier: ^11.2.0
         version: 11.4.0
@@ -458,6 +452,12 @@ importers:
       express:
         specifier: ^5.2.1
         version: 5.3.0
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -473,18 +473,18 @@ importers:
 
   packages/gateway-matrix:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@stryker-mutator/core':
         specifier: '10'
         version: 10.1.1(@types/node@26.6.6)
       '@stryker-mutator/vitest-runner':
         specifier: '10'
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@4.1.12)
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       matrix-js-sdk:
         specifier: ^42.2.0
         version: 42.4.0
@@ -507,12 +507,6 @@ importers:
         specifier: ^8.0.0
         version: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@mattermost/client':
         specifier: 11.9.0
         version: 11.9.0(@mattermost/types@11.9.0(typescript@5.9.3))(typescript@5.9.3)
@@ -522,6 +516,12 @@ importers:
       '@stryker-mutator/vitest-runner':
         specifier: '10'
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@4.1.12)
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -537,15 +537,15 @@ importers:
 
   packages/gateway-nextcloud-talk:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
       express:
         specifier: ^5.2.1
         version: 5.3.0
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -562,7 +562,7 @@ importers:
         specifier: ^2.25.2
         version: 2.26.0(typescript@5.9.3)
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -577,7 +577,7 @@ importers:
 
   packages/gateway-qq:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -592,7 +592,7 @@ importers:
 
   packages/gateway-raft:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -607,7 +607,7 @@ importers:
 
   packages/gateway-signal:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -622,12 +622,6 @@ importers:
 
   packages/gateway-slack:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@slack/bolt':
         specifier: ^4.6.0
         version: 4.7.3(@types/express@5.0.6)(bufferutil@4.1.0)(utf-8-validate@5.0.10)
@@ -637,6 +631,12 @@ importers:
       '@stryker-mutator/vitest-runner':
         specifier: '10'
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@4.1.12)
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -652,12 +652,6 @@ importers:
 
   packages/gateway-sms:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@stryker-mutator/core':
         specifier: '10'
         version: 10.1.1(@types/node@26.6.6)
@@ -676,6 +670,12 @@ importers:
       libphonenumber-js:
         specifier: ^1.13.12
         version: 1.13.15
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       plivo:
         specifier: ^4.0.0
         version: 4.79.0
@@ -697,15 +697,15 @@ importers:
 
   packages/gateway-synology-chat:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
       express:
         specifier: ^5.2.1
         version: 5.3.0
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -718,12 +718,6 @@ importers:
 
   packages/gateway-teams:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@microsoft/teams.apps':
         specifier: ^2.0.15
         version: 2.2.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
@@ -736,6 +730,12 @@ importers:
       '@stryker-mutator/vitest-runner':
         specifier: '10'
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@4.1.12)
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -755,12 +755,6 @@ importers:
         specifier: ^2.6.13
         version: 2.6.13
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@stryker-mutator/core':
         specifier: '10'
         version: 10.1.1(@types/node@26.6.6)
@@ -770,6 +764,12 @@ importers:
       grammy:
         specifier: ^1.30.0
         version: 1.46.0
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -789,7 +789,7 @@ importers:
         specifier: 3.0.0
         version: 3.0.0
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -804,7 +804,7 @@ importers:
 
   packages/gateway-twitch:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -819,7 +819,7 @@ importers:
 
   packages/gateway-wechat:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -834,7 +834,7 @@ importers:
 
   packages/gateway-wecom:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -856,18 +856,18 @@ importers:
         specifier: ^1.23.0
         version: 1.34.7(bare-buffer@3.7.1)(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@5.0.10)
     devDependencies:
-      '@getloopscale/loopzero-gateway':
-        specifier: workspace:*
-        version: link:../gateway
-      '@getloopscale/loopzero-sdk':
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       '@stryker-mutator/core':
         specifier: '10'
         version: 10.1.1(@types/node@26.6.6)
       '@stryker-mutator/vitest-runner':
         specifier: '10'
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@4.1.12)
+      loopzero-gateway:
+        specifier: workspace:*
+        version: link:../gateway
+      loopzero-sdk:
+        specifier: ^0.1.0
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -883,7 +883,7 @@ importers:
 
   packages/gateway-x:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -898,7 +898,7 @@ importers:
 
   packages/gateway-yuanbao:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -913,7 +913,7 @@ importers:
 
   packages/gateway-zalo:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -928,7 +928,7 @@ importers:
 
   packages/gateway-zalo-personal:
     devDependencies:
-      '@getloopscale/loopzero-gateway':
+      loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       tsup:
@@ -1743,167 +1743,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@getloopscale/loopzero-agents@0.1.0':
-    resolution: {integrity: sha512-xjdPQlLrNQiU79V4ysW1Kt8VOE00TJ7nq85RrwUDvt0Jc4oucWaxQpntoHtadbjZzIOe4PdR150MPkUJ9kySlw==}
-    engines: {node: '>=22.12.0'}
-    peerDependencies:
-      '@getloopscale/loopzero-http': '>=0.1.0 <1.0.0'
-      '@jitl/quickjs-wasmfile-release-sync': 0.32.0
-      quickjs-emscripten-core: 0.32.0
-      react: '>=18'
-      ws: '>=8'
-      zod: ^4.6.6
-    peerDependenciesMeta:
-      '@jitl/quickjs-wasmfile-release-sync':
-        optional: true
-      quickjs-emscripten-core:
-        optional: true
-      react:
-        optional: true
-      ws:
-        optional: true
-
-  '@getloopscale/loopzero-http@0.1.0':
-    resolution: {integrity: sha512-M72AwPOBSh0ykadLxVtigA1K8PtrPjSzXe9eDn+tFPujMUIN3oVq3geEhoGYdH0KxDdz3eI2Y6ucxWEc2Nc2+A==}
-    engines: {node: '>=22.12.0'}
-    peerDependencies:
-      '@getloopscale/loopzero-di': '>=0.1.0 <1.0.0'
-      '@swc/core': '>=1.3.0'
-      react: '>=18.0.0'
-      react-dom: '>=18.0.0'
-      reflect-metadata: ^0.2.2
-      zod: ^4.6.6
-    peerDependenciesMeta:
-      '@getloopscale/loopzero-di':
-        optional: true
-      '@swc/core':
-        optional: true
-      react:
-        optional: true
-      react-dom:
-        optional: true
-
-  '@getloopscale/loopzero-presenter@0.1.0':
-    resolution: {integrity: sha512-hAukVZgGjqAn5UQArs2d7gxU0R4HySfOzJZebwgdYgM/Qet2aq0/FVtM1yAGfAT3Xm6vs7visp5uxJMjATs5nQ==}
-    engines: {node: '>=22.12.0'}
-    peerDependencies:
-      '@getloopscale/loopzero-sdk': '>=0.1.0 <1.0.0'
-      zod: ^4.6.6
-    peerDependenciesMeta:
-      '@getloopscale/loopzero-sdk':
-        optional: true
-      zod:
-        optional: true
-
-  '@getloopscale/loopzero-sdk-tools@0.1.0':
-    resolution: {integrity: sha512-KegYhT3deMhjqTmFHZcRm1NtH4U8QfEmBTcwExBe7sNrai5SL23uh0EBX0qzbhigryhVTAqh3PnaEigLNKVL5A==}
-    engines: {node: '>=22.12.0'}
-    peerDependencies:
-      '@getloopscale/loopzero-sdk': '>=0.1.0 <1.0.0'
-      mammoth: ^1.13.0
-      simple-git: ^4.0.1
-      unpdf: ^2.1.0
-      vitest: '>=2.0.0'
-      zod: ^4.6.6
-    peerDependenciesMeta:
-      mammoth:
-        optional: true
-      simple-git:
-        optional: true
-      unpdf:
-        optional: true
-      vitest:
-        optional: true
-
-  '@getloopscale/loopzero-sdk@0.1.0':
-    resolution: {integrity: sha512-KsNmQpVMQDhCXFdFj8JnAESEquKGNgMOZyWAxwCgwhc+OpZx6JiguJweu88GWjvL3diIsHJDPBpWA51DBdaOJA==}
-    engines: {node: '>=22.12.0'}
-    peerDependencies:
-      '@lancedb/lancedb': ^0.30.0
-      '@opentelemetry/api': ^1.9.0
-      '@opentelemetry/exporter-metrics-otlp-http': ^0.223.0
-      '@opentelemetry/exporter-prometheus': ^0.223.0
-      '@opentelemetry/exporter-trace-otlp-http': ^0.223.0
-      '@opentelemetry/resources': ^2.0.0
-      '@opentelemetry/sdk-logs': ^0.223.0
-      '@opentelemetry/sdk-metrics': ^2.0.0
-      '@opentelemetry/sdk-trace-base': ^2.0.0
-      '@types/ws': '>=8.0.0'
-      better-sqlite3: ^12.0.0
-      onnxruntime-node: '>=1.17.0'
-      proper-lockfile: ^4.1.2
-      sqlite-vec: ^0.1.0
-      ws: '>=8.0.0'
-    peerDependenciesMeta:
-      '@lancedb/lancedb':
-        optional: true
-      '@opentelemetry/api':
-        optional: true
-      '@opentelemetry/exporter-metrics-otlp-http':
-        optional: true
-      '@opentelemetry/exporter-prometheus':
-        optional: true
-      '@opentelemetry/exporter-trace-otlp-http':
-        optional: true
-      '@opentelemetry/resources':
-        optional: true
-      '@opentelemetry/sdk-logs':
-        optional: true
-      '@opentelemetry/sdk-metrics':
-        optional: true
-      '@opentelemetry/sdk-trace-base':
-        optional: true
-      '@types/ws':
-        optional: true
-      better-sqlite3:
-        optional: true
-      onnxruntime-node:
-        optional: true
-      proper-lockfile:
-        optional: true
-      sqlite-vec:
-        optional: true
-      ws:
-        optional: true
-
-  '@getloopscale/loopzero@0.1.0':
-    resolution: {integrity: sha512-BsnW7HPUNVyquWl+Raqz/6rZGkkU3vMSRZgOv3zWdWpgu3JIgcJ4/ON+o6P+1I8Fmwk2At/k5Xtm2pDqLFG+vw==}
-    engines: {node: '>=22.12.0'}
-    hasBin: true
-    peerDependencies:
-      '@getloopscale/loopzero-sdk': '>=0.1.0 <1.0.0'
-      '@getloopscale/loopzero-ui': '>=0.1.0 <1.0.0'
-      '@vitejs/plugin-react': ^4.7.0
-      db0: ^0.3.0
-      react: ^19.0.0
-      react-dom: ^19.0.0
-      react-router: ^7.0.0 || ^8.0.0
-      tsx: ^4.22.4
-      typescript: ^5.9.3
-      unstorage: ^1.10.0
-      vite: ^7.3.7
-      ws: ^8.20.1
-      zod: ^4.6.6
-    peerDependenciesMeta:
-      '@getloopscale/loopzero-sdk':
-        optional: true
-      '@getloopscale/loopzero-ui':
-        optional: true
-      '@vitejs/plugin-react':
-        optional: true
-      db0:
-        optional: true
-      tsx:
-        optional: true
-      typescript:
-        optional: true
-      unstorage:
-        optional: true
-      vite:
-        optional: true
-      ws:
-        optional: true
 
   '@grammyjs/types@5.0.0':
     resolution: {integrity: sha512-iq1Qrq1iPKkB8yAa0qSuIURMZOCuqTY5pWy5gHpCeL1oQ+GPadGhw/cDTVE8waJwuCzacUzuIjRv1sESvk7u7A==}
@@ -4368,6 +4207,167 @@ packages:
   long@5.3.2:
     resolution: {integrity: sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==}
 
+  loopzero-agents@0.1.0:
+    resolution: {integrity: sha512-6DVKQHmC3U4gLuQo1ZdMj9NFKvGARg4TtsP65CzzP6nF31NnFsq0/D8POBK4LhTrNyHZObd2n9Ap9+pqKiQ+DQ==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@jitl/quickjs-wasmfile-release-sync': 0.32.0
+      loopzero-http: '>=0.1.0 <1.0.0'
+      quickjs-emscripten-core: 0.32.0
+      react: '>=18'
+      ws: '>=8'
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      '@jitl/quickjs-wasmfile-release-sync':
+        optional: true
+      quickjs-emscripten-core:
+        optional: true
+      react:
+        optional: true
+      ws:
+        optional: true
+
+  loopzero-http@0.1.0:
+    resolution: {integrity: sha512-WW8dcoY+3rTJBe8Sy0hOpnrioPgXiaAjanxWL7PeZtEX/MUj7p77Z8SzBIWy0zNx+zV2ZaRBlRVZZADQuvq1vw==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@swc/core': '>=1.3.0'
+      loopzero-di: '>=0.1.0 <1.0.0'
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
+      reflect-metadata: ^0.2.2
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      '@swc/core':
+        optional: true
+      loopzero-di:
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+
+  loopzero-presenter@0.1.0:
+    resolution: {integrity: sha512-ebDTl/u/3icaIbJtS77PYhRdGvn20zEif4V833kpI+Cs5kP/0UolbunZdNGUpnbaiDyEbyVWzbH0Jz9vzERjSA==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      loopzero-sdk: '>=0.1.0 <1.0.0'
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      loopzero-sdk:
+        optional: true
+      zod:
+        optional: true
+
+  loopzero-sdk-tools@0.1.0:
+    resolution: {integrity: sha512-Cosx4qcCeUPEZk3OfK8HKF1BqxdoQ8sVnjMLcwq0VCDcLBiaNVJMUa547ImhP4FrP7GK4XhYkG/we2q9Svf9/w==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      loopzero-sdk: '>=0.1.0 <1.0.0'
+      mammoth: ^1.13.0
+      simple-git: ^4.0.1
+      unpdf: ^2.1.0
+      vitest: '>=2.0.0'
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      mammoth:
+        optional: true
+      simple-git:
+        optional: true
+      unpdf:
+        optional: true
+      vitest:
+        optional: true
+
+  loopzero-sdk@0.1.0:
+    resolution: {integrity: sha512-YxgWvFGmzGckUTiDeZwKgWQXSWqnY68/s5b9qTH+xCHD+uCtMtFjWbArbqfG2VNAv5qcFE7/Vu+UYLC9rz7iSw==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@lancedb/lancedb': ^0.30.0
+      '@opentelemetry/api': ^1.9.0
+      '@opentelemetry/exporter-metrics-otlp-http': ^0.223.0
+      '@opentelemetry/exporter-prometheus': ^0.223.0
+      '@opentelemetry/exporter-trace-otlp-http': ^0.223.0
+      '@opentelemetry/resources': ^2.0.0
+      '@opentelemetry/sdk-logs': ^0.223.0
+      '@opentelemetry/sdk-metrics': ^2.0.0
+      '@opentelemetry/sdk-trace-base': ^2.0.0
+      '@types/ws': '>=8.0.0'
+      better-sqlite3: ^12.0.0
+      onnxruntime-node: '>=1.17.0'
+      proper-lockfile: ^4.1.2
+      sqlite-vec: ^0.1.0
+      ws: '>=8.0.0'
+    peerDependenciesMeta:
+      '@lancedb/lancedb':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+      '@opentelemetry/exporter-metrics-otlp-http':
+        optional: true
+      '@opentelemetry/exporter-prometheus':
+        optional: true
+      '@opentelemetry/exporter-trace-otlp-http':
+        optional: true
+      '@opentelemetry/resources':
+        optional: true
+      '@opentelemetry/sdk-logs':
+        optional: true
+      '@opentelemetry/sdk-metrics':
+        optional: true
+      '@opentelemetry/sdk-trace-base':
+        optional: true
+      '@types/ws':
+        optional: true
+      better-sqlite3:
+        optional: true
+      onnxruntime-node:
+        optional: true
+      proper-lockfile:
+        optional: true
+      sqlite-vec:
+        optional: true
+      ws:
+        optional: true
+
+  loopzero@0.1.0:
+    resolution: {integrity: sha512-+glvWUXe8LX9iWCw/wZ9RjYNAr3Ajj5kahVlG2s5BaJamV9vxkMfRQAPFtBz9egB5Raeqm/6CEHsnA5811VxSA==}
+    engines: {node: '>=22.12.0'}
+    hasBin: true
+    peerDependencies:
+      '@vitejs/plugin-react': ^4.7.0
+      db0: ^0.3.0
+      loopzero-sdk: '>=0.1.0 <1.0.0'
+      loopzero-ui: ^0.1.0
+      react: ^19.0.0
+      react-dom: ^19.0.0
+      react-router: ^7.0.0 || ^8.0.0
+      tsx: ^4.22.4
+      typescript: ^5.9.3
+      unstorage: ^1.10.0
+      vite: ^7.3.7
+      ws: ^8.20.1
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      '@vitejs/plugin-react':
+        optional: true
+      db0:
+        optional: true
+      loopzero-sdk:
+        optional: true
+      loopzero-ui:
+        optional: true
+      tsx:
+        optional: true
+      typescript:
+        optional: true
+      unstorage:
+        optional: true
+      vite:
+        optional: true
+      ws:
+        optional: true
+
   lru-cache@10.4.3:
     resolution: {integrity: sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==}
 
@@ -6561,121 +6561,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
-
-  '@getloopscale/loopzero-agents@0.1.0(@getloopscale/loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)':
-    dependencies:
-      '@getloopscale/loopzero-http': 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
-      '@getloopscale/loopzero-presenter': 0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
-      '@getloopscale/loopzero-sdk': 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
-      '@getloopscale/loopzero-sdk-tools': 0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7)
-      yaml: 2.9.0
-      zod: 4.6.7
-    optionalDependencies:
-      react: 19.3.1
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-    transitivePeerDependencies:
-      - '@lancedb/lancedb'
-      - '@opentelemetry/api'
-      - '@opentelemetry/exporter-metrics-otlp-http'
-      - '@opentelemetry/exporter-prometheus'
-      - '@opentelemetry/exporter-trace-otlp-http'
-      - '@opentelemetry/resources'
-      - '@opentelemetry/sdk-logs'
-      - '@opentelemetry/sdk-metrics'
-      - '@opentelemetry/sdk-trace-base'
-      - '@types/ws'
-      - better-sqlite3
-      - mammoth
-      - onnxruntime-node
-      - proper-lockfile
-      - simple-git
-      - sqlite-vec
-      - unpdf
-      - vitest
-
-  '@getloopscale/loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)':
-    dependencies:
-      reflect-metadata: 0.2.2
-      zod: 4.6.7
-    optionalDependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
-  '@getloopscale/loopzero-presenter@0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)':
-    dependencies:
-      diff: 8.0.4
-      parse-diff: 0.12.0
-    optionalDependencies:
-      '@getloopscale/loopzero-sdk': 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
-      zod: 4.6.7
-
-  '@getloopscale/loopzero-sdk-tools@0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7)':
-    dependencies:
-      '@getloopscale/loopzero-sdk': 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
-      zod: 4.6.7
-    optionalDependencies:
-      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@4.1.12)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  '@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))':
-    dependencies:
-      croner: 9.1.0
-      jsonrepair: 3.15.0
-      zod: 4.6.7
-    optionalDependencies:
-      '@opentelemetry/api': 1.10.0
-      '@types/ws': 8.18.2
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-
-  '@getloopscale/loopzero@0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)':
-    dependencies:
-      '@getloopscale/loopzero-agents': 0.1.0(@getloopscale/loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
-      '@getloopscale/loopzero-http': 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
-      '@getloopscale/loopzero-presenter': 0.1.0(@getloopscale/loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
-      busboy: 1.6.0
-      cac: 6.7.14
-      cron-parser: 5.10.4
-      devalue: 5.9.4
-      dotenv: 16.6.1
-      dotenv-expand: 11.0.7
-      goober: 2.1.19(csstype@3.2.3)
-      picomatch: 4.0.7
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      react-router: 8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      reflect-metadata: 0.2.2
-      superjson: 2.2.6
-      zod: 4.6.7
-    optionalDependencies:
-      '@getloopscale/loopzero-sdk': 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
-      '@vitejs/plugin-react': 4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      tsx: 4.23.15
-      typescript: 5.9.3
-      vite: 7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-    transitivePeerDependencies:
-      - '@getloopscale/loopzero-di'
-      - '@jitl/quickjs-wasmfile-release-sync'
-      - '@lancedb/lancedb'
-      - '@opentelemetry/api'
-      - '@opentelemetry/exporter-metrics-otlp-http'
-      - '@opentelemetry/exporter-prometheus'
-      - '@opentelemetry/exporter-trace-otlp-http'
-      - '@opentelemetry/resources'
-      - '@opentelemetry/sdk-logs'
-      - '@opentelemetry/sdk-metrics'
-      - '@opentelemetry/sdk-trace-base'
-      - '@swc/core'
-      - '@types/ws'
-      - better-sqlite3
-      - csstype
-      - mammoth
-      - onnxruntime-node
-      - proper-lockfile
-      - quickjs-emscripten-core
-      - simple-git
-      - sqlite-vec
-      - unpdf
-      - vitest
 
   '@grammyjs/types@5.0.0': {}
 
@@ -9359,6 +9244,121 @@ snapshots:
   loglevel@1.9.2: {}
 
   long@5.3.2: {}
+
+  loopzero-agents@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
+    dependencies:
+      loopzero-http: 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
+      loopzero-presenter: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      loopzero-sdk-tools: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7)
+      yaml: 2.9.0
+      zod: 4.6.7
+    optionalDependencies:
+      react: 19.3.1
+      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+    transitivePeerDependencies:
+      - '@lancedb/lancedb'
+      - '@opentelemetry/api'
+      - '@opentelemetry/exporter-metrics-otlp-http'
+      - '@opentelemetry/exporter-prometheus'
+      - '@opentelemetry/exporter-trace-otlp-http'
+      - '@opentelemetry/resources'
+      - '@opentelemetry/sdk-logs'
+      - '@opentelemetry/sdk-metrics'
+      - '@opentelemetry/sdk-trace-base'
+      - '@types/ws'
+      - better-sqlite3
+      - mammoth
+      - onnxruntime-node
+      - proper-lockfile
+      - simple-git
+      - sqlite-vec
+      - unpdf
+      - vitest
+
+  loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7):
+    dependencies:
+      reflect-metadata: 0.2.2
+      zod: 4.6.7
+    optionalDependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
+  loopzero-presenter@0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7):
+    dependencies:
+      diff: 8.0.4
+      parse-diff: 0.12.0
+    optionalDependencies:
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      zod: 4.6.7
+
+  loopzero-sdk-tools@0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7):
+    dependencies:
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      zod: 4.6.7
+    optionalDependencies:
+      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@4.1.12)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)):
+    dependencies:
+      croner: 9.1.0
+      jsonrepair: 3.15.0
+      zod: 4.6.7
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
+      '@types/ws': 8.18.2
+      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+
+  loopzero@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
+    dependencies:
+      busboy: 1.6.0
+      cac: 6.7.14
+      cron-parser: 5.10.4
+      devalue: 5.9.4
+      dotenv: 16.6.1
+      dotenv-expand: 11.0.7
+      goober: 2.1.19(csstype@3.2.3)
+      loopzero-agents: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
+      loopzero-http: 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
+      loopzero-presenter: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+      picomatch: 4.0.7
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-router: 8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      reflect-metadata: 0.2.2
+      superjson: 2.2.6
+      zod: 4.6.7
+    optionalDependencies:
+      '@vitejs/plugin-react': 4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      tsx: 4.23.15
+      typescript: 5.9.3
+      vite: 7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+    transitivePeerDependencies:
+      - '@jitl/quickjs-wasmfile-release-sync'
+      - '@lancedb/lancedb'
+      - '@opentelemetry/api'
+      - '@opentelemetry/exporter-metrics-otlp-http'
+      - '@opentelemetry/exporter-prometheus'
+      - '@opentelemetry/exporter-trace-otlp-http'
+      - '@opentelemetry/resources'
+      - '@opentelemetry/sdk-logs'
+      - '@opentelemetry/sdk-metrics'
+      - '@opentelemetry/sdk-trace-base'
+      - '@swc/core'
+      - '@types/ws'
+      - better-sqlite3
+      - csstype
+      - loopzero-di
+      - mammoth
+      - onnxruntime-node
+      - proper-lockfile
+      - quickjs-emscripten-core
+      - simple-git
+      - sqlite-vec
+      - unpdf
+      - vitest
 
   lru-cache@10.4.3:
     optional: true

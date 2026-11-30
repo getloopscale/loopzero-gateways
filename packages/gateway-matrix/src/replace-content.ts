@@ -13,7 +13,7 @@
  * @internal
  */
 
-import type { OutboundMessage } from "@getloopscale/loopzero-gateway";
+import type { OutboundMessage } from "loopzero-gateway";
 
 const HTML_FORMAT = "org.matrix.custom.html";
 

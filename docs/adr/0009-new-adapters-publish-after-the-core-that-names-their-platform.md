@@ -5,16 +5,16 @@
 - Deciders: the sprint session, under the sprint's delegated authority, answering review finding
   F-arch-2 of `s-003-loopzero-gateways-evolve-batch` (round 1)
 - Related: ADR-0008 (the same question for six existing adapters), commit `1e215ab`
-- Packages: `@getloopscale/loopzero-gateway-signal`, `@getloopscale/loopzero-gateway-imessage`, `@getloopscale/loopzero-gateway-google-chat`,
-  `@getloopscale/loopzero-gateway-irc`, `@getloopscale/loopzero-gateway-nextcloud-talk`
+- Packages: `loopzero-gateway-signal`, `loopzero-gateway-imessage`, `loopzero-gateway-google-chat`,
+  `loopzero-gateway-irc`, `loopzero-gateway-nextcloud-talk`
 
 ## Context and Problem Statement
 
 The five packages are first releases. Each declares the peer range
-`"@getloopscale/loopzero-gateway": ">=0.12.0 <1.0.0"`, because the item plan's D1 sets each new package's floor
+`"loopzero-gateway": ">=0.12.0 <1.0.0"`, because the item plan's D1 sets each new package's floor
 at the first core version that carries its platform key.
 
-On 2026-10-22, `npm view @getloopscale/loopzero-gateway versions` ends at `0.11.0`, and the workspace core is
+On 2026-10-22, `npm view loopzero-gateway versions` ends at `0.11.0`, and the workspace core is
 `0.11.0` with minor changesets pending. dep-check's install check packs an adapter and installs it
 as a consumer would, and runs on the pull request into `main`. ADR-0008 and `1e215ab` record that
 check refusing a floor that names a core not yet on npm. Nothing about these five packages makes
@@ -27,14 +27,14 @@ so the question is which floor is installable and true.
 ## Decision
 
 The five packages keep `>=0.12.0 <1.0.0`. They publish in the first release cut after
-`@getloopscale/loopzero-gateway` 0.12.0 (the minor these changesets produce) is on npm, not in the cut that
+`loopzero-gateway` 0.12.0 (the minor these changesets produce) is on npm, not in the cut that
 publishes that core. This is the sequence `1e215ab` used for 0.9.0: core first, then what needs it.
 
 ## Why no lower floor is installable and true
 
 Each statement below was checked on 2026-10-22.
 
-- `git show '@getloopscale/loopzero-gateway@0.11.0:packages/gateway/src/adapter/base.ts'` line 55 declares
+- `git show 'loopzero-gateway@0.11.0:packages/gateway/src/adapter/base.ts'` line 55 declares
   `abstract readonly platform: PlatformName`, and 0.11.0's `PlatformName` has none of the five
   keys. Each adapter's `readonly platform = "signal" as const` (and the four siblings) does not
   typecheck against it, which is what dep-check's floor leg builds.
@@ -73,7 +73,7 @@ version that carries everything the packages use. It is installable from the mom
   - Each of the five `package.json` files says `"private": true`. `changeset publish` publishes
     every non-private package whose version is not on npm, ignored or not, so without it the first
     cut would publish the five at `0.0.0`.
-- The second cut, once `npm view @getloopscale/loopzero-gateway version` prints 0.12.0 or later: remove the five
+- The second cut, once `npm view loopzero-gateway version` prints 0.12.0 or later: remove the five
   names from `ignore`, remove `"private": true` from the five manifests, and run the release. Their
   pending changesets then version each package to 0.1.0, and dep-check's install check resolves
   the 0.12.0 floor from npm. Each package also needs its npm trusted-publisher entry before its
@@ -85,9 +85,9 @@ version that carries everything the packages use. It is installable from the mom
 
 ## Amendment (2026-10-23): the second batch of new adapters
 
-`@getloopscale/loopzero-gateway-nostr`, `@getloopscale/loopzero-gateway-feishu-lark`, `@getloopscale/loopzero-gateway-synology-chat`,
-`@getloopscale/loopzero-gateway-tlon-urbit` and `@getloopscale/loopzero-gateway-twitch` are first releases under the same
-decision, for the same reason: each declares `"@getloopscale/loopzero-gateway": ">=0.12.0 <1.0.0"`, and 0.11.0
+`loopzero-gateway-nostr`, `loopzero-gateway-feishu-lark`, `loopzero-gateway-synology-chat`,
+`loopzero-gateway-tlon-urbit` and `loopzero-gateway-twitch` are first releases under the same
+decision, for the same reason: each declares `"loopzero-gateway": ">=0.12.0 <1.0.0"`, and 0.11.0
 has none of their keys, so `readonly platform = "<key>" as const` does not typecheck against its
 `PlatformName`, and its `channelRendering` table has no row for them.
 

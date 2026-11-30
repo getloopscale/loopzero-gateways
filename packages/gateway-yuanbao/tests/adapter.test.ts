@@ -1,4 +1,4 @@
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
+import { GatewayRunner } from "loopzero-gateway";
 import { afterEach, describe, expect, it } from "vitest";
 import { concurrentSendsOnEmptyCache } from "../../../test-support/concurrent-token-sends.js";
 import {

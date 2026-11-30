@@ -13,7 +13,7 @@
 // file a consumer installs is the only one whose documentation is real.
 //
 // A DOCBLOCK WHOSE FIRST LINE BEGINS WITH `@` IS PARSED AS A TAG, and the whole block becomes that
-// tag's value: `/** @getloopscale/loopzero-gateway — ... */` yields no documentation at all and invents a tag
+// tag's value: `/** loopzero-gateway — ... */` yields no documentation at all and invents a tag
 // named `loopzero`. The comment is plainly visible in the `.d.ts` and reaches no reader. That shape
 // is reported separately, because "you wrote documentation and got none" needs a different sentence
 // than "you wrote none".
@@ -197,7 +197,7 @@ if (swallowedRows.length > 0) {
     }
   }
   console.error(
-    "  Start the block with prose; a specifier like `@getloopscale/loopzero-gateway` on the first line",
+    "  Start the block with prose; a specifier like `loopzero-gateway` on the first line",
   );
   console.error("  is read as a tag name and the text reaches no reader.");
 }

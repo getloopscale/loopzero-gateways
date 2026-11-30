@@ -4,7 +4,7 @@
  * @public
  */
 
-import type { WeixinFetch } from "@getloopscale/loopzero-gateway";
+import type { WeixinFetch } from "loopzero-gateway";
 
 /** A `fetch`-shaped function; the adapter's only network seam. @public */
 export type WeComFetch = WeixinFetch;
