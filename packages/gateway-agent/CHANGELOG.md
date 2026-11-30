@@ -1,5 +1,11 @@
 # loopzero-gateway-agent
 
+## 0.1.1
+
+### Minor Changes
+
+- `createTrigger` accepts `map`, which turns a verified delivery into the text the agent is given. A mapping that returns `undefined` skips the delivery with 204, and one that throws refuses it with 400. `payloadTemplate` builds a mapping from a `{{path.to.field}}` template over the JSON body.
+
 ## 0.6.0
 
 ### Minor Changes

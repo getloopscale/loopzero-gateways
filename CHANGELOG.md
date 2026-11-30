@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway-agent:** `createTrigger` accepts `map`, which turns a verified delivery into the text the
+  agent is given: `undefined` skips the delivery (204) and a throw refuses it (400).
+  `payloadTemplate` builds a mapping from a `{{path.to.field}}` template over the JSON body.
 - **tools:** `measure-app-joinery.mjs` now reports `present` / `missing` and exits 2 when it found
   none of the files it names. It resolves a hardcoded list taken from one app, so an app that names
   its files differently — or a freshly scaffolded one — resolved nothing and reported

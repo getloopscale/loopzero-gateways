@@ -134,6 +134,21 @@ const trigger = createTrigger({
 await trigger.idle(); // on shutdown
 ```
 
+### Mapping the payload
+
+By default the agent is given the raw body. `map` replaces it with a text of your own, so the agent reads the three fields that matter in place of a 40 KB payload. `payloadTemplate` builds one from a template: each `{{path.to.field}}` is filled from the JSON body, `.` steps into an object key or an array index, an object or array is written as JSON, and a missing field as nothing.
+
+```ts
+import { createTrigger, payloadTemplate } from "loopzero-gateway-agent";
+
+const trigger = createTrigger({
+  // ...
+  map: payloadTemplate("{{repository.full_name}}: {{head_commit.message}} by {{sender.login}}"),
+});
+```
+
+`map` can also be a function `(body, { headers }) => string | undefined`. Returning `undefined` skips the delivery: `handle` answers 204, no run starts and the delivery id is not remembered. A throw, such as `payloadTemplate` meeting a body that is not JSON, answers 400. The mapped text is still the sender's data and is framed as untrusted like the raw body.
+
 ### `createEventRun(options)`
 
 The part of `createTrigger` after verification, for an event that did not arrive over HTTP (inbox mail, an MCP event). `run(body, attributes?)` frames the body with `frameUntrusted(frameTag, body, attributes)` (default tag `event`), runs one turn of a fresh agent, masks `secrets` and sends one message to `deliverTo()`, read when the run starts. Optional `formatReply(answer, attributes)` builds that message (e.g. heads it with the sender) and `announce(attributes)` returns a line sent, masked, before the run starts (also when the run later fails; `undefined` sends nothing). It resolves when that run has ended and never rejects; a failure, or an undefined adapter, is written as one line holding a code. `idle()` resolves once every started run, including its lease release, has ended. The package cannot check the agent: `agent()` must return one configured without tools.
