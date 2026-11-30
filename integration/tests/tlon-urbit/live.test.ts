@@ -11,8 +11,8 @@
  * missing, when only some are.
  */
 
-import { GatewayRunner, type MessageEvent } from "@getloopscale/loopzero-gateway";
-import { TlonUrbitAdapter } from "@getloopscale/loopzero-gateway-tlon-urbit";
+import { GatewayRunner, type MessageEvent } from "loopzero-gateway";
+import { TlonUrbitAdapter } from "loopzero-gateway-tlon-urbit";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

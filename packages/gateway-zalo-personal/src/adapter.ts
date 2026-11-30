@@ -13,7 +13,7 @@ import {
   type OutboundMessage,
   SeenIds,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { refuseAttachments } from "./refuse-attachments.js";
 import { splitForZaloPersonal, ZALO_PERSONAL_MESSAGE_LIMIT } from "./split.js";

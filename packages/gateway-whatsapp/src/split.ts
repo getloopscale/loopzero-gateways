@@ -11,7 +11,7 @@
  * @internal
  */
 
-import { chunkText } from "@getloopscale/loopzero-gateway";
+import { chunkText } from "loopzero-gateway";
 
 /** The most characters one WhatsApp message carries here; also the splitter window. */
 export const WHATSAPP_MAX_TEXT = 4096;

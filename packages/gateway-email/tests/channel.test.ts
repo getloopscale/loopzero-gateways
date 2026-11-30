@@ -1,4 +1,4 @@
-import { configFromEnv, createChannels, GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { configFromEnv, createChannels, GatewayConfigurationError } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { EmailAdapter } from "../src/adapter.js";

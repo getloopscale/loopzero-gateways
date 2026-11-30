@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-mattermost
+# loopzero-gateway-mattermost
 
-Mattermost platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+Mattermost platform adapter for [`loopzero-gateway`](../gateway).
 
 Works with self-hosted Mattermost (Docker / Kubernetes / bare metal) and Mattermost Cloud. WebSocket gateway for real-time inbound, REST v4 for outbound.
 
@@ -15,16 +15,16 @@ them, so nothing here validates one.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-sdk @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-mattermost
+pnpm add loopzero-sdk loopzero-gateway loopzero-gateway-mattermost
 pnpm add @mattermost/client ws
 ```
 
 ## Quick start
 
 ```ts
-import { Agent } from "@getloopscale/loopzero-sdk";
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { MattermostAdapter } from "@getloopscale/loopzero-gateway-mattermost";
+import { Agent } from "loopzero-sdk";
+import { GatewayRunner } from "loopzero-gateway";
+import { MattermostAdapter } from "loopzero-gateway-mattermost";
 
 const adapter = new MattermostAdapter({
   baseUrl: "https://mattermost.acme.com",
@@ -93,11 +93,11 @@ Override with `requireMention: false` to make the bot respond to every message i
 
 ## Channel descriptor
 
-`mattermostChannel` describes the channel as data for `createChannels` and `configFromEnv` from `@getloopscale/loopzero-gateway`. Its transport is `socket`.
+`mattermostChannel` describes the channel as data for `createChannels` and `configFromEnv` from `loopzero-gateway`. Its transport is `socket`.
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { mattermostChannel } from "@getloopscale/loopzero-gateway-mattermost";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { mattermostChannel } from "loopzero-gateway-mattermost";
 
 const { config, missing, secrets } = configFromEnv(mattermostChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: mattermostChannel, config, envPrefix: "APP_" }]);

@@ -4,7 +4,7 @@
  * @public
  */
 
-import type { CredentialStore } from "@getloopscale/loopzero-gateway";
+import type { CredentialStore } from "loopzero-gateway";
 
 /** A `fetch`-shaped function; the adapter's only network seam. @public */
 export type XFetch = (

@@ -8,8 +8,8 @@
  * is opened.
  */
 
-import { type GatewayHook, GatewayRunner, type PlatformName } from "@getloopscale/loopzero-gateway";
-import { NostrAdapter, type NostrPublishResult, type NostrRelayLike } from "@getloopscale/loopzero-gateway-nostr";
+import { type GatewayHook, GatewayRunner, type PlatformName } from "loopzero-gateway";
+import { NostrAdapter, type NostrPublishResult, type NostrRelayLike } from "loopzero-gateway-nostr";
 import type { Filter } from "nostr-tools/filter";
 import { unwrapEvent, wrapEvent } from "nostr-tools/nip59";
 import { generateSecretKey, getPublicKey, type NostrEvent } from "nostr-tools/pure";

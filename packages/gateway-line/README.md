@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-line
+# loopzero-gateway-line
 
-LINE Messaging API platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+LINE Messaging API platform adapter for [`loopzero-gateway`](../gateway).
 
 APAC consumer dominant — Japan (~85M MAU), Taiwan, Thailand. Webhook-only inbound (LINE doesn't offer a WebSocket gateway). HMAC-SHA256 signature validation on every POST.
 
@@ -15,7 +15,7 @@ Two ways to serve it. `createWebhookServer` mounts an Express route for you; or 
 yourself and hand the parsed events to `adapter.deliver(event)`, which is what makes `GatewayRunner`
 work for a webhook platform.
 
-`lineWebhookVerifier(adapter)` is a validator in the shape `@getloopscale/loopzero/server/webhook` expects
+`lineWebhookVerifier(adapter)` is a validator in the shape `loopzero/server/webhook` expects
 (`(request) => Promise<{ ok: true } | { ok: false; reason }>`), for the framework's `validators`
 map: `validators: { line: lineWebhookVerifier(adapter) }`. It reads the raw body and the
 `x-line-signature` header. The framework does not ship a LINE validator of its own
@@ -25,16 +25,16 @@ provides it.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-sdk @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-line
+pnpm add loopzero-sdk loopzero-gateway loopzero-gateway-line
 pnpm add @line/bot-sdk express
 ```
 
 ## Quick start
 
 ```ts
-import { Agent } from "@getloopscale/loopzero-sdk";
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { LineAdapter, createWebhookServer } from "@getloopscale/loopzero-gateway-line";
+import { Agent } from "loopzero-sdk";
+import { GatewayRunner } from "loopzero-gateway";
+import { LineAdapter, createWebhookServer } from "loopzero-gateway-line";
 
 const adapter = new LineAdapter({
   channelSecret: process.env.LINE_CHANNEL_SECRET!,
@@ -70,14 +70,14 @@ For local dev: `ngrok http 3000` and use the https URL.
 
 ## Channel descriptor
 
-`lineChannel` describes this channel as data, for `createChannels` in `@getloopscale/loopzero-gateway`: a
+`lineChannel` describes this channel as data, for `createChannels` in `loopzero-gateway`: a
 `webhook` channel whose config has a required, secret `channelSecret` and `channelAccessToken`
 and an optional `botUserId` and `requireMention`. Its `webhook` part is how an app with its own
 HTTP route verifies and ingests a request, in process:
 
 ```ts
-import { createChannels, GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { LineAdapter, lineChannel } from "@getloopscale/loopzero-gateway-line";
+import { createChannels, GatewayRunner } from "loopzero-gateway";
+import { LineAdapter, lineChannel } from "loopzero-gateway-line";
 
 const { adapters, rejected } = createChannels([
   {

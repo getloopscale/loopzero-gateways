@@ -1,6 +1,6 @@
 # Mutation testing across the gateways
 
-Run one package: `pnpm --filter @getloopscale/loopzero-gateway-<name> run test:mutation`
+Run one package: `pnpm --filter loopzero-gateway-<name> run test:mutation`
 
 Deliberately outside `test`, so `pnpm -r run test` in CI never pays for it. Each package's
 `stryker.config.json` states its own scope and threshold; this file is the map.

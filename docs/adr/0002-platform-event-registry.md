@@ -20,7 +20,7 @@ and what it actually blocks. Two results shape this decision:
    machinery plus a 2-line exhaustiveness test case — measured by making the edit and running the
    gates, not by reading. The "adding a platform is expensive" argument for reopening is refuted.
 2. **The capability gap is real.** An adapter declared in a project outside this monorepo, compiling
-   against the published `@getloopscale/loopzero-gateway@0.6.1` declaration, fails with
+   against the published `loopzero-gateway@0.6.1` declaration, fails with
    `TS2416 … Type '"signal"' is not assignable to type 'PlatformName'`.
 
 So the reason to reopen is not cost. It is that out-of-repo authorship is impossible, which is

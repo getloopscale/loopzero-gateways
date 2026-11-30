@@ -1,5 +1,5 @@
 /**
- * Pin test for `@getloopscale/loopzero-gateway-matrix` errors (roadmap M0, step 5).
+ * Pin test for `loopzero-gateway-matrix` errors (roadmap M0, step 5).
  * Captures current behavior before the M2 migration onto the core
  * `GatewayConfigurationError` base.
  */

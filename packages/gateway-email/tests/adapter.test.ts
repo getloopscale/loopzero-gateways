@@ -4,7 +4,7 @@
  * Uses fake `IImapClient` + `ISmtpClient` injected via `__imapFactory` / `__smtpFactory`.
  */
 
-import { BasePlatformAdapter, type MessageEvent } from "@getloopscale/loopzero-gateway";
+import { BasePlatformAdapter, type MessageEvent } from "loopzero-gateway";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EmailAdapter } from "../src/adapter.js";
@@ -725,14 +725,14 @@ describe("EmailAdapter", () => {
     });
 
     it("formats From: as name+address when fromName provided", async () => {
-      const { adapter, smtp } = mk({ fromName: "LoopBot" });
+      const { adapter, smtp } = mk({ fromName: "LoopClaw" });
       await adapter.connect();
       await adapter.sendMessage({
         channel: { id: "alice@x.com", type: "dm" },
         text: "hi",
       });
       const from = smtp.sent[0]?.from;
-      expect(from).toEqual({ name: "LoopBot", address: "bot@example.com" });
+      expect(from).toEqual({ name: "LoopClaw", address: "bot@example.com" });
       await adapter.disconnect();
     });
   });

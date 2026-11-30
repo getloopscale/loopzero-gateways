@@ -10,8 +10,8 @@
  * missing, when only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { XAdapter } from "@getloopscale/loopzero-gateway-x";
+import { GatewayRunner } from "loopzero-gateway";
+import { XAdapter } from "loopzero-gateway-x";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

@@ -4,11 +4,11 @@
  * This adapter sends text only, so an outbound carrying attachments is refused rather than sent without its images.
  *
  * The check runs before any other, so a refusal makes no platform call. It lives in this package
- * rather than in `@getloopscale/loopzero-gateway` so that the adapter calls nothing its declared core floor
+ * rather than in `loopzero-gateway` so that the adapter calls nothing its declared core floor
  * lacks; only the `OutboundMessage` type is imported.
  */
 
-import type { OutboundMessage, SendResult } from "@getloopscale/loopzero-gateway";
+import type { OutboundMessage, SendResult } from "loopzero-gateway";
 
 /**
  * `attachments_unsupported` when `out` carries attachments, otherwise `undefined`.

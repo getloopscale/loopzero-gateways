@@ -1,15 +1,15 @@
-# @getloopscale/loopzero-gateway-nextcloud-talk
+# loopzero-gateway-nextcloud-talk
 
 ## 0.4.0
 
 ### Minor Changes
 
-- ec85246: Map HTTP send failures with `sendErrorFromHttp`: 429 is now `rate_limit` with `retryAfterMs`, 401 `auth_failed`, 403 `permission_denied`, 5xx `server_error`, and a rejected fetch `network_error`. The old codes move to `platformCode`: `google_chat_auth_error`, `google_chat_http_error`, `talk_unauthorized`, `talk_bad_request`, `talk_http_error`, `synology_api_error` and `twitch_api_error` (Synology body-level errors are now `platform_error`). Raises the `@getloopscale/loopzero-gateway` peer floor to 0.25.0.
+- ec85246: Map HTTP send failures with `sendErrorFromHttp`: 429 is now `rate_limit` with `retryAfterMs`, 401 `auth_failed`, 403 `permission_denied`, 5xx `server_error`, and a rejected fetch `network_error`. The old codes move to `platformCode`: `google_chat_auth_error`, `google_chat_http_error`, `talk_unauthorized`, `talk_bad_request`, `talk_http_error`, `synology_api_error` and `twitch_api_error` (Synology body-level errors are now `platform_error`). Raises the `loopzero-gateway` peer floor to 0.25.0.
 
 ### Patch Changes
 
-- bdf81aa: Verify webhook signatures with the core `verifyHmac`, and compare the WhatsApp verify token with `safeEqualString`; an empty expected verify token now never matches. Raises the `@getloopscale/loopzero-gateway` peer floor to 0.26.0.
-- 4853f1b: `splitForTalk` now calls core `splitKeepingRows` with the code-point unit instead of its own copy, and the `@getloopscale/loopzero-gateway` peer floor rises from 0.23.0 to 0.26.0. Core cuts at grapheme boundaries, the old copy cut at code points: a part that used to end inside a ZWJ emoji or a flag now ends before it.
+- bdf81aa: Verify webhook signatures with the core `verifyHmac`, and compare the WhatsApp verify token with `safeEqualString`; an empty expected verify token now never matches. Raises the `loopzero-gateway` peer floor to 0.26.0.
+- 4853f1b: `splitForTalk` now calls core `splitKeepingRows` with the code-point unit instead of its own copy, and the `loopzero-gateway` peer floor rises from 0.23.0 to 0.26.0. Core cuts at grapheme boundaries, the old copy cut at code points: a part that used to end inside a ZWJ emoji or a flag now ends before it.
 - ff62df5: Share the split-tables test cases of the three adapters in one module under `shared/`. Tests only; no change to the published code.
 
 ## 0.3.0
@@ -17,7 +17,7 @@
 ### Minor Changes
 
 - be678d9: The `nextcloudTalkChannel` and `synologyChatChannel` descriptors now declare `transport: "webhook"` with a `webhook.handle`, so a host mounts them with `createWebhookHandler`. Nextcloud Talk checks the signature headers over the raw body; Synology Chat checks the outgoing-webhook token in the form body. Statuses match the packages' own routes, and the Express listeners are unchanged.
-- 35d9d91: Export a `ChannelDescriptor` with environment variable bindings: `ircChannel`, `nextcloudTalkChannel` and `nostrChannel`, for use with `createChannels` and `configFromEnv`. The `@getloopscale/loopzero-gateway` peer floor is `>=0.23.0`, the release that adds the `readNumber`, `readList` and `readBooleanString` readers the descriptors call.
+- 35d9d91: Export a `ChannelDescriptor` with environment variable bindings: `ircChannel`, `nextcloudTalkChannel` and `nostrChannel`, for use with `createChannels` and `configFromEnv`. The `loopzero-gateway` peer floor is `>=0.23.0`, the release that adds the `readNumber`, `readList` and `readBooleanString` readers the descriptors call.
 
 ### Patch Changes
 
@@ -33,9 +33,9 @@
 
 ### Minor Changes
 
-- d87e26b: Add `@getloopscale/loopzero-gateway-nextcloud-talk`, a Nextcloud Talk bot adapter.
+- d87e26b: Add `loopzero-gateway-nextcloud-talk`, a Nextcloud Talk bot adapter.
 
-  `@getloopscale/loopzero-gateway-nextcloud-talk` (first release) exports `NextcloudTalkAdapter`, which runs as a
+  `loopzero-gateway-nextcloud-talk` (first release) exports `NextcloudTalkAdapter`, which runs as a
   Talk bot. Its webhook route (default port 3000, path `/nextcloud-talk`, or the caller's own Express app
   given as `app`) accepts a request only when `x-nextcloud-talk-signature` is the hex
   HMAC-SHA256 of `x-nextcloud-talk-random` followed by the raw body under the bot secret, compared
@@ -51,7 +51,7 @@
   The constructor throws on a secret outside 40 to 128 characters.
   `splitForTalk` and `TALK_MAX_LENGTH` (the splitter), `talkSignature` and `verifyTalkSignature`, and
   `talkBodyToMessageEvent` are exported. The package has no runtime dependencies (`express` is a
-  peer) and requires `@getloopscale/loopzero-gateway` 0.12.0 or later, the first version with the
+  peer) and requires `loopzero-gateway` 0.12.0 or later, the first version with the
   `nextcloud_talk` key.
 
 ### Patch Changes

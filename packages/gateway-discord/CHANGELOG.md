@@ -4,13 +4,13 @@
 
 ### Minor Changes
 
-- c0a55b8: `MessageEvent` gains an optional `addressed` flag, set by these adapters on group and thread events whether or not `requireMention` is on, and `@getloopscale/loopzero-gateway` adds `groupActivationHook({ mode, modeFor? })`, which blocks unaddressed group messages per chat.
+- c0a55b8: `MessageEvent` gains an optional `addressed` flag, set by these adapters on group and thread events whether or not `requireMention` is on, and `loopzero-gateway` adds `groupActivationHook({ mode, modeFor? })`, which blocks unaddressed group messages per chat.
 
 ## 0.9.0
 
 ### Minor Changes
 
-- 73a9b87: Send errors use the shared `SendErrorCode` strings. Discord and Telegram `rate_limited` is now `rate_limit`, and Slack, Discord and Telegram `no_permission` is now `permission_denied`. A rate limit carries `retryAfterMs` when the platform reports it (Slack `retry_after`, Telegram `parameters.retry_after`, discord.js `RateLimitError`), and a permission error keeps the platform's own code in `platformCode`. The `@getloopscale/loopzero-gateway` peer range is now `>=0.25.0`.
+- 73a9b87: Send errors use the shared `SendErrorCode` strings. Discord and Telegram `rate_limited` is now `rate_limit`, and Slack, Discord and Telegram `no_permission` is now `permission_denied`. A rate limit carries `retryAfterMs` when the platform reports it (Slack `retry_after`, Telegram `parameters.retry_after`, discord.js `RateLimitError`), and a permission error keeps the platform's own code in `platformCode`. The `loopzero-gateway` peer range is now `>=0.25.0`.
 
 ## 0.8.1
 
@@ -64,7 +64,7 @@
 
 - 3f1788d: Send an image from a gateway handler, and refuse it wherever a platform cannot show one.
 
-  `@getloopscale/loopzero-gateway` exports `OutboundAttachment` (`kind: "image"`, `mediaType`, `data`, optional
+  `loopzero-gateway` exports `OutboundAttachment` (`kind: "image"`, `mediaType`, `data`, optional
   `filename`). `OutboundMessage` gains an optional `attachments` list, `ctx.reply(text, { attachments })`
   carries it to the adapter (an empty list is left out), and `BasePlatformAdapter` declares
   `supportsAttachments`, `false` by default. `DeliveryRouter.send` takes the same `attachments`
@@ -72,7 +72,7 @@
   `attachments_unsupported`, with no `sendMessage` call, when the adapter does not declare
   `supportsAttachments`.
 
-  `@getloopscale/loopzero-gateway-telegram` reports `supportsAttachments: true` and sends each image through
+  `loopzero-gateway-telegram` reports `supportsAttachments: true` and sends each image through
   `sendPhoto`, the text as the first photo's caption up to 1024 UTF-16 units and after the photos
   when longer. A non-image kind is refused as `attachments_unsupported`; a missing image, more
   than 10 images or an image over 10 MiB as `invalid_attachment`; all with no request.
@@ -115,7 +115,7 @@
   `#alias` the adapter never resolved costs one lookup before the edit. Teams and Matrix do not
   retry a refused markup as plain text on an edit, as they do on a send.
 
-  The six adapters keep `>=0.9.0` as their peer range on `@getloopscale/loopzero-gateway` in this release. At run
+  The six adapters keep `>=0.9.0` as their peer range on `loopzero-gateway` in this release. At run
   time they work against any core in that range, since no adapter calls the base `editMessage`. Their
   sources declare both members with `override`, so building them against a core older than this one
   reports TS4113. The floor rises to this core in the next release, once it is on npm
@@ -151,7 +151,7 @@
 
 ### Patch Changes
 
-- 1e215ab: The peer floor on `@getloopscale/loopzero-gateway` is `>=0.9.0`, which is what these packages have needed since
+- 1e215ab: The peer floor on `loopzero-gateway` is `>=0.9.0`, which is what these packages have needed since
   they gained `deliver`.
 
   `deliver` and `runHandler` arrived in the core at 0.9.0, and the previous release shipped these
@@ -170,7 +170,7 @@
 
 ### Minor Changes
 
-- b38172b: **The peer floor on `@getloopscale/loopzero-gateway` rises with this release.** Every adapter now implements
+- b38172b: **The peer floor on `loopzero-gateway` rises with this release.** Every adapter now implements
   `deliver` over `runHandler`, and neither exists in an older core — an adapter installed against one
   does not build. `dep-check` caught that by building the whole workspace against the floor each
   package claimed, which is the one thing a version range cannot tell you by reading it.
@@ -232,13 +232,13 @@
 
 ### Patch Changes
 
-- Drop the unused `@getloopscale/loopzero-sdk` peer dependency, so a LoopZero app can install an adapter.
+- Drop the unused `loopzero-sdk` peer dependency, so a LoopZero app can install an adapter.
 
-  Every adapter declared `peer @getloopscale/loopzero-sdk@^2.18.0` and imported the SDK in **zero** source files.
-  The framework ships `@getloopscale/loopzero-sdk@4.x`, so `npm install @getloopscale/loopzero-gateway-line` into a LoopZero app
+  Every adapter declared `peer loopzero-sdk@^2.18.0` and imported the SDK in **zero** source files.
+  The framework ships `loopzero-sdk@4.x`, so `npm install loopzero-gateway-line` into a LoopZero app
   failed outright with `ERESOLVE`.
 
-  The core's range was widened in `@getloopscale/loopzero-gateway@0.7.0`, which was not enough on its own: an
+  The core's range was widened in `loopzero-gateway@0.7.0`, which was not enough on its own: an
   adapter's own manifest still carried the pin, so installing one still failed even against the fixed
   core. Measured in a real app before and after.
 
@@ -262,7 +262,7 @@
 
   The text says what each symbol is for and what constrains it, not what its name already says. `TelegramAdapter` records that a bot cannot enumerate its chats nor speak into one that has not spoken first. `DiscordAdapter` records that reading message content needs a privileged intent enabled in the developer portal, without which every `event.text` arrives empty and nothing says why. `WhatsAppWebBackend` records that it is unofficial and can get a number banned. `shouldDispatchSyncEvent` records that Matrix replays history on sync, which is why a freshly started bot would otherwise answer every message it can still see.
 
-  **`gateway-slack`'s README documented a type that does not exist.** Its usage example imported `GatewayMessageEvent` from `@getloopscale/loopzero-gateway`. That name is an internal alias inside the Discord and Telegram adapters (`MessageEvent as GatewayMessageEvent`), never an export. A reader who copied the example got code that did not compile. It now imports `MessageEvent`, which is what `onInbound` actually hands the handler.
+  **`gateway-slack`'s README documented a type that does not exist.** Its usage example imported `GatewayMessageEvent` from `loopzero-gateway`. That name is an internal alias inside the Discord and Telegram adapters (`MessageEvent as GatewayMessageEvent`), never an export. A reader who copied the example got code that did not compile. It now imports `MessageEvent`, which is what `onInbound` actually hands the handler.
 
   Two docblocks that attached to nothing were reattached: `acquirePidLock` in `gateway-whatsapp` had its documentation stranded thirty lines above, over a different function, and shipped undocumented as a result.
 
@@ -322,29 +322,29 @@
 
 ### Patch Changes
 
-- e926cd9: Align the gateway cluster to the hardened `@getloopscale/loopzero-sdk` 2.18.0 Harness (ecosystem M6). Bumped the `@getloopscale/loopzero-sdk` peer + dev dependency from `^1.9.0` to `^2.18.0` across all 11 packages. The only consumed SDK surface is `Security.redact` (in the gateway core runner) — a stable public API (ADR D68) unchanged across 1.x→2.x — so the alignment is a pin bump, not a migration. Validated: all 11 packages typecheck + build + test green against 2.18.0 (543 tests passed). No dead/unwired surfaces (`no-stubs-no-mocks-no-wired` checklist clean).
+- e926cd9: Align the gateway cluster to the hardened `loopzero-sdk` 2.18.0 Harness (ecosystem M6). Bumped the `loopzero-sdk` peer + dev dependency from `^1.9.0` to `^2.18.0` across all 11 packages. The only consumed SDK surface is `Security.redact` (in the gateway core runner) — a stable public API (ADR D68) unchanged across 1.x→2.x — so the alignment is a pin bump, not a migration. Validated: all 11 packages typecheck + build + test green against 2.18.0 (543 tests passed). No dead/unwired surfaces (`no-stubs-no-mocks-no-wired` checklist clean).
 
 ## 2.0.0
 
 ### Patch Changes
 
 - Updated dependencies
-  - @getloopscale/loopzero-sdk@1.3.0
-  - @getloopscale/loopzero-gateway@2.0.0
+  - loopzero-sdk@1.3.0
+  - loopzero-gateway@2.0.0
 
 ## 1.0.0
 
 ### Patch Changes
 
 - Updated dependencies
-  - @getloopscale/loopzero-sdk@1.2.0
-  - @getloopscale/loopzero-gateway@1.0.0
+  - loopzero-sdk@1.2.0
+  - loopzero-gateway@1.0.0
 
 ## [0.1.0] — 2026-05-20
 
 ### Added
 
-- Initial release. `DiscordAdapter` wraps discord.js in the `@getloopscale/loopzero-gateway` `BasePlatformAdapter` contract.
+- Initial release. `DiscordAdapter` wraps discord.js in the `loopzero-gateway` `BasePlatformAdapter` contract.
 - Default intents include `MessageContent` so `msg.content` is delivered (EC-C silent-failure guard).
 - Bot-to-bot messages auto-ignored (`msg.author.bot === true`).
 - WebSocket Gateway mode only (ADR D179).

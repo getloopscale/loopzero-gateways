@@ -25,7 +25,7 @@ async function loadOnMessage(allowed: string | undefined): Promise<OnMessage> {
   if (block === undefined) throw new Error("core README has no WhatsApp ts block");
   const source = block
     .split("\n")
-    .filter((l) => !/^import .* from "@getloopscale\/loopzero\//.test(l))
+    .filter((l) => !/^import .* from "loopzero\//.test(l))
     .join("\n");
   const cut = source.slice(0, source.indexOf("const handle"));
   const target = JSON.stringify(join(PACKAGE_DIR, "src", "index.ts"));
@@ -34,7 +34,7 @@ async function loadOnMessage(allowed: string | undefined): Promise<OnMessage> {
   const file = join(dir, "route.ts");
   writeFileSync(
     file,
-    `// biome-ignore-all lint: generated from README.md\n${cut.replace('from "@getloopscale/loopzero-gateway-whatsapp"', `from ${target}`)}\nexport { onMessage };`,
+    `// biome-ignore-all lint: generated from README.md\n${cut.replace('from "loopzero-gateway-whatsapp"', `from ${target}`)}\nexport { onMessage };`,
   );
   process.env.WHATSAPP_ACCESS_TOKEN = "t";
   process.env.WHATSAPP_PHONE_NUMBER_ID = "PNID";

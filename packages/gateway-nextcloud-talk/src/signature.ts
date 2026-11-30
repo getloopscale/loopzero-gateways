@@ -11,7 +11,7 @@
 
 import { createHmac } from "node:crypto";
 
-import { verifyHmac } from "@getloopscale/loopzero-gateway";
+import { verifyHmac } from "loopzero-gateway";
 
 /**
  * Hex HMAC-SHA256 of `random + payload` under `secret`.

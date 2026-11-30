@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-feishu-lark",
+  "name": "loopzero-gateway-feishu-lark",
   "version": "0.1.0",
-  "description": "Feishu/Lark platform adapter for @getloopscale/loopzero-gateway, over the open platform SDK's long connection.",
+  "description": "Feishu/Lark platform adapter for loopzero-gateway, over the open platform SDK's long connection.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -42,7 +42,7 @@
   },
   "peerDependencies": {
     "@larksuiteoapi/node-sdk": "^1.76.0",
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.1.0 <1.0.0"
   },
   "peerDependenciesMeta": {
     "@larksuiteoapi/node-sdk": {
@@ -51,7 +51,7 @@
   },
   "devDependencies": {
     "@larksuiteoapi/node-sdk": "1.76.0",
-    "@getloopscale/loopzero-gateway": "workspace:*",
+    "loopzero-gateway": "workspace:*",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11"

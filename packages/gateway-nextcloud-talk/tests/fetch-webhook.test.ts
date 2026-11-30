@@ -1,6 +1,6 @@
 /** The Nextcloud Talk descriptor's webhook driven through `createWebhookHandler` with real Requests. */
 
-import { type ChannelDescriptor, createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
+import { type ChannelDescriptor, createChannels, createWebhookHandler } from "loopzero-gateway";
 import { describe, expect, it, vi } from "vitest";
 
 import { nextcloudTalkChannel } from "../src/channel.js";

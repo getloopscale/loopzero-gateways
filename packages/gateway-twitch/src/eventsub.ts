@@ -6,7 +6,7 @@
  * `{ metadata: { message_id, message_type, subscription_type? }, payload }`.
  */
 
-import { ReconnectBackoff } from "@getloopscale/loopzero-gateway";
+import { ReconnectBackoff } from "loopzero-gateway";
 
 import type { TwitchSocket } from "./types.js";
 

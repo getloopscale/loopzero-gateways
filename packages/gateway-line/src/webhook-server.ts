@@ -7,13 +7,13 @@
  * @public
  */
 
+import type { Express, Request, Response } from "express";
 import {
   DEFAULT_WEBHOOK_MAX_BYTES,
   listenerLifecycle,
   loadPeer,
   rawBodyCapture,
-} from "@getloopscale/loopzero-gateway";
-import type { Express, Request, Response } from "express";
+} from "loopzero-gateway";
 import type { LineAdapter } from "./adapter.js";
 
 import { isEnvelope } from "./envelope.js";
@@ -104,7 +104,7 @@ export async function createWebhookServer(opts: WebhookServerOptions): Promise<W
     handlerFactory(opts.adapter),
   );
 
-  // The lifecycle — and the latches that make a restart a restart — live in `@getloopscale/loopzero-gateway`,
+  // The lifecycle — and the latches that make a restart a restart — live in `loopzero-gateway`,
   // written once. They were duplicated here and in gateway-sms, and the same write-once bug had to
   // be fixed in both files by one commit, which is what made the duplication a defect (#89).
   return listenerLifecycle({ app, port: opts.port ?? 3000, injected: opts.app !== undefined });

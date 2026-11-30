@@ -1,7 +1,7 @@
 /**
  * The adapter cases the WeCom and WeChat packages share: the token endpoint, `sendMessage`, the
  * webhook flow and the runner round trip. A package's test file passes its own vitest and
- * `@getloopscale/loopzero-gateway` functions in, because this file sits outside every package and resolves
+ * `loopzero-gateway` functions in, because this file sits outside every package and resolves
  * neither; what differs (fixtures, endpoints, signing) stays in the package's file.
  */
 

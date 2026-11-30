@@ -32,7 +32,7 @@
  *     same `.env`. It now verifies LINE's HMAC before parsing. See
  *     `src/line-capture.ts`.
  *
- * Run: pnpm --filter @getloopscale/loopzero-gateway-integration capture:line
+ * Run: pnpm --filter loopzero-gateway-integration capture:line
  */
 
 import { spawn } from "node:child_process";
@@ -190,7 +190,7 @@ try {
       `LINE_TEST_USER_ID=${userId}`,
       "",
       "Written to integration/.env. Add the same value as a repository secret, then run:",
-      "  pnpm --filter @getloopscale/loopzero-gateway-integration exec vitest run tests/line",
+      "  pnpm --filter loopzero-gateway-integration exec vitest run tests/line",
       "",
       "The tunnel is gone; the id is permanent, so this never needs running again.",
       "",

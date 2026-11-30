@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-google-chat
+# loopzero-gateway-google-chat
 
-Google Chat platform adapter for [`@getloopscale/loopzero-gateway`](../gateway).
+Google Chat platform adapter for [`loopzero-gateway`](../gateway).
 
 A Chat app receives each interaction as an HTTPS request from Google, and replies through the
 Chat REST API. The adapter verifies every request's Google-signed token with keys it reads
@@ -32,8 +32,8 @@ registered.
 ## Mount the route
 
 ```ts
-import { createChannels, createWebhookHandler } from "@getloopscale/loopzero-gateway";
-import { googleChatChannel } from "@getloopscale/loopzero-gateway-google-chat";
+import { createChannels, createWebhookHandler } from "loopzero-gateway";
+import { googleChatChannel } from "loopzero-gateway-google-chat";
 
 const { channels } = createChannels([{ descriptor: googleChatChannel, config }]);
 const handle = createWebhookHandler({ channels, isStarted: () => true });
@@ -43,14 +43,14 @@ const handle = createWebhookHandler({ channels, isStarted: () => true });
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-google-chat express
+pnpm add loopzero-gateway loopzero-gateway-google-chat express
 ```
 
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { GoogleChatAdapter } from "@getloopscale/loopzero-gateway-google-chat";
+import { GatewayRunner } from "loopzero-gateway";
+import { GoogleChatAdapter } from "loopzero-gateway-google-chat";
 
 const adapter = new GoogleChatAdapter({
   serviceAccountEmail: process.env.GOOGLE_CHAT_SERVICE_ACCOUNT_EMAIL!,
@@ -169,12 +169,12 @@ account or service-account credentials are available. This package is not claime
 To complete that check, configure a Chat app and its service account, expose the quick-start
 endpoint over HTTPS, add the app to a space, and send it a unique message. Record the date,
 received message resource name, and visible reply resource name (never credentials) after
-confirming the reply appears in that space. LoopBot integration also remains unverified here.
+confirming the reply appears in that space. LoopClaw integration also remains unverified here.
 
 ## Channel descriptor
 
 `googleChatChannel` describes the channel as data, for `createChannels` and `configFromEnv` from
-`@getloopscale/loopzero-gateway`.
+`loopzero-gateway`.
 
 | Field | Env | Required | Secret |
 | --- | --- | --- | --- |
@@ -192,8 +192,8 @@ key required); `selectVariant(googleChatChannel, "file")` is the shape that requ
 `"listener"` (default) or `"external"`.
 
 ```ts
-import { configFromEnv, createChannels, selectVariant } from "@getloopscale/loopzero-gateway";
-import { googleChatChannel } from "@getloopscale/loopzero-gateway-google-chat";
+import { configFromEnv, createChannels, selectVariant } from "loopzero-gateway";
+import { googleChatChannel } from "loopzero-gateway-google-chat";
 
 const descriptor = selectVariant(googleChatChannel, "file"); // or "inline"
 const { config } = configFromEnv(descriptor, process.env, "APP_");

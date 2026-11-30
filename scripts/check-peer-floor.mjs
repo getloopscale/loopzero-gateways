@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Install every publishable adapter against the EXACT `@getloopscale/loopzero-gateway` its peer range names as
+ * Install every publishable adapter against the EXACT `loopzero-gateway` its peer range names as
  * its floor, and import it. npm accepts any version the range allows, so a floor below the core
  * that ships what the adapter imports installs cleanly and then fails at import time (#422).
  *
  * Usage:
  *   node scripts/check-peer-floor.mjs                       every adapter in packages/ (build first)
  *   node scripts/check-peer-floor.mjs --only gateway-zalo   one workspace adapter
- *   node scripts/check-peer-floor.mjs --adapter @getloopscale/loopzero-gateway-zalo@0.1.0 --core 0.12.0
+ *   node scripts/check-peer-floor.mjs --adapter loopzero-gateway-zalo@0.1.0 --core 0.12.0
  *                                                           a published adapter against a chosen core
  *
  * Needs network access to the npm registry. Exits non-zero when any import fails.
@@ -19,7 +19,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const CORE = "@getloopscale/loopzero-gateway";
+const CORE = "loopzero-gateway";
 
 /** The exact version a `>=X.Y.Z <N` range names as its floor, or `undefined`. */
 export function floorOf(range) {

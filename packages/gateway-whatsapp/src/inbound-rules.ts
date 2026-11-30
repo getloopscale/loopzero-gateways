@@ -9,7 +9,7 @@
  * `decideInbound`, so there is one rule set to keep.
  */
 
-import type { WhatsAppMessageEvent } from "@getloopscale/loopzero-gateway";
+import type { WhatsAppMessageEvent } from "loopzero-gateway";
 
 import { isSenderAllowed } from "./allowlist.js";
 import type { WhatsAppInboundEvent } from "./backend-types.js";

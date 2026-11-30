@@ -1,4 +1,4 @@
-import { BasePlatformAdapter, type OutboundMessage, type SendResult } from "@getloopscale/loopzero-gateway";
+import { BasePlatformAdapter, type OutboundMessage, type SendResult } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import {

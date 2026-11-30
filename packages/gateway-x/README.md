@@ -1,15 +1,15 @@
-# @getloopscale/loopzero-gateway-x
+# loopzero-gateway-x
 
-X (Twitter) platform adapter for [`@getloopscale/loopzero-gateway`](../gateway). Mentions of the bot account are
+X (Twitter) platform adapter for [`loopzero-gateway`](../gateway). Mentions of the bot account are
 polled from the X API v2 and become group-thread conversations, with the tweets they reply to and
 the tweet they quote. Replies are public replies. No DMs, likes or media uploads.
 
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { createFileCredentialStore } from "@getloopscale/loopzero-gateway";
-import { XAdapter } from "@getloopscale/loopzero-gateway-x";
+import { GatewayRunner } from "loopzero-gateway";
+import { createFileCredentialStore } from "loopzero-gateway";
+import { XAdapter } from "loopzero-gateway-x";
 
 const adapter = new XAdapter({
   userId: process.env.X_USER_ID!,
@@ -29,7 +29,7 @@ await runner.start();
 ## Keeping the rotated refresh token
 
 X rotates the refresh token on every refresh and the old one stops working. Pass a
-`credentialStore` (`createFileCredentialStore(dir)` from `@getloopscale/loopzero-gateway`) and the adapter reads
+`credentialStore` (`createFileCredentialStore(dir)` from `loopzero-gateway`) and the adapter reads
 the saved token before its first refresh (it wins over `refreshToken`) and saves each new one.
 `credentialKey` names the entry; the default is `x-refresh-token:<userId>`. `onRefreshToken` is
 still called.
@@ -55,12 +55,12 @@ Status: unverified against the live X API; wire shapes are written from X's publ
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `280` (the splitter limit) and `threads` is `false`. See `@getloopscale/loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `280` (the splitter limit) and `threads` is `false`. See `loopzero-gateway` for the field meanings.
 
 ## Channel descriptor
 
 `xChannel` describes the channel as data, for `createChannels` and `configFromEnv` from
-`@getloopscale/loopzero-gateway`.
+`loopzero-gateway`.
 
 | Field | Env | Required | Secret |
 | --- | --- | --- | --- |
@@ -74,8 +74,8 @@ Status: unverified against the live X API; wire shapes are written from X's publ
 | `guestDailyLimit` | `X_GUEST_DAILY_LIMIT` | no | no |
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { xChannel } from "@getloopscale/loopzero-gateway-x";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { xChannel } from "loopzero-gateway-x";
 
 const { config, missing } = configFromEnv(xChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([

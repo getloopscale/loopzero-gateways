@@ -21,7 +21,7 @@ const props = () =>
 test("sonar:scan builds gateway, generates coverage, then runs the pinned scanner, in that order", () => {
   const { scripts } = JSON.parse(read("package.json"));
   expect(scripts["sonar:scan"].split("&&").map((s) => s.trim())).toEqual([
-    "pnpm --filter @getloopscale/loopzero-gateway build",
+    "pnpm --filter loopzero-gateway build",
     "pnpm coverage:sonar",
     SCANNER,
   ]);

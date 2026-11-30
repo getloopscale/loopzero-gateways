@@ -19,7 +19,7 @@ import {
   type RpcNotification,
   type RpcOutcome,
   type SendResult,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 
 import { mapSendError } from "./errors.js";
 import { type IMessageRow, imessageRowToMessageEvent } from "./normalize.js";

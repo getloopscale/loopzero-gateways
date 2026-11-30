@@ -12,8 +12,8 @@
 
 import { spawnSync } from "node:child_process";
 
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
-import { SignalAdapter } from "@getloopscale/loopzero-gateway-signal";
+import type { MessageEvent } from "loopzero-gateway";
+import { SignalAdapter } from "loopzero-gateway-signal";
 import { describe, expect, it } from "vitest";
 
 import {

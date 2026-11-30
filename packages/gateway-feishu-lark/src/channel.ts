@@ -5,7 +5,7 @@
  * `.d.ts` must not name core types an older peer lacks.
  */
 
-import { GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError } from "loopzero-gateway";
 import { FeishuLarkAdapter } from "./adapter.js";
 
 type Config = Readonly<Record<string, unknown>>;

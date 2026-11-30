@@ -21,7 +21,7 @@ import { createHmac } from "node:crypto";
 import { createServer } from "node:http";
 
 import { messagingApi } from "@line/bot-sdk";
-import { LineAdapter } from "@getloopscale/loopzero-gateway-line";
+import { LineAdapter } from "loopzero-gateway-line";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

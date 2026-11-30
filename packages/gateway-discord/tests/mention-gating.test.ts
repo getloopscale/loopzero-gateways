@@ -1,4 +1,4 @@
-import type { DiscordMessageEvent, MessageEvent } from "@getloopscale/loopzero-gateway";
+import type { DiscordMessageEvent, MessageEvent } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DiscordAdapter, type DiscordAdapterOptions } from "../src/adapter.js";

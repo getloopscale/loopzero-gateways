@@ -1,10 +1,10 @@
-# @getloopscale/loopzero-gateway-irc
+# loopzero-gateway-irc
 
 ## 0.3.0
 
 ### Minor Changes
 
-- 35d9d91: Export a `ChannelDescriptor` with environment variable bindings: `ircChannel`, `nextcloudTalkChannel` and `nostrChannel`, for use with `createChannels` and `configFromEnv`. The `@getloopscale/loopzero-gateway` peer floor is `>=0.23.0`, the release that adds the `readNumber`, `readList` and `readBooleanString` readers the descriptors call.
+- 35d9d91: Export a `ChannelDescriptor` with environment variable bindings: `ircChannel`, `nextcloudTalkChannel` and `nostrChannel`, for use with `createChannels` and `configFromEnv`. The `loopzero-gateway` peer floor is `>=0.23.0`, the release that adds the `readNumber`, `readList` and `readBooleanString` readers the descriptors call.
 
 ### Patch Changes
 
@@ -20,9 +20,9 @@
 
 ### Minor Changes
 
-- 2457568: Add `@getloopscale/loopzero-gateway-irc`, an IRC adapter.
+- 2457568: Add `loopzero-gateway-irc`, an IRC adapter.
 
-  `@getloopscale/loopzero-gateway-irc` (first release) exports `IrcAdapter`, which speaks the IRC line protocol
+  `loopzero-gateway-irc` (first release) exports `IrcAdapter`, which speaks the IRC line protocol
   itself over `node:tls` (port 6697 by default) or `node:net`. `connect()` sends `PASS` when a
   server password is set, negotiates SASL PLAIN when `saslPassword` is set (ending with `CAP END`
   after numeric 903), retries a nick in use with `_` up to 3 times, joins every channel and returns
@@ -37,7 +37,7 @@
   exported. A send answers once the socket has taken the write, and returns `irc_write_error` when
   the socket refuses it (EPIPE on a half-closed connection). A send returns no `messageId`, since
   baseline IRC has none. The package has no runtime
-  dependencies and requires `@getloopscale/loopzero-gateway` 0.12.0 or later, the first version with the `irc`
+  dependencies and requires `loopzero-gateway` 0.12.0 or later, the first version with the `irc`
   key.
 
 ### Patch Changes

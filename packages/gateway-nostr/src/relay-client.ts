@@ -10,7 +10,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { ReconnectBackoff, SeenIds } from "@getloopscale/loopzero-gateway";
+import { ReconnectBackoff, SeenIds } from "loopzero-gateway";
 import type { Filter } from "nostr-tools/filter";
 import type { NostrEvent } from "nostr-tools/pure";
 import { isEvent, messageOf, parseFrame, resubscribeFilters } from "./relay-frames.js";

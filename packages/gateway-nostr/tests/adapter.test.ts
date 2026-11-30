@@ -1,4 +1,4 @@
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
+import type { MessageEvent } from "loopzero-gateway";
 import type { Filter } from "nostr-tools/filter";
 import { encrypt, getConversationKey } from "nostr-tools/nip44";
 import { createRumor, createSeal, createWrap } from "nostr-tools/nip59";

@@ -3,7 +3,7 @@ import { TelegramAdapter } from "../src/adapter.js";
 import { telegramChannel } from "../src/channel.js";
 import { ConfigurationError } from "../src/errors.js";
 
-const ME = { id: 42, is_bot: true, first_name: "B", username: "LoopBot" };
+const ME = { id: 42, is_bot: true, first_name: "B", username: "LoopClaw" };
 
 function make(requireMention?: boolean, identity = true) {
   const adapter = new TelegramAdapter({
@@ -57,11 +57,11 @@ describe("requireMention", () => {
 
     it(`${path}: dispatches mention, reply to bot, command and DM`, async () => {
       const c = make(true);
-      await send(c, message("group", "hi @loopbot"));
+      await send(c, message("group", "hi @loopclaw"));
       await send(c, message("group", "hi", 42));
       await send(c, message("group", "/help"));
       await send(c, message("private", "plain"));
-      expect(c.seen).toEqual(["hi @loopbot", "hi", "/help", "plain"]);
+      expect(c.seen).toEqual(["hi @loopclaw", "hi", "/help", "plain"]);
     });
 
     it(`${path}: a reply to someone else is dropped`, async () => {
@@ -81,8 +81,8 @@ describe("requireMention", () => {
     unknownIdentity(`${path}: unknown identity drops with one stderr line`, async () => {
       const c = make(true, false);
       const write = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-      await send(c, message("group", "@loopbot"));
-      await send(c, message("group", "@loopbot"));
+      await send(c, message("group", "@loopclaw"));
+      await send(c, message("group", "@loopclaw"));
       const lines = write.mock.calls.filter((a) => String(a[0]).includes("requireMention"));
       write.mockRestore();
       expect(c.seen).toEqual([]);
@@ -96,7 +96,7 @@ describe("requireMention", () => {
     c.adapter.onInbound(async (e) => {
       events.push(e.addressed);
     });
-    await polled(c.bot, message("group", "hi @loopbot"));
+    await polled(c.bot, message("group", "hi @loopclaw"));
     await polled(c.bot, message("group", "hello"));
     await polled(c.bot, message("private", "plain"));
     expect(events).toEqual([true, false, undefined]);

@@ -1,5 +1,5 @@
 /**
- * `WhatsAppAdapter` — WhatsApp platform adapter for `@getloopscale/loopzero-gateway`
+ * `WhatsAppAdapter` — WhatsApp platform adapter for `loopzero-gateway`
  * (Adoption Roadmap v1.4 #2; ADRs D303-D314).
  *
  * Multi-backend (Cloud + Web) — backend chosen via `WhatsAppAdapterOptions.backend`.
@@ -16,7 +16,7 @@ import {
   type OutboundMessage,
   type SendResult,
   type WhatsAppMessageEvent,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { parseAllowedSenders } from "./allowlist.js";
 import { WhatsAppBaileysBackend } from "./backend/baileys/index.js";
 import { WhatsAppCloudBackend } from "./backend/cloud/index.js";

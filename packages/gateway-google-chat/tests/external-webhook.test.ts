@@ -1,4 +1,4 @@
-import { GatewayConfigurationError, type MessageEvent } from "@getloopscale/loopzero-gateway";
+import { GatewayConfigurationError, type MessageEvent } from "loopzero-gateway";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GoogleChatAdapter } from "../src/index.js";

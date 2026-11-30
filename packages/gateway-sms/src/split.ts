@@ -19,7 +19,7 @@
  * @internal
  */
 
-import { chunkByGrapheme, splitKeepingRows } from "@getloopscale/loopzero-gateway";
+import { chunkByGrapheme, splitKeepingRows } from "loopzero-gateway";
 
 /**
  * Width of `"(i/total) "` when `i` has as many digits as `total` — the widest

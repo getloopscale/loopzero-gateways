@@ -31,7 +31,7 @@
  *
  * @module
  */
-import { Security } from "@getloopscale/loopzero-sdk";
+import { Security } from "loopzero-sdk";
 
 /** A credential shape this module masks, and the cost of matching it. */
 export interface CoveredShape {

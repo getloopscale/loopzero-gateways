@@ -8,7 +8,7 @@ import type {
   RealtimeBotOptions,
   RealtimeSocket,
   RealtimeSocketFactory,
-} from "@getloopscale/loopzero-gateway-bot-realtime";
+} from "loopzero-gateway-bot-realtime";
 
 /**
  * The part of a WebSocket the adapter uses. Node 22's global `WebSocket` satisfies it.

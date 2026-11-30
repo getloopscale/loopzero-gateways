@@ -1,7 +1,7 @@
 {
-  "name": "@getloopscale/loopzero-gateway-agent",
+  "name": "loopzero-gateway-agent",
   "version": "0.1.0",
-  "description": "Agent bridge for @getloopscale/loopzero-gateway: run a LoopZero SDK agent turn to text and deliver text to a channel rendered for its platform.",
+  "description": "Agent bridge for loopzero-gateway: run a LoopZero SDK agent turn to text and deliver text to a channel rendered for its platform.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -41,15 +41,15 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@getloopscale/loopzero-gateway": ">=0.1.0 <1.0.0",
-    "@getloopscale/loopzero-presenter": ">=0.1.0 <1.0.0",
-    "@getloopscale/loopzero-sdk": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.1.0 <1.0.0",
+    "loopzero-presenter": ">=0.1.0 <1.0.0",
+    "loopzero-sdk": ">=0.1.0 <1.0.0"
   },
   "devDependencies": {
-    "@getloopscale/loopzero-agents": "0.1.0",
-    "@getloopscale/loopzero-gateway": "workspace:*",
-    "@getloopscale/loopzero-presenter": "^0.1.0",
-    "@getloopscale/loopzero-sdk": "^0.1.0",
+    "loopzero-agents": "0.1.0",
+    "loopzero-gateway": "workspace:*",
+    "loopzero-presenter": "^0.1.0",
+    "loopzero-sdk": "^0.1.0",
     "tsup": "^8.5.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.11"

@@ -11,7 +11,7 @@
 
 import crypto from "node:crypto";
 
-import { verifyHmac } from "@getloopscale/loopzero-gateway";
+import { verifyHmac } from "loopzero-gateway";
 
 export function computeLineSignature(channelSecret: string, rawBody: string): string {
   return crypto.createHmac("sha256", channelSecret).update(rawBody, "utf8").digest("base64");

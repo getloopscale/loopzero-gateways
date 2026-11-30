@@ -2,7 +2,7 @@
  * The Twitch HTTP calls: the token validator, EventSub subscriptions and Send Chat Message.
  */
 
-import { type SendError, sendErrorFromHttp } from "@getloopscale/loopzero-gateway";
+import { type SendError, sendErrorFromHttp } from "loopzero-gateway";
 
 import type { FetchLike } from "./types.js";
 

@@ -1,4 +1,4 @@
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
+import { GatewayRunner } from "loopzero-gateway";
 import { expect, it } from "vitest";
 import { IMessageAdapter } from "../src/index.js";
 import { fakeSpawn, until } from "./fake-child.js";

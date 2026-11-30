@@ -1,6 +1,6 @@
-# @getloopscale/loopzero-gateway-twitch
+# loopzero-gateway-twitch
 
-Twitch chat platform adapter for [`@getloopscale/loopzero-gateway`](../gateway): chat messages arrive over an
+Twitch chat platform adapter for [`loopzero-gateway`](../gateway): chat messages arrive over an
 EventSub WebSocket and replies go out through Helix Send Chat Message.
 
 ## How inbound arrives
@@ -11,7 +11,7 @@ EventSub WebSocket and replies go out through Helix Send Chat Message.
 ## Install
 
 ```bash
-pnpm add @getloopscale/loopzero-gateway @getloopscale/loopzero-gateway-twitch
+pnpm add loopzero-gateway loopzero-gateway-twitch
 ```
 
 The package has no runtime dependencies: the socket is Node's global `WebSocket` (Node 22.12 or
@@ -20,8 +20,8 @@ later) and Helix is called with `fetch`.
 ## Quick start
 
 ```ts
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { TwitchAdapter } from "@getloopscale/loopzero-gateway-twitch";
+import { GatewayRunner } from "loopzero-gateway";
+import { TwitchAdapter } from "loopzero-gateway-twitch";
 
 const adapter = new TwitchAdapter({
   accessToken: process.env.TWITCH_ACCESS_TOKEN ?? "",
@@ -79,15 +79,15 @@ This status is not evidence of a shipped real-account surface.
 
 ## Capabilities
 
-`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `@getloopscale/loopzero-gateway`.
+`adapter.capabilities` reports `maxMessageChars` is the splitter's limit (exported from this package) and `threads` is `false`; other fields follow the defaults of `loopzero-gateway`.
 
 ## Channel descriptor
 
-`twitchChannel` is a `ChannelDescriptor` (transport `socket`) for `createChannels`; bind it to the environment with `configFromEnv` (needs `@getloopscale/loopzero-gateway >=0.22.0`).
+`twitchChannel` is a `ChannelDescriptor` (transport `socket`) for `createChannels`; bind it to the environment with `configFromEnv` (needs `loopzero-gateway >=0.22.0`).
 
 ```ts
-import { configFromEnv, createChannels } from "@getloopscale/loopzero-gateway";
-import { twitchChannel } from "@getloopscale/loopzero-gateway-twitch";
+import { configFromEnv, createChannels } from "loopzero-gateway";
+import { twitchChannel } from "loopzero-gateway-twitch";
 
 const { config, missing } = configFromEnv(twitchChannel, process.env, "APP_");
 const { adapters, rejected } = createChannels([{ descriptor: twitchChannel, config }]);

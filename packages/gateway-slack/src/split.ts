@@ -10,7 +10,7 @@
  * @internal
  */
 
-import { chunkText } from "@getloopscale/loopzero-gateway";
+import { chunkText } from "loopzero-gateway";
 
 /** The most characters one Slack message carries here; also the splitter window. */
 export const SLACK_MAX_TEXT = 4000;

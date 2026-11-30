@@ -2,12 +2,12 @@
  * `discordChannel` — the Discord channel described as data.
  *
  * Typed locally on purpose (ADR D4 of B-018): a published `.d.ts` naming a core type an older
- * `@getloopscale/loopzero-gateway` lacks would break a consumer on that floor. The object is structurally a
+ * `loopzero-gateway` lacks would break a consumer on that floor. The object is structurally a
  * `ChannelDescriptor`; the integration package assigns it to one.
  */
 
-import { GatewayConfigurationError } from "@getloopscale/loopzero-gateway";
 import type { GatewayIntentBits } from "discord.js";
+import { GatewayConfigurationError } from "loopzero-gateway";
 import { DiscordAdapter, type DiscordAdapterOptions } from "./adapter.js";
 
 function invalid(key: string, expected: string): GatewayConfigurationError {

@@ -13,7 +13,7 @@ import {
   WeixinAdapterBase,
   type WeixinSendRequest,
   type WeixinWebhookAnswer,
-} from "@getloopscale/loopzero-gateway";
+} from "loopzero-gateway";
 import { NonceMemory } from "./nonce-memory.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { isWeChatTimestampFresh, verifyWeChatSignature } from "./signature.js";

@@ -5,9 +5,8 @@
 
 import type { Server } from "node:http";
 import { connect as tcpConnect } from "node:net";
-
-import type { MessageEvent } from "@getloopscale/loopzero-gateway";
 import express from "express";
+import type { MessageEvent } from "loopzero-gateway";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { NextcloudTalkAdapter } from "../src/index.js";

@@ -12,9 +12,9 @@
  * only some are.
  */
 
-import { GatewayRunner } from "@getloopscale/loopzero-gateway";
-import { SynologyChatAdapter } from "@getloopscale/loopzero-gateway-synology-chat";
 import express from "express";
+import { GatewayRunner } from "loopzero-gateway";
+import { SynologyChatAdapter } from "loopzero-gateway-synology-chat";
 import { expect, it } from "vitest";
 
 import { required, runMarker } from "../../src/credentials.js";

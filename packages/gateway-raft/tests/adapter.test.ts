@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { GatewayRunner, type MessageEvent } from "@getloopscale/loopzero-gateway";
+import { GatewayRunner, type MessageEvent } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 import { parseRaftWake, RaftAdapter, type RaftChild, type RaftSpawn } from "../src/index.js";
 

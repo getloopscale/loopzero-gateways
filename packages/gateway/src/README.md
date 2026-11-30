@@ -1,6 +1,6 @@
-# `@getloopscale/loopzero-gateway` — internal layout
+# `loopzero-gateway` — internal layout
 
-Base contracts + routing primitives shared by every platform adapter package (`@getloopscale/loopzero-gateway-telegram`, `@getloopscale/loopzero-gateway-discord`, `@getloopscale/loopzero-gateway-slack`, etc.). Each concrete adapter package consumes the types and helpers exported here, then attaches its platform-specific transport.
+Base contracts + routing primitives shared by every platform adapter package (`loopzero-gateway-telegram`, `loopzero-gateway-discord`, `loopzero-gateway-slack`, etc.). Each concrete adapter package consumes the types and helpers exported here, then attaches its platform-specific transport.
 
 ## Layout — 6 single-file sub-folders (intentional, FO#4 acknowledged)
 
@@ -35,7 +35,7 @@ This README documents the intentional choice (plan `arch-review-fixes-2026-06-06
 
 3. **ADR alignment.** Each sub-folder maps 1:1 to an ADR (D170+ family). Maintainers cross-referencing ADRs find the implementation in the matching folder. Flattening would obscure that ADR-to-code mapping at the directory level.
 
-4. **Consistency with concrete adapter packages.** `@getloopscale/loopzero-gateway-telegram/src/`, `@getloopscale/loopzero-gateway-discord/src/`, etc., follow analogous role-named taxonomy (adapter.ts, ingest.ts, deliver.ts, split.ts). Folding the base package would create an asymmetry between base and concrete adapters.
+4. **Consistency with concrete adapter packages.** `loopzero-gateway-telegram/src/`, `loopzero-gateway-discord/src/`, etc., follow analogous role-named taxonomy (adapter.ts, ingest.ts, deliver.ts, split.ts). Folding the base package would create an asymmetry between base and concrete adapters.
 
 ### Trigger to re-evaluate
 
@@ -49,7 +49,7 @@ If, after 12 months, any of the 6 sub-folders still contains exactly 1 file AND 
 
 ## Related ADRs
 
-- D170 — `@getloopscale/loopzero-gateway` workspace-package separation
+- D170 — `loopzero-gateway` workspace-package separation
 - D171 — Each platform adapter is its own peer-dep workspace package
 - D172 — `BasePlatformAdapter` abstract class
 - D173 — `MessageEvent` discriminated union by `platform`
