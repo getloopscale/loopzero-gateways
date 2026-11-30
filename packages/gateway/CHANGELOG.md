@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+### Minor Changes
+
+- An inbound event may carry `images`, a list of the new `InboundImage`: media type, optional size and file name, and a `read()` that fetches the bytes on its first call. Nothing is downloaded until `read()` is called.
+
 ## 0.33.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+### Minor Changes
+
+- `sendMessage` sends `image` and `audio` attachments: each is uploaded to the channel and named on the post that carries the text. `supportsAttachments` is `true` and `capabilities.attachments` is `["image", "audio"]`. An edit carrying attachments is still refused with `attachments_unsupported`.
+- An inbound post's image files arrive as `event.images`, read from `/api/v4/files/<id>` on demand. Needs `loopzero-gateway` 0.1.1 or newer.
+
 ## 0.5.0
 
 ### Minor Changes

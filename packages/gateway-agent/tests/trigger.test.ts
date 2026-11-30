@@ -36,7 +36,7 @@ function setup(extra: Partial<TriggerOptions> = {}, opts: { fail?: string; ok?: 
   const adapter = new FakeAdapter();
   const state = { prompts: [] as string[], runs: 0, released: 0, lines: [] as string[] };
   const agent: TurnAgent = {
-    async send(prompt) {
+    async send(prompt: string) {
       state.prompts.push(prompt);
       return {
         stream: () =>
@@ -196,7 +196,7 @@ describe("createEventRun", () => {
     let gate: (() => void) | undefined;
     const blocked = new Promise<void>((r) => (gate = r));
     const agent: TurnAgent = {
-      async send(prompt) {
+      async send(prompt: string) {
         prompts.push(prompt);
         return {
           stream: () =>

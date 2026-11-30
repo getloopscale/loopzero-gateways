@@ -39,6 +39,13 @@ once and then throws `AgentTurnError` (`platform` and SDK `code`, no prompt text
 hooks fire. The lease from `agentFor` is always released. Values in `secrets` are masked from the
 streamed text, including a value split across frames, and again from the final text. The handler
 starts no typing indicator: `GatewayRunner` already shows and renews one.
+
+When the event carries `images`, the handler reads them and sends the agent `{ text, images }`, the
+structured message `Agent.send` of `loopzero-sdk` takes, with each image as base64. It reads at most
+`MAX_INBOUND_IMAGES` (4) images of at most `MAX_INBOUND_IMAGE_BYTES` (5 MiB) each. An image past
+either bound, or one whose `read()` rejects, is left out and named in a bracketed line under the
+prompt, so the model can say what it did not see. Pass `readImages: false` for a model that takes
+no image input: the prompt goes alone and nothing is downloaded.
 `ackEmoji` reacts through `GatewayContext.react` when the context has one (a gateway release that adds it; the 0.20.x context has none). Otherwise pass `adapters` (the list you give `GatewayRunner`) and the reaction goes through the adapter for the event's platform. With neither path the reaction is skipped, a warning naming the gateway version is logged once, and the turn still runs and replies.
 
 Around the turn:

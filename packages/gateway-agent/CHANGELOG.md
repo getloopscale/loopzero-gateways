@@ -1,5 +1,11 @@
 # loopzero-gateway-agent
 
+## 0.1.2
+
+### Minor Changes
+
+- `createAgentHandler` reads the images an event carries and sends the agent `{ text, images }`. At most 4 images of at most 5 MiB each are read; one left out, or one that cannot be read, is named in a line under the prompt. `readImages: false` sends the prompt alone and downloads nothing. `TurnAgent.send` takes `string | UserMessage`. Needs `loopzero-gateway` 0.1.1 or newer.
+
 ## 0.1.1
 
 ### Minor Changes

@@ -179,6 +179,7 @@ export type {
   DiscordMessageEvent,
   EmailMessageEvent,
   InboundAudio,
+  InboundImage,
   LineMessageEvent,
   MatrixMessageEvent,
   MattermostMessageEvent,

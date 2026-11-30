@@ -1,12 +1,14 @@
 import { type AgentOutputEvent, fromSdkMessage, type SdkMessage } from "loopzero-presenter";
 
+import type { UserMessage } from "./inbound-images.js";
+
 /**
  * The part of an SDK Agent this package uses, so tests can pass a fake.
  *
  * @public
  */
 export interface TurnAgent {
-  send(prompt: string, options?: Record<string, unknown>): Promise<TurnRun>;
+  send(prompt: string | UserMessage, options?: Record<string, unknown>): Promise<TurnRun>;
 }
 
 /**

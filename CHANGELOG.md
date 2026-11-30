@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway:** an inbound event may carry `images` (`InboundImage`), read on demand like a voice
+  note's audio.
+- **gateway-mattermost:** `sendMessage` sends image and audio attachments as files of a post, and
+  an inbound post's image files arrive as `event.images`.
+- **gateway-agent:** `createAgentHandler` sends the images of an event to the agent with the
+  prompt, bounded to 4 images of 5 MiB each; `readImages: false` turns it off.
 - **gateway-agent:** `createTrigger` accepts `map`, which turns a verified delivery into the text the
   agent is given: `undefined` skips the delivery (204) and a throw refuses it (400).
   `payloadTemplate` builds a mapping from a `{{path.to.field}}` template over the JSON body.

@@ -66,6 +66,25 @@ export interface InboundAudio {
   readonly durationSeconds: number;
 }
 
+/**
+ * An image an inbound message carries: read on demand, like {@link InboundAudio}, so an app whose
+ * `pre_inbound` hook refuses a sender never downloads the sender's media.
+ *
+ * Nothing is fetched until `read()` is called. The first call fetches; later calls return the
+ * same bytes. `read()` rejects when the platform cannot deliver them (the error message is safe
+ * to log: it never carries a credential).
+ */
+export interface InboundImage {
+  /** The image bytes, fetched on the first call and cached. */
+  read(): Promise<Uint8Array>;
+  /** The length in bytes the platform reported before any download; absent when it reported none. */
+  readonly size?: number;
+  /** The media type of the bytes, such as `image/png`. */
+  readonly mediaType: string;
+  /** The file name the sender's client gave; absent when the platform reported none. */
+  readonly filename?: string;
+}
+
 /** Fields common to every platform's inbound event. */
 export interface BaseMessageEvent {
   /** Stable id used as a session-key segment and for dedup. */
@@ -111,6 +130,11 @@ export interface BaseMessageEvent {
    * and for a voice the adapter could not read.
    */
   readonly audio?: InboundAudio;
+  /**
+   * The images the message carries, in the order the platform lists them. Absent for a message
+   * with none, and on an adapter that does not read them.
+   */
+  readonly images?: readonly InboundImage[];
 }
 
 /** Telegram-specific event variant. */

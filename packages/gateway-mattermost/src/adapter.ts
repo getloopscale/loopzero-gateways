@@ -22,7 +22,14 @@ import {
 import { ConfigurationError } from "./errors.js";
 import { isBotMentioned, shouldRespond } from "./filters.js";
 import { mapChannelType, normalizeMattermostType, postToMessageEvent } from "./normalize.js";
+import { deferImages } from "./read-images.js";
 import { refuseAttachments } from "./refuse-attachments.js";
+import {
+  type FileClient,
+  hasAttachments,
+  sendWithFiles,
+  validateAttachments,
+} from "./send-files.js";
 import { MATTERMOST_MAX_POST, splitForEscapedMattermost, splitForMattermost } from "./split.js";
 import type { MattermostAdapterOptions, MattermostPost } from "./types.js";
 
@@ -82,7 +89,7 @@ export class MattermostAdapter extends BasePlatformAdapter {
   }
 
   async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.sendText(out);
+    return hasAttachments(out) ? this.sendFiles(out) : this.sendText(out);
   }
 
   private async sendText(out: OutboundMessage): Promise<SendResult> {
@@ -110,6 +117,33 @@ export class MattermostAdapter extends BasePlatformAdapter {
         });
         lastId = post.id;
       }
+      return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
+    } catch (err) {
+      return mapMattermostError(err);
+    }
+  }
+
+  /** Mattermost takes each image and audio clip as an uploaded file named by a post. */
+  override readonly supportsAttachments = true;
+
+  protected override readonly attachmentKinds = ["image", "audio"] as const;
+
+  private async sendFiles(out: OutboundMessage): Promise<SendResult> {
+    const refusal = validateAttachments(out.attachments);
+    if (refusal !== undefined) return refusal;
+    if (this.handle === undefined) {
+      return {
+        ok: false,
+        error: { code: "not_connected", message: "MattermostAdapter.connect() not called" },
+      };
+    }
+    try {
+      const messages = out.text.length === 0 ? [] : renderPosts(out);
+      const lastId = await sendWithFiles(
+        this.handle.client as unknown as FileClient,
+        out,
+        messages,
+      );
       return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
     } catch (err) {
       return mapMattermostError(err);
@@ -209,8 +243,9 @@ export class MattermostAdapter extends BasePlatformAdapter {
       handle.botUsername,
     );
     if (this.inboundHandler === undefined) return;
+    const images = deferImages(post, this.opts);
     try {
-      await this.inboundHandler(event);
+      await this.inboundHandler(images === undefined ? event : { ...event, images });
     } catch (err) {
       const m = err instanceof Error ? err.message : String(err);
       process.stderr.write(`[gateway-mattermost] handler threw: ${m}\n`);

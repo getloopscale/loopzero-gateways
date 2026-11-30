@@ -13,6 +13,7 @@ import {
 } from "loopzero-presenter";
 
 import { AgentTurnError } from "./errors.js";
+import { messageFor } from "./inbound-images.js";
 import type { TurnAgent, TurnRun, TurnUsage } from "./run-agent-text.js";
 import { createStreamMasker } from "./stream-mask.js";
 import { ackReaction } from "./typing.js";
@@ -63,6 +64,11 @@ export interface AgentHandlerOptions {
   agentFor(event: MessageEvent): Promise<AgentLease>;
   /** Prompt from the event. Default: event.text. */
   prompt?(event: MessageEvent): string;
+  /**
+   * Whether the images an event carries are read and sent with the prompt. Default: `true`. Set
+   * `false` for a model that takes no image input; the images are then not downloaded.
+   */
+  readImages?: boolean;
   /** React to the inbound message when the turn starts. Typing is the runner's job. */
   ackEmoji?: string;
   /**
@@ -196,7 +202,8 @@ async function runTurn(
 ): Promise<TurnState> {
   const state: TurnState = { text: "", failed: false, code: undefined, usage: undefined };
   const prompt = options.prompt?.(event) ?? event.text;
-  const run = await agent.send(prompt, {
+  const message = options.readImages === false ? prompt : await messageFor(prompt, event);
+  const run = await agent.send(message, {
     ...options.sendOptions,
     toolResultGuard: { delimit: true },
   });

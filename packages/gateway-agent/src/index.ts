@@ -26,6 +26,12 @@ export { deliverText } from "./deliver-text.js";
 export { AgentTurnError } from "./errors.js";
 export { frameUntrusted } from "./frame-untrusted.js";
 export {
+  MAX_INBOUND_IMAGE_BYTES,
+  MAX_INBOUND_IMAGES,
+  type UserImage,
+  type UserMessage,
+} from "./inbound-images.js";
+export {
   type PayloadMapping,
   type PayloadMappingRequest,
   PayloadTemplateError,
