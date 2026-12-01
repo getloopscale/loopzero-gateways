@@ -87,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING (behaviour):** all ten adapters now read `OutboundMessage.format`, where two did. A consumer passing `format: "markdown"` received plain text; it is now acted on wherever the platform can act on it — Telegram `parse_mode`, Slack `mrkdwn`, Teams `textFormat`. Matrix and Email cannot: `formatted_body` promises HTML, so markdown there would render literal asterisks and drop any `<tag>` in the text, and Email escapes markdown into a `<pre>` part rather than parsing it. Both say so once instead of faking it. Discord and Mattermost escape `*_`~` when `plain` is declared, so a user's literal asterisks stay literal. LINE, SMS and WhatsApp carry no formatting on their message type and now log once that the declared format was dropped, instead of discarding it in silence (#B-020)
 
 ### Fixed
+- **gateway-email:** a lost IMAP connection is reopened with delays growing from 1 to 60 seconds, the mail that arrived meanwhile is dispatched, and an error on an open connection no longer goes unhandled.
 - **ci:** the release workflow published nothing while the only pending changesets named ignored
   packages. `changesets/action` takes the version path whenever any file sits in `.changeset/` and
   never reads `ignore`, so run 39953987046 found nothing to version, opened a Version Packages pull
