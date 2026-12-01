@@ -26,7 +26,7 @@ import {
 import { type PolicyInput, shouldRespond } from "./group-policy.js";
 import { buildEvent } from "./parse-inbound.js";
 import { deferDocument } from "./read-document.js";
-import { deferVoice } from "./read-voice.js";
+import { deferAudioFile, deferVoice } from "./read-voice.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import {
   hasAttachments,
@@ -377,21 +377,40 @@ export class TelegramAdapter extends BasePlatformAdapter {
   }
 
   /**
-   * The event with the voice note's audio when the message has one (B-715, ADR D1).
+   * The event with the voice note's audio when the message has one (B-715, ADR D1), or with the
+   * audio file's when it carries one instead (`message.audio`, OC-103). A message holds at most
+   * one of the two.
    *
    * The audio is deferred: no request leaves here, so a `pre_inbound` hook that refuses the event
-   * costs no download. An unreadable voice rejects `audio.read()` and writes the reason to stderr.
+   * costs no download. An unreadable voice or audio file rejects `audio.read()` and writes the
+   * reason to stderr.
    */
   private withVoice(ctx: Context, event: TelegramMessageEvent): TelegramMessageEvent {
     const voice = ctx.message?.voice;
-    if (voice === undefined || typeof voice.file_id !== "string") {
-      if (voice !== undefined) process.stderr.write("[telegram] voice not read: no_file_id\n");
+    if (voice !== undefined) {
+      if (typeof voice.file_id !== "string") {
+        process.stderr.write("[telegram] voice not read: no_file_id\n");
+        return event;
+      }
+      const audio = deferVoice(
+        ctx,
+        this.bot.token,
+        (reason) => process.stderr.write(`[telegram] voice not read: ${reason}\n`),
+        undefined,
+        this.apiBase,
+      );
+      return { ...event, audio };
+    }
+    const audioFile = ctx.message?.audio;
+    if (audioFile === undefined) return event;
+    if (typeof audioFile.file_id !== "string") {
+      process.stderr.write("[telegram] audio not read: no_file_id\n");
       return event;
     }
-    const audio = deferVoice(
+    const audio = deferAudioFile(
       ctx,
       this.bot.token,
-      (reason) => process.stderr.write(`[telegram] voice not read: ${reason}\n`),
+      (reason) => process.stderr.write(`[telegram] audio not read: ${reason}\n`),
       undefined,
       this.apiBase,
     );
