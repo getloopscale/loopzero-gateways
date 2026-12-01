@@ -100,6 +100,24 @@ shows OGG/Opus, MP3 and M4A as a voice bubble; other audio is delivered as a fil
 Attachments need `loopzero-gateway` 0.13.0 or later: an older core's `ctx.reply` does not carry
 them to the adapter, so install both together.
 
+## Files
+
+**Sending.** An attachment with `kind: "file"` (a document with a `filename`, a `mediaType` and its
+bytes or a `Blob`, such as `fs.openAsBlob(path)`) goes out through `sendDocument`, in the same path
+and order as images and voice notes, with the same caption rule. Any media type is taken, up to
+50 MiB (Bot API "Sending files": 50 MB for files other than photos); a larger file is refused as
+`attachment_too_large`, and a file with no name or no bytes as `invalid_attachment`, before any
+request. Every file is read before the first request, so a source that fails to read sends
+nothing. `capabilities.files` is `{ maxBytes: 52428800 }`. Files need `loopzero-gateway` 0.2.0.
+
+**Reading.** A polled message with a `document` (a file sent as a file, including a photo sent
+uncompressed) reaches hooks and the handler with `event.files`: one entry with the document's
+`filename`, `mediaType` (`application/octet-stream` when Telegram reports none) and `size`, and
+`read()`, which fetches the bytes on its first call through `getFile` and the file server. The
+read is bounded at 20 MB (`getFile`'s limit); a failure rejects with `document not read: <reason>`
+and never carries the download URL. A document delivered through a webhook carries no `files`,
+for the same reason as a voice note: only the polled path holds the token.
+
 ## Group messages: `requireMention`
 
 With `requireMention: true`, a group or supergroup message reaches the handler only if it mentions
@@ -147,7 +165,7 @@ boolean or `"true"`/`"false"`.
 ## Capabilities
 
 `adapter.capabilities` reports `edit`, `typing` and `reactions` as `true` and
-`attachments: ["image", "audio"]`. It also reports `maxMessageChars: 4096` (the splitter limit)
+`attachments: ["image", "audio", "file"]`, with `files: { maxBytes: 52428800 }`. It also reports `maxMessageChars: 4096` (the splitter limit)
 and `threads: true`. `streamingPreview` lets `ctx.stream()` edit a reply as it arrives, at most
 once a second. See `loopzero-gateway` for the field meanings.
 

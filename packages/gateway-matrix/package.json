@@ -43,7 +43,7 @@
   },
   "peerDependencies": {
     "indexeddbshim": "^19.0.0",
-    "loopzero-gateway": ">=0.1.0 <1.0.0",
+    "loopzero-gateway": ">=0.2.0 <1.0.0",
     "matrix-js-sdk": "^32.0.0 || ^42.0.0"
   },
   "peerDependenciesMeta": {

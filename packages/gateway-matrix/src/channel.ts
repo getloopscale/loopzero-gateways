@@ -56,6 +56,12 @@ const CONFIG: ReadonlyArray<ConfigField> = [
     "When true, group messages reach the handler only if they mention the bot.",
     { required: false },
   ),
+  field(
+    "maxFileBytes",
+    "MATRIX_MAX_FILE_BYTES",
+    "Largest file or image in bytes the adapter uploads or reads; default 52428800 (50 MiB).",
+    { required: false },
+  ),
   {
     key: "acceptInvite",
     required: false,
@@ -82,6 +88,7 @@ export const matrixChannel = {
     const userId = read.string(config, "userId");
     const freshnessWindowMs = read.number(config, "freshnessWindowMs");
     const requireMention = read.boolean(config, "requireMention");
+    const maxFileBytes = read.number(config, "maxFileBytes");
     const acceptInvite = readAcceptInvite(config);
     return new MatrixAdapter({
       homeserverUrl,
@@ -89,6 +96,7 @@ export const matrixChannel = {
       userId,
       ...(freshnessWindowMs === undefined ? {} : { freshnessWindowMs }),
       ...(requireMention === undefined ? {} : { requireMention }),
+      ...(maxFileBytes === undefined ? {} : { maxFileBytes }),
       ...(acceptInvite === undefined ? {} : { acceptInvite }),
     });
   },

@@ -7,6 +7,7 @@
 
 import {
   BasePlatformAdapter,
+  type FileUploadCapability,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
@@ -22,11 +23,13 @@ import {
 import { ConfigurationError } from "./errors.js";
 import { isBotMentioned, shouldRespond } from "./filters.js";
 import { mapChannelType, normalizeMattermostType, postToMessageEvent } from "./normalize.js";
-import { deferImages } from "./read-images.js";
+import { deferFiles, deferImages } from "./read-images.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import {
   type FileClient,
+  FileSourceError,
   hasAttachments,
+  MATTERMOST_FILE_UPLOAD,
   sendWithFiles,
   validateAttachments,
 } from "./send-files.js";
@@ -123,10 +126,13 @@ export class MattermostAdapter extends BasePlatformAdapter {
     }
   }
 
-  /** Mattermost takes each image and audio clip as an uploaded file named by a post. */
+  /** Mattermost takes each image, audio clip and file as an uploaded file named by a post. */
   override readonly supportsAttachments = true;
 
   protected override readonly attachmentKinds = ["image", "audio"] as const;
+
+  /** Any media type, up to the server's default `MaxFileSize` of 100 MiB. */
+  override readonly fileUpload: FileUploadCapability = MATTERMOST_FILE_UPLOAD;
 
   private async sendFiles(out: OutboundMessage): Promise<SendResult> {
     const refusal = validateAttachments(out.attachments);
@@ -146,6 +152,7 @@ export class MattermostAdapter extends BasePlatformAdapter {
       );
       return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
     } catch (err) {
+      if (err instanceof FileSourceError) return err.result;
       return mapMattermostError(err);
     }
   }
@@ -244,8 +251,13 @@ export class MattermostAdapter extends BasePlatformAdapter {
     );
     if (this.inboundHandler === undefined) return;
     const images = deferImages(post, this.opts);
+    const files = deferFiles(post, this.opts);
     try {
-      await this.inboundHandler(images === undefined ? event : { ...event, images });
+      await this.inboundHandler({
+        ...event,
+        ...(images !== undefined ? { images } : {}),
+        ...(files !== undefined ? { files } : {}),
+      });
     } catch (err) {
       const m = err instanceof Error ? err.message : String(err);
       process.stderr.write(`[gateway-mattermost] handler threw: ${m}\n`);
@@ -380,29 +392,20 @@ function renderPosts(out: OutboundMessage): string[] {
   });
 }
 
+/** The code and fallback message each mapped HTTP status answers with. */
+const STATUS_ERRORS: ReadonlyMap<number, { code: string; fallback: string }> = new Map([
+  [429, { code: "rate_limit", fallback: "Mattermost rate limit" }],
+  [401, { code: "permission_denied", fallback: "Mattermost auth/permission error" }],
+  [403, { code: "permission_denied", fallback: "Mattermost auth/permission error" }],
+  [400, { code: "invalid_request", fallback: "Mattermost rejected request" }],
+  [413, { code: "attachment_too_large", fallback: "Mattermost refused a file over MaxFileSize" }],
+]);
+
 function mapMattermostError(err: unknown): SendResult {
   const e = err as MattermostRestError;
-  const status = e.status_code ?? 0;
-  if (status === 429) {
-    return {
-      ok: false,
-      error: { code: "rate_limit", message: e.message ?? "Mattermost rate limit" },
-    };
-  }
-  if (status === 401 || status === 403) {
-    return {
-      ok: false,
-      error: {
-        code: "permission_denied",
-        message: e.message ?? "Mattermost auth/permission error",
-      },
-    };
-  }
-  if (status === 400) {
-    return {
-      ok: false,
-      error: { code: "invalid_request", message: e.message ?? "Mattermost rejected request" },
-    };
+  const mapped = STATUS_ERRORS.get(e.status_code ?? 0);
+  if (mapped !== undefined) {
+    return { ok: false, error: { code: mapped.code, message: e.message ?? mapped.fallback } };
   }
   return {
     ok: false,

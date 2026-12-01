@@ -43,8 +43,42 @@ interface OutboundAudioAttachment {
   readonly filename?: string;
 }
 
+/**
+ * Where the bytes of a file attachment come from when they are not already in memory.
+ *
+ * A `Blob` satisfies it, and so do a `File` and the `Blob` that `fs.openAsBlob(path)` returns, so a
+ * document on disk can be sent without the caller reading it first.
+ */
+export interface OutboundFileSource {
+  /** The length in bytes. Compared with the adapter's limit before any byte is read. */
+  readonly size: number;
+  /** The bytes, as a stream. An adapter opens it at most once per send. */
+  stream(): ReadableStream<Uint8Array>;
+}
+
+/**
+ * A document an outbound message carries, such as an exported transcript, a PDF or a CSV.
+ *
+ * Unlike an image or an audio clip, a file always has a name: the person receiving it sees the name,
+ * and the name's extension is what most clients open it by. Its size is checked against the
+ * adapter's {@link FileUploadCapability.maxBytes} before any platform call; a file over the limit is
+ * refused with `attachment_too_large`.
+ */
+export interface OutboundFileAttachment {
+  readonly kind: "file";
+  /** The name the platform shows, such as `transcript.md`. Must not be empty. */
+  readonly filename: string;
+  /** The media type of the bytes, such as `application/pdf` or `text/csv`. */
+  readonly mediaType: string;
+  /** The bytes themselves, or a source read once when the adapter sends. */
+  readonly data: Uint8Array | OutboundFileSource;
+}
+
 /** An attachment an outbound message carries, told apart by `kind`. */
-export type OutboundAttachment = OutboundImageAttachment | OutboundAudioAttachment;
+export type OutboundAttachment =
+  | OutboundImageAttachment
+  | OutboundAudioAttachment
+  | OutboundFileAttachment;
 
 /** Outbound message shape — what `sendMessage` accepts. */
 export interface OutboundMessage {
@@ -59,8 +93,10 @@ export interface OutboundMessage {
   /** Optional reply target. */
   readonly replyTo?: string;
   /**
-   * Images to send with the text. An adapter whose {@link BasePlatformAdapter.supportsAttachments}
-   * is `false` refuses a non-empty list with `attachments_unsupported`; it never drops it.
+   * Images, audio clips and files to send with the text. An adapter whose
+   * {@link BasePlatformAdapter.supportsAttachments} is `false` refuses a non-empty list with
+   * `attachments_unsupported`; it never drops it. A kind missing from the adapter's
+   * `capabilities.attachments` is refused the same way.
    */
   readonly attachments?: ReadonlyArray<OutboundAttachment>;
 }
@@ -69,6 +105,11 @@ export interface OutboundMessage {
  * Shared failure codes for {@link SendResult}.
  *
  * - `empty_text`, `not_connected`, `invalid_channel`, `attachments_unsupported`: core refused the send.
+ *   `attachments_unsupported` also answers an attachment kind, or a file's media type, the adapter
+ *   does not send.
+ * - `invalid_attachment`: an attachment is malformed (no bytes, no file name, not an object).
+ * - `attachment_too_large`: an attachment is over the platform's limit; for a file, the limit is
+ *   `capabilities.files.maxBytes`. Nothing was sent.
  * - `rate_limit`: the platform throttled the send; see `retryAfterMs`.
  * - `permission_denied`: the credential is valid but may not post here (HTTP 403).
  * - `auth_failed`: the credential was rejected (HTTP 401).
@@ -82,6 +123,8 @@ export type SendErrorCode =
   | "not_connected"
   | "invalid_channel"
   | "attachments_unsupported"
+  | "invalid_attachment"
+  | "attachment_too_large"
   | "rate_limit"
   | "permission_denied"
   | "auth_failed"
@@ -129,11 +172,36 @@ export interface StreamingPreviewCapability {
   maxCharsPerMessage(format: OutboundMessage["format"]): number;
 }
 
+/**
+ * Whether, and how large, a file an adapter sends (an attachment of kind `file`). An adapter
+ * declares it only when its platform takes a document upload, and sets the numbers from the
+ * platform's documented limits.
+ */
+export interface FileUploadCapability {
+  /**
+   * The largest file, in bytes, one send takes. A larger file is refused with
+   * `attachment_too_large` before any platform call. A server can be configured lower than this;
+   * the adapter then answers the platform's own refusal, also as `attachment_too_large`.
+   */
+  readonly maxBytes: number;
+  /**
+   * The media types the platform takes as a file, each exact (`video/mp4`) or a whole type
+   * (`image/*`), compared without case. Absent means any media type. A file of another type is
+   * refused with `attachments_unsupported`.
+   */
+  readonly mediaTypes?: ReadonlyArray<string>;
+}
+
 /** The facts about an adapter that an app picks its rendering from. */
 export interface AdapterCapabilities {
   readonly edit: boolean;
-  /** The attachment kinds the adapter sends; `[]` when none. */
+  /**
+   * The attachment kinds the adapter sends; `[]` when none. `"file"` is listed exactly when
+   * `files` is present.
+   */
   readonly attachments: ReadonlyArray<OutboundAttachment["kind"]>;
+  /** Present when the adapter sends files: how large, and of which media types. */
+  readonly files?: FileUploadCapability;
   readonly typing: boolean;
   readonly reactions: boolean;
   readonly threads: boolean;
@@ -338,7 +406,8 @@ export abstract class BasePlatformAdapter {
   readonly supportsEdit: boolean = false;
 
   /**
-   * Whether {@link sendMessage} can send the images of `out.attachments` (B-674).
+   * Whether {@link sendMessage} can send `out.attachments` at all (B-674); which kinds it sends is
+   * `capabilities.attachments`.
    *
    * Read it before attaching: on `false`, the adapter refuses a non-empty list with
    * `attachments_unsupported`. Set at construction, never changed by `connect()`. Annotated as
@@ -362,15 +431,27 @@ export abstract class BasePlatformAdapter {
   get capabilities(): AdapterCapabilities {
     const proto = BasePlatformAdapter.prototype;
     const preview = this.supportsEdit ? this.streamingPreview : undefined;
+    const files = this.supportsAttachments ? this.fileUpload : undefined;
+    const declared = this.attachmentKinds ?? (this.supportsAttachments ? ["image"] : []);
+    const kinds = declared.filter((kind) => kind !== "file");
     return {
       edit: this.supportsEdit,
-      attachments: this.attachmentKinds ?? (this.supportsAttachments ? ["image"] : []),
+      attachments: files !== undefined ? [...kinds, "file"] : kinds,
       typing: this.startTyping !== proto.startTyping,
       reactions: this.react !== proto.react,
       threads: false,
+      ...(files !== undefined ? { files } : {}),
       ...(preview !== undefined ? { streamingPreview: preview } : {}),
     };
   }
+
+  /**
+   * Whether, and how large, a file {@link sendMessage} sends, or `undefined` when it sends none.
+   * It is the one place an adapter declares the `file` kind: `capabilities.attachments` lists
+   * `"file"` exactly when this is set and `supportsAttachments` is `true`. Set at construction,
+   * never changed by `connect()`.
+   */
+  readonly fileUpload: FileUploadCapability | undefined = undefined;
 
   /**
    * How this adapter previews a streamed reply, or `undefined` when it does not. Only an adapter

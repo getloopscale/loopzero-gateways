@@ -1,6 +1,6 @@
 /**
- * Every adapter answers `out.attachments`: Telegram and Mattermost send them, every other one
- * refuses (B-674).
+ * Every adapter answers `out.attachments`: Discord, Matrix, Mattermost, Slack, Telegram and X send
+ * them, every other one refuses (B-674).
  *
  * The probe below declares no `supportsAttachments`, so the first assertion reads the base default.
  * The rest is a source scan, the way `adapter-edit-contract.test.ts` holds `supportsEdit`: the core
@@ -46,7 +46,14 @@ class AttachmentProbe extends BasePlatformAdapter {
 const PACKAGES_DIR = join(__dirname, "..", "..", "..");
 
 /** The adapters whose platform send takes attachments. */
-const SENDS_ATTACHMENTS: readonly string[] = ["gateway-mattermost", "gateway-telegram"];
+const SENDS_ATTACHMENTS: readonly string[] = [
+  "gateway-discord",
+  "gateway-matrix",
+  "gateway-mattermost",
+  "gateway-slack",
+  "gateway-telegram",
+  "gateway-x",
+];
 
 const DECLARES_SUPPORTS_ATTACHMENTS = /^\s+override readonly supportsAttachments = true;/m;
 const SEND_DECLARATION = /^\s+(?:override )?async sendMessage\(out: OutboundMessage\)[^{]*\{/m;
@@ -124,7 +131,7 @@ describe("the attachment contract", () => {
     const offenders = refusing
       .map(({ pkg, adapter }) => ({ pkg, why: refusalVerdict(adapter, SEND_DECLARATION) }))
       .filter(({ why }) => why !== undefined);
-    expect(refusing).toHaveLength(28);
+    expect(refusing).toHaveLength(24);
     expect(offenders).toEqual([]);
   });
 

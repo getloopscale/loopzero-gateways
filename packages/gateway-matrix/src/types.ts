@@ -50,6 +50,19 @@ export interface MatrixAdapterOptions {
    */
   readonly encryption?: MatrixEncryptionOptions;
   /**
+   * The largest file or image, in bytes, the adapter uploads or reads. Default 50 MiB
+   * (52_428_800), Synapse's default `max_upload_size` of `50M`. A homeserver configured lower
+   * refuses a larger upload with `M_TOO_LARGE`, which a send answers as `attachment_too_large`;
+   * its limit is `m.upload.size` in `GET /_matrix/client/v1/media/config`.
+   */
+  readonly maxFileBytes?: number;
+  /**
+   * Test seam — the `fetch` the content repository calls (upload and download) go through.
+   *
+   * @internal
+   */
+  readonly __fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  /**
    * Test seam — inject a client instead of building one from the SDK.
    *
    * Mirrors `__imapFactory` in gateway-email and `__appFactory` in

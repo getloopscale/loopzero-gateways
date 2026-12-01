@@ -1,6 +1,6 @@
 /**
  * The slice of the X API v2 this adapter uses: the OAuth 2.0 refresh, reading mentions and
- * tweets, and posting a reply.
+ * tweets, uploading media, and posting a reply.
  */
 
 import { createTokenCache, type TokenCache } from "loopzero-gateway";
@@ -56,6 +56,52 @@ export class XApiError extends Error {
 
 /** The request itself failed: the fetch rejected, so X gave no answer. */
 export class XNetworkError extends Error {}
+
+/** X took the upload but its processing failed, or did not end in time; the media cannot be posted. */
+export class XMediaProcessingError extends Error {
+  override readonly name = "XMediaProcessingError";
+  constructor(
+    /** The media id X issued at initialize. */
+    readonly mediaId: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** The `media_category` values this adapter uploads with (X: Initialize Media Upload). */
+export type XMediaCategory = "tweet_image" | "tweet_gif" | "tweet_video";
+
+/**
+ * The `data` of X's Initialize, Finalize and Get Media Upload Status answers, as far as this adapter
+ * reads it (X API v2 reference, `InitializeMediaUploadResponseData`,
+ * `FinalizeMediaUploadResponseData`, `GetMediaUploadStatusResponseData`).
+ */
+export interface XMediaUploadData {
+  readonly id: string;
+  readonly media_key?: string;
+  readonly size?: number;
+  readonly expires_after_secs?: number;
+  readonly processing_info?: XMediaProcessingInfo;
+}
+
+/** `processing_info`: present while X processes a GIF or a video. */
+export interface XMediaProcessingInfo {
+  /** `pending`, `in_progress`, `succeeded` or `failed`. */
+  readonly state: string;
+  /** Seconds to wait before asking again. */
+  readonly check_after_secs?: number;
+  readonly progress_percent?: number;
+}
+
+/**
+ * The bytes of one appended segment. X asks for segments of at most 5 MB (8 MB server maximum); 4 MiB
+ * of raw bytes, base64 encoded in a JSON body, stays under both.
+ */
+export const MEDIA_CHUNK_BYTES = 4 * 1024 * 1024;
+
+/** How long a send waits for X to finish processing one GIF or video before giving up. */
+const MEDIA_PROCESSING_MAX_WAIT_MS = 5 * 60 * 1000;
 
 function bodyCode(body: Body | undefined): string | undefined {
   const code = body?.error ?? body?.errors?.[0]?.code;
@@ -216,22 +262,135 @@ export class XApi {
     }
   }
 
-  /** Post `text` as a public reply to `inReplyTo`; returns the new tweet's id. */
-  async reply(text: string, inReplyTo: string): Promise<string> {
-    const send = async (token: string) =>
-      this.request(
-        "POST",
-        "/2/tweets",
-        { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        JSON.stringify({ text, reply: { in_reply_to_tweet_id: inReplyTo } }),
-      );
-    let res = await send(await this.userToken());
-    if (res.status === 401) res = await send(await this.refresh());
+  /**
+   * Post `text` as a public reply to `inReplyTo`, with `mediaIds` attached when given; returns the
+   * new tweet's id. Empty `text` is left out of the body, which X accepts for a post with media.
+   */
+  async reply(text: string, inReplyTo: string, mediaIds: readonly string[] = []): Promise<string> {
+    const res = await this.userRequest(
+      "POST",
+      "/2/tweets",
+      JSON.stringify({
+        ...(text === "" ? {} : { text }),
+        reply: { in_reply_to_tweet_id: inReplyTo },
+        ...(mediaIds.length === 0 ? {} : { media: { media_ids: [...mediaIds] } }),
+      }),
+    );
     const data = res.body?.data as { id?: string } | undefined;
     if (res.status < 200 || res.status >= 300 || !data?.id) {
       throw failure(res);
     }
     return data.id;
+  }
+
+  /**
+   * Upload `bytes` through X's chunked media upload (initialize, append, finalize, then status
+   * until processing ends) and return the media id a post attaches. Every step uses the account's
+   * user token: an app-only bearer token cannot upload, and the token needs the `media.write`
+   * scope. Throws `XApiError` for an HTTP refusal and `XMediaProcessingError` when X reports the
+   * processing failed or it does not end within `maxWaitMs`.
+   */
+  async uploadMedia(
+    bytes: Uint8Array,
+    mediaType: string,
+    mediaCategory: XMediaCategory,
+    wait: (ms: number) => Promise<void>,
+    maxWaitMs: number = MEDIA_PROCESSING_MAX_WAIT_MS,
+  ): Promise<string> {
+    const id = await this.initializeUpload(bytes.length, mediaType, mediaCategory);
+    const path = `/2/media/upload/${encodeURIComponent(id)}`;
+    await this.appendSegments(path, bytes);
+    const finalize = await this.userRequest("POST", `${path}/finalize`);
+    if (finalize.status < 200 || finalize.status >= 300) throw failure(finalize);
+    const info = (finalize.body?.data as XMediaUploadData | undefined)?.processing_info;
+    await this.awaitProcessing(id, info, wait, maxWaitMs);
+    return id;
+  }
+
+  /** `POST /2/media/upload/initialize`: the upload session's media id. */
+  private async initializeUpload(
+    totalBytes: number,
+    mediaType: string,
+    mediaCategory: XMediaCategory,
+  ): Promise<string> {
+    const init = await this.userRequest(
+      "POST",
+      "/2/media/upload/initialize",
+      JSON.stringify({
+        media_type: mediaType,
+        total_bytes: totalBytes,
+        media_category: mediaCategory,
+      }),
+    );
+    const id = (init.body?.data as XMediaUploadData | undefined)?.id;
+    if (init.status < 200 || init.status >= 300 || typeof id !== "string") throw failure(init);
+    return id;
+  }
+
+  /** `POST <path>/append` once per segment of at most `MEDIA_CHUNK_BYTES`, indexed from 0. */
+  private async appendSegments(path: string, bytes: Uint8Array): Promise<void> {
+    for (let offset = 0, segment = 0; offset < bytes.length; offset += MEDIA_CHUNK_BYTES) {
+      const chunk = bytes.subarray(offset, offset + MEDIA_CHUNK_BYTES);
+      const append = await this.userRequest(
+        "POST",
+        `${path}/append`,
+        JSON.stringify({ segment_index: segment, media: Buffer.from(chunk).toString("base64") }),
+      );
+      if (append.status < 200 || append.status >= 300) throw failure(append);
+      segment += 1;
+    }
+  }
+
+  /**
+   * Ask for the status every `check_after_secs` until processing succeeds. No `processing_info`
+   * means the media is ready. `failed`, or a wait past `maxWaitMs`, throws `XMediaProcessingError`.
+   */
+  private async awaitProcessing(
+    id: string,
+    first: XMediaProcessingInfo | undefined,
+    wait: (ms: number) => Promise<void>,
+    maxWaitMs: number,
+  ): Promise<void> {
+    let info = first;
+    let waited = 0;
+    while (info !== undefined && info.state !== "succeeded") {
+      if (info.state === "failed") {
+        throw new XMediaProcessingError(id, `X failed to process media ${id}`);
+      }
+      const delay = Math.max(1, info.check_after_secs ?? 1) * 1000;
+      if (waited + delay > maxWaitMs) {
+        throw new XMediaProcessingError(
+          id,
+          `X was still processing media ${id} after ${Math.round(waited / 1000)} s`,
+        );
+      }
+      await wait(delay);
+      waited += delay;
+      const q = new URLSearchParams({ command: "STATUS", media_id: id });
+      const status = await this.userRequest("GET", `/2/media/upload?${q}`);
+      if (status.status !== 200) throw failure(status);
+      info = (status.body?.data as XMediaUploadData | undefined)?.processing_info;
+    }
+  }
+
+  /** One request with the account's user token, retried once with a refreshed token on 401. */
+  private async userRequest(
+    method: string,
+    path: string,
+    body?: string,
+  ): Promise<{ status: number; body: Body | undefined; retryAfter?: string }> {
+    const send = async (token: string) =>
+      this.request(
+        method,
+        path,
+        {
+          Authorization: `Bearer ${token}`,
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        body,
+      );
+    const res = await send(await this.userToken());
+    return res.status === 401 ? send(await this.refresh()) : res;
   }
 
   private async get(path: string, token: string): Promise<XPage> {

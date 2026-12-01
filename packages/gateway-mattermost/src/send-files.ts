@@ -7,13 +7,27 @@
  * post names is not shown anywhere, and the server removes it on its own schedule.
  */
 
-import type { OutboundAttachment, OutboundMessage, SendResult } from "loopzero-gateway";
+import {
+  type FileUploadCapability,
+  type OutboundAttachment,
+  type OutboundMessage,
+  readFileAttachment,
+  refuseFileAttachment,
+  type SendResult,
+} from "loopzero-gateway";
 
 /** Mattermost's default bound on the files of one post (`MaxFilesPerPost`); a longer list goes out as further posts. */
 export const MAX_FILES_PER_POST = 10;
 
 /** Mattermost's default bound on one uploaded file (`FileSettings.MaxFileSize`). */
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
+
+/**
+ * What a `file` attachment may be: any media type, up to the server's default `MaxFileSize`. A
+ * server configured lower answers the upload with HTTP 413, which the adapter maps to
+ * `attachment_too_large`.
+ */
+export const MATTERMOST_FILE_UPLOAD: FileUploadCapability = { maxBytes: MAX_FILE_BYTES };
 
 /** The part of `Client4` this path uses. */
 export interface FileClient {
@@ -44,10 +58,13 @@ function validateAttachment(attachment: OutboundAttachment | null): SendResult |
   if (typeof attachment !== "object" || attachment === null) {
     return refuse("invalid_attachment", "an attachment is not an object");
   }
+  if (attachment.kind === "file") {
+    return refuseFileAttachment(attachment, MATTERMOST_FILE_UPLOAD, "mattermost");
+  }
   if (attachment.kind !== "image" && attachment.kind !== "audio") {
     return refuse(
       "attachments_unsupported",
-      "mattermost adapter sends only image and audio attachments",
+      "mattermost adapter sends only image, audio and file attachments",
     );
   }
   if (!(attachment.data instanceof Uint8Array) || attachment.data.length === 0) {
@@ -85,19 +102,43 @@ function nameOf(attachment: OutboundAttachment, position: number): string {
   );
 }
 
-async function upload(
-  client: FileClient,
-  channelId: string,
-  attachment: OutboundAttachment,
-  position: number,
-): Promise<string> {
+/** One attachment ready to upload. */
+interface Upload {
+  readonly name: string;
+  readonly mediaType: string;
+  readonly bytes: Uint8Array;
+}
+
+/** A failure reading a file's source, carried to the adapter as its `SendResult`. */
+export class FileSourceError extends Error {
+  override readonly name = "FileSourceError";
+  constructor(readonly result: SendResult) {
+    super(result.error?.message ?? "file not read");
+  }
+}
+
+/** Every attachment's bytes, a file's read from its source; a failed read throws `FileSourceError`. */
+async function uploadsOf(attachments: ReadonlyArray<OutboundAttachment>): Promise<Upload[]> {
+  const uploads: Upload[] = [];
+  for (const [index, attachment] of attachments.entries()) {
+    const name = nameOf(attachment, index + 1);
+    if (attachment.kind !== "file") {
+      uploads.push({ name, mediaType: attachment.mediaType, bytes: attachment.data });
+      continue;
+    }
+    const read = await readFileAttachment(attachment, MATTERMOST_FILE_UPLOAD.maxBytes);
+    if (!read.ok) throw new FileSourceError({ ok: false, error: read.error });
+    uploads.push({ name, mediaType: attachment.mediaType, bytes: read.bytes });
+  }
+  return uploads;
+}
+
+async function upload(client: FileClient, channelId: string, item: Upload): Promise<string> {
   const form = new FormData();
   form.append("channel_id", channelId);
   form.append(
     "files",
-    new File([attachment.data as Uint8Array<ArrayBuffer>], nameOf(attachment, position), {
-      type: attachment.mediaType,
-    }),
+    new File([item.bytes as Uint8Array<ArrayBuffer>], item.name, { type: item.mediaType }),
   );
   const id = (await client.uploadFile(form)).file_infos?.[0]?.id;
   if (id === undefined) throw new Error("Mattermost answered the upload with no file id");
@@ -116,7 +157,8 @@ function batchesOf(ids: readonly string[]): string[][] {
 /**
  * Upload the attachments of `out`, then post `messages` with the file ids on the last of them; a
  * list longer than one post takes continues on further posts with no text. Returns the id of the
- * last post. Throws what the client throws, for the adapter to map.
+ * last post. Every file is read before the first upload; a source that fails to read throws
+ * `FileSourceError` with nothing uploaded. Throws what the client throws, for the adapter to map.
  */
 export async function sendWithFiles(
   client: FileClient,
@@ -124,8 +166,8 @@ export async function sendWithFiles(
   messages: readonly string[],
 ): Promise<string | undefined> {
   const ids: string[] = [];
-  for (const [index, attachment] of (out.attachments ?? []).entries()) {
-    ids.push(await upload(client, out.channel.id, attachment, index + 1));
+  for (const item of await uploadsOf(out.attachments ?? [])) {
+    ids.push(await upload(client, out.channel.id, item));
   }
   const [first, ...rest] = batchesOf(ids);
   const texts = messages.length === 0 ? [""] : [...messages];

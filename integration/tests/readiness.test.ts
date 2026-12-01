@@ -268,6 +268,16 @@ describe("live-test readiness", () => {
       refuseUnsupportedAttachments:
         "pure check, no I/O and no platform call. Covered by " +
         "packages/gateway/tests/adapter/base.test.ts",
+      refuseFileAttachment:
+        "pure check of a file against a declared limit, no I/O and no platform call. Covered by " +
+        "packages/gateway/tests/types/file-contract.test.ts",
+      fileAttachmentSize:
+        "reads a declared size, no I/O. Covered by packages/gateway/tests/types/file-contract.test.ts",
+      mediaTypeAccepted:
+        "pure string match, no I/O. Covered by packages/gateway/tests/types/file-contract.test.ts",
+      readFileAttachment:
+        "reads a caller-supplied stream into memory, no network or platform I/O. Covered by " +
+        "packages/gateway/tests/types/file-contract.test.ts",
       ReconnectBackoff:
         "pure delay arithmetic with an injectable clock, no I/O. Covered by " +
         "packages/gateway/tests/runner/reconnect-backoff.test.ts and the runner reconnect tests",

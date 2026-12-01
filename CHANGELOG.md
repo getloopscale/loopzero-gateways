@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway:** file attachments. `OutboundFileAttachment` (`kind: "file"`, from bytes or a `Blob`
+  or `fs.openAsBlob` source), the optional `fileUpload` adapter capability reported as
+  `capabilities.files`, and `InboundFile` on `event.files`, read on demand. `ctx.reply` and
+  `DeliveryRouter.send` refuse a file before the adapter is called when the adapter declares no
+  `fileUpload` or the file is over its limit, with the new send error codes `invalid_attachment`
+  and `attachment_too_large`.
+- **gateway-telegram, gateway-slack, gateway-discord, gateway-mattermost, gateway-matrix:** send
+  `file` attachments and expose inbound documents as `event.files`. Matrix encrypts the file in an
+  encrypted room when `encryption` is set.
+- **gateway-x:** reply with media through the chunked upload: up to four images, one GIF or one MP4
+  video. It needs the `media.write` scope.
 - **gateway:** `ctx.stream()` returns a `StreamingReply`. On an adapter that declares the new
   `streamingPreview` capability, a reply that is still arriving shows as one message edited in
   place, paced by the adapter's interval and continued in a new message at the platform limit. An
@@ -532,6 +543,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **gateway-raft:** the adapter speaks Raft's agent bridge (`raft agent bridge` with a wake channel
+  endpoint, and `raft message send`). The `wakeArgs` and `replyArgs` options, `RAFT_WAKE_ARGS` and
+  `parseRaftWake` are removed: they described commands Raft does not have.
+- **gateway-mattermost, gateway-x:** need `loopzero-gateway` 0.2.0 or newer.
 - **gateway:** `GatewayContext` has a required `stream` member, so a context built by hand must
   supply it. The Telegram, Slack and Discord adapters need `loopzero-gateway` 0.2.0 or newer.
 - The packages in this repository are published without an npm scope, as `loopzero-gateway` and `loopzero-gateway-<platform>`, following the framework's new name, LoopZero. Imports, `LOOPZERO_*` environment variables, the `.loopzero/` directory and exported symbols carry the new name, and nothing answers to the previous one. Update every import and script when upgrading.

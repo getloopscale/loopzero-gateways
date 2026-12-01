@@ -214,7 +214,7 @@ describe("XAdapter", () => {
     expect(rotated).toEqual(["rt1"]);
   });
 
-  it("refuses attachments, empty text and an unconnected send", async () => {
+  it("refuses an audio attachment, empty text and an unconnected send", async () => {
     const { fetchFake } = fake({ mentions: () => ({}) });
     const { adapter } = make(fetchFake);
     const channel = { id: "conv", type: "group" as const };
@@ -225,7 +225,7 @@ describe("XAdapter", () => {
         await adapter.sendMessage({
           channel,
           text: "x",
-          attachments: [{ kind: "image", data: new Uint8Array(1), mimeType: "image/png" }] as never,
+          attachments: [{ kind: "audio", data: new Uint8Array(1), mediaType: "audio/ogg" }],
         })
       ).error?.code,
     ).toBe("attachments_unsupported");

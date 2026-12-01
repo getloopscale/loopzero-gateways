@@ -76,6 +76,23 @@ array of numbers or a comma-separated string of digits, and `requireMention` as 
 `"true"`/`"false"`. Any other shape throws `GatewayConfigurationError` coded `invalid_config`,
 naming the key. `create` makes no network call.
 
+## Files
+
+`ctx.reply(text, { attachments })` sends images, audio clips and files (`kind: "file"`, with a
+`filename`, a `mediaType` and its bytes or a `Blob`) as multipart attachments of a message, through
+discord.js `send({ files })`. The attachments ride on the last message of the text (a text past
+2000 characters is split first), or go alone when the text is empty. At most 10 attachments per
+send, each up to 20 MiB (Discord's reference, "Uploading Files": "The default limit is 20 MiB for
+all users"); `capabilities.files.maxBytes` reports it. Anything past those limits is refused before
+any request, as `invalid_attachment` (an 11th attachment) or `attachment_too_large`. Discord's own
+40005 ("Request entity too large") is answered as `attachment_too_large`. An edit carrying
+attachments is still refused.
+
+An inbound message's attachments arrive as `event.images` (`image/*`) and `event.files` (the
+rest), with name, media type and size. `read()` downloads the attachment's signed CDN URL, only from
+`cdn.discordapp.com` or `media.discordapp.net`, bounded at 20 MiB for an image and 100 MiB for
+another file. Files need `loopzero-gateway` 0.2.0.
+
 ## Limitations
 
 - **Text-trigger commands only.** Proper Discord slash commands (registered via Application Commands API) are out of scope — use `event.text.startsWith("!cmd")` for now.
@@ -136,5 +153,6 @@ Apache-2.0
 ## Capabilities
 
 `adapter.capabilities.maxMessageChars` is `2000` (the splitter limit) and `threads` is `true`.
+`attachments` is `["image", "audio", "file"]` and `files.maxBytes` is 20 MiB.
 `streamingPreview` lets `ctx.stream()` edit a reply as it arrives, at most once a second; a
 `plain` reply gets 1000 characters per message because escaping can double its length. See `loopzero-gateway` for the field meanings.

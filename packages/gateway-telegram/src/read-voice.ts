@@ -20,7 +20,7 @@ const MAX_VOICE_BYTES = 20 * 1024 * 1024;
 /** How long the whole read, `getFile` and download, may take before it is abandoned. */
 const READ_TIMEOUT_MS = 30_000;
 
-const DEFAULT_API_BASE = "https://api.telegram.org";
+export const DEFAULT_API_BASE = "https://api.telegram.org";
 
 const DEFAULT_MEDIA_TYPE = "audio/ogg";
 
@@ -28,7 +28,7 @@ const DEFAULT_MEDIA_TYPE = "audio/ogg";
 type VoiceRead = { readonly audio: { readonly data: Uint8Array } } | { readonly reason: string };
 
 /** The `fetch` this module calls; injected in tests so nothing reaches api.telegram.org. */
-type FetchLike = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
+export type FetchLike = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
 
 /**
  * The voice object of the message, as far as this module reads it. Every field is `unknown`: a
@@ -42,7 +42,7 @@ interface VoiceFields {
 }
 
 /** A failure, named by the reason the caller writes to stderr. */
-type Failure = { readonly reason: string };
+export type Failure = { readonly reason: string };
 
 /** Why a deferred read failed; the message holds a reason and never the download URL. */
 export class VoiceReadError extends Error {
@@ -91,8 +91,29 @@ export async function readVoice(
   apiBase = DEFAULT_API_BASE,
 ): Promise<VoiceRead> {
   const voice = (ctx.message?.voice ?? {}) as VoiceFields;
-  if (typeof voice.file_id !== "string") return { reason: "no_file_id" };
-  if (typeof voice.file_size === "number" && voice.file_size > MAX_VOICE_BYTES) {
+  const read = await readMessageFile(ctx, voice, token, fetchImpl, apiBase);
+  return "reason" in read ? read : { audio: { data: read.data } };
+}
+
+/** The file fields of a message's voice note or document, as far as a read uses them. */
+export interface MessageFileFields {
+  readonly file_id?: unknown;
+  readonly file_size?: unknown;
+}
+
+/**
+ * Download the file `fields` describes, which must be the file of `ctx.message`: `getFile` then
+ * the file server, under one deadline, refusing more than the 20 MB `getFile` serves.
+ */
+export async function readMessageFile(
+  ctx: Context,
+  fields: MessageFileFields,
+  token: string,
+  fetchImpl: FetchLike = fetch,
+  apiBase = DEFAULT_API_BASE,
+): Promise<{ readonly data: Uint8Array } | Failure> {
+  if (typeof fields.file_id !== "string") return { reason: "no_file_id" };
+  if (typeof fields.file_size === "number" && fields.file_size > MAX_VOICE_BYTES) {
     return { reason: "too_large" };
   }
   // One deadline over both requests: a stalled getFile holds the polling handler, and every
@@ -105,7 +126,7 @@ export async function readVoice(
     const url = `${apiBase}/file/bot${token}/${path}`;
     const bytes = await download(url, fetchImpl, controller.signal);
     if (!(bytes instanceof Uint8Array)) return bytes;
-    return { audio: { data: bytes } };
+    return { data: bytes };
   } finally {
     clearTimeout(timer);
   }
