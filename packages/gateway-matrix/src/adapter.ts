@@ -14,12 +14,20 @@ import {
 
 import { AliasCache } from "./alias.js";
 import { loadMatrixSdk, type MatrixSdkClient } from "./client.js";
+import { installIndexedDbStore, rustCryptoArgs, validateEncryptionOptions } from "./encryption.js";
 import { ConfigurationError } from "./errors.js";
 import { subscribeToInvites } from "./invite.js";
 import { matrixEventToMessageEvent } from "./normalize.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { replaceContent } from "./replace-content.js";
-import { subscribeToTimeline, type TimelineSubscription } from "./sync.js";
+import {
+  type DecryptedEventSource,
+  type SyncStateSource,
+  subscribeToDecryptedEvents,
+  subscribeToTimeline,
+  type TimelineSubscription,
+  waitForFirstSync,
+} from "./sync.js";
 import type { MatrixAdapterOptions, MatrixEventLike, MatrixRoomLike } from "./types.js";
 
 const DEFAULT_FRESHNESS_MS = 60_000;
@@ -30,11 +38,14 @@ export class MatrixAdapter extends BasePlatformAdapter {
   private readonly opts: MatrixAdapterOptions;
   private client: MatrixSdkClient | undefined;
   private subscription: TimelineSubscription | undefined;
+  private decryptedSubscription: TimelineSubscription | undefined;
   private unsubscribeInvites: (() => void) | undefined;
   private inboundHandler: ((event: GatewayMessageEvent) => Promise<void>) | undefined;
   private readonly aliasCache = new AliasCache();
   private connected = false;
   private readonly warnedEncrypted = new Set<string>();
+  /** Event ids already reported as undecryptable. */
+  private readonly reportedUndecryptable = new Set<string>();
   /** True only between disconnect() and the next connect() — see #12. */
   private tearingDown = false;
 
@@ -84,6 +95,7 @@ export class MatrixAdapter extends BasePlatformAdapter {
         message: 'gateway-matrix: opts.userId must be a Matrix user id (e.g. "@bot:matrix.org")',
       });
     }
+    if (opts.encryption !== undefined) validateEncryptionOptions(opts.encryption);
     this.opts = opts;
   }
 
@@ -98,36 +110,107 @@ export class MatrixAdapter extends BasePlatformAdapter {
         fetchFn: this.teardownSafeFetch(),
       };
       const factory = this.opts.__clientFactory;
-      this.client =
+      const create: ClientFactory =
         factory === undefined
-          ? (await loadMatrixSdk()).createClient(cfg)
-          : (factory(cfg) as MatrixSdkClient);
+          ? await loadMatrixSdk().then((sdk) => (c: ClientConfig) => sdk.createClient(c))
+          : (c) => factory(c) as MatrixSdkClient;
+      this.client = create(cfg);
       // Validate the credential BEFORE reporting success. `startClient` kicks
       // off the sync loop asynchronously and resolves whether or not the token
       // is any good — so connect() used to answer `true` for a token the server
       // rejects, leaving an operator with a healthy-looking adapter and total
       // silence. Every sibling adapter returns false here; this one did not,
       // and only a real homeserver could show it.
-      await this.client.whoami();
-      await this.client.startClient({ initialSyncLimit: INITIAL_SYNC_LIMIT });
+      const identity = await this.client.whoami();
+      if (this.opts.encryption === undefined) {
+        await this.client.startClient({ initialSyncLimit: INITIAL_SYNC_LIMIT });
+      } else if (!(await this.startEncrypting(create, cfg, identity.device_id))) {
+        return false;
+      }
       this.attachSync();
       this.connected = true;
       return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       process.stderr.write(`[gateway-matrix] connect failed: ${msg}\n`);
-      // A credential refusal is final: `false` tells the runner not to retry. Anything else (the
-      // homeserver is down, DNS, 5xx) is thrown so a runner with a reconnect policy retries it.
-      const rest = err as MatrixRestError | null;
-      if (
-        rest?.httpStatus === 401 ||
-        rest?.httpStatus === 403 ||
-        rest?.errcode === "M_UNKNOWN_TOKEN"
-      ) {
-        return false;
-      }
+      // A refused credential, or a configuration fault (a missing optional peer, a second store
+      // directory), fails the same way on every retry: `false` tells the runner not to retry.
+      // Anything else (the homeserver is down, DNS, 5xx) is thrown so a runner with a reconnect
+      // policy retries it.
+      if (isFinalConnectFailure(err)) return false;
       throw err;
     }
+  }
+
+  /**
+   * Replace the client with one that encrypts, start it, and wait for its first sync. `false`
+   * when encryption cannot start (said on stderr by `startCrypto`).
+   *
+   * @throws when the first sync fails, after stopping the client: left running, it would keep
+   * syncing on an adapter that reported failure.
+   */
+  private async startEncrypting(
+    create: ClientFactory,
+    cfg: ClientConfig,
+    deviceId: string | undefined,
+  ): Promise<boolean> {
+    const encrypting = await this.startCrypto(create, cfg, deviceId);
+    this.client = encrypting;
+    if (encrypting === undefined) return false;
+    const firstSync = waitForFirstSync(encrypting as unknown as SyncStateSource);
+    await encrypting.startClient({ initialSyncLimit: INITIAL_SYNC_LIMIT });
+    try {
+      await firstSync;
+    } catch (err) {
+      this.tearingDown = true;
+      encrypting.stopClient();
+      this.client = undefined;
+      throw err;
+    }
+    return true;
+  }
+
+  /**
+   * A client for this device with Rust crypto started on the on-disk store, or `undefined` (after
+   * saying why on stderr) when encryption cannot start: the token has no device, the client has no
+   * `initRustCrypto`, or the store does not open (most often a `storageKey` other than the one it
+   * was created with). Each is final, so `connect()` answers `false`.
+   *
+   * @throws {ConfigurationError} from installing the store (see `installIndexedDbStore`).
+   */
+  private async startCrypto(
+    create: ClientFactory,
+    cfg: ClientConfig,
+    deviceId: string | undefined,
+  ): Promise<MatrixSdkClient | undefined> {
+    const encryption = this.opts.encryption as NonNullable<MatrixAdapterOptions["encryption"]>;
+    if (deviceId === undefined || deviceId.length === 0) {
+      process.stderr.write(
+        "[gateway-matrix] encryption needs a device, and whoami returned none for this access token; use a token from a login\n",
+      );
+      return undefined;
+    }
+    await (this.opts.__installCryptoStore ?? ((dir) => installIndexedDbStore(dir)))(
+      encryption.storeDir,
+    );
+    const client = create({ ...cfg, deviceId });
+    if (client.initRustCrypto === undefined) {
+      process.stderr.write(
+        "[gateway-matrix] encryption needs matrix-js-sdk's initRustCrypto, which this client does not have\n",
+      );
+      return undefined;
+    }
+    try {
+      await client.initRustCrypto(rustCryptoArgs(encryption, this.opts.userId, deviceId));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(
+        `[gateway-matrix] the crypto store in ${encryption.storeDir} did not open for device ${deviceId}: ${msg}. A storageKey or storagePassword other than the one the store was created with gives this error.\n`,
+      );
+      client.stopClient();
+      return undefined;
+    }
+    return client;
   }
 
   async disconnect(): Promise<void> {
@@ -145,6 +228,8 @@ export class MatrixAdapter extends BasePlatformAdapter {
     this.tearingDown = true;
     this.subscription?.unsubscribe();
     this.subscription = undefined;
+    this.decryptedSubscription?.unsubscribe();
+    this.decryptedSubscription = undefined;
     this.unsubscribeInvites?.();
     this.unsubscribeInvites = undefined;
     this.client?.stopClient();
@@ -170,16 +255,8 @@ export class MatrixAdapter extends BasePlatformAdapter {
     }
     try {
       const roomId = await this.aliasCache.resolve(this.client, out.channel.id);
-      if (this.isEncrypted(roomId)) {
-        this.warnEncryptedOnce(roomId);
-        return {
-          ok: false,
-          error: {
-            code: "encrypted_room_unsupported",
-            message: `Matrix room ${roomId} is encrypted; E2EE deferred to v0.2`,
-          },
-        };
-      }
+      const refusal = this.refuseEncryptedRoom(roomId);
+      if (refusal !== undefined) return refusal;
       const res = await this.sendHonouringFormat(roomId, out);
       return { ok: true, messageId: res.event_id };
     } catch (err) {
@@ -232,16 +309,8 @@ export class MatrixAdapter extends BasePlatformAdapter {
     }
     try {
       const roomId = await this.aliasCache.resolve(client, out.channel.id);
-      if (this.isEncrypted(roomId)) {
-        this.warnEncryptedOnce(roomId);
-        return {
-          ok: false,
-          error: {
-            code: "encrypted_room_unsupported",
-            message: `Matrix room ${roomId} is encrypted; E2EE deferred to v0.2`,
-          },
-        };
-      }
+      const refusal = this.refuseEncryptedRoom(roomId);
+      if (refusal !== undefined) return refusal;
       this.warnFormatUnsupported(out.format);
       await client.sendMessage(roomId, replaceContent(messageId, out));
     } catch (err) {
@@ -411,20 +480,44 @@ export class MatrixAdapter extends BasePlatformAdapter {
         { botUserId: this.opts.userId, acceptInvite },
       );
     }
-    this.subscription = subscribeToTimeline(
-      client,
-      (ev: MatrixEventLike, room: MatrixRoomLike) => {
-        void this.dispatchTimelineEvent(ev, room).catch((err: unknown) => {
-          const m = err instanceof Error ? err.message : String(err);
-          process.stderr.write(`[gateway-matrix] dispatchTimelineEvent failed: ${m}\n`);
-        });
-      },
-      opts,
+    const dispatch = (ev: MatrixEventLike, room: MatrixRoomLike): void => {
+      void this.dispatchTimelineEvent(ev, room).catch((err: unknown) => {
+        const m = err instanceof Error ? err.message : String(err);
+        process.stderr.write(`[gateway-matrix] dispatchTimelineEvent failed: ${m}\n`);
+      });
+    };
+    this.subscription = subscribeToTimeline(client, dispatch, opts);
+    if (this.opts.encryption !== undefined) {
+      this.decryptedSubscription?.unsubscribe();
+      this.decryptedSubscription = subscribeToDecryptedEvents(
+        client as unknown as DecryptedEventSource,
+        dispatch,
+        (event, reason) => this.reportUndecryptable(event, reason, opts.freshnessWindowMs),
+        opts,
+      );
+    }
+  }
+
+  /**
+   * Say on stderr that a recent message could not be decrypted. History from before the bot's
+   * device existed cannot be decrypted by design, so only events inside the freshness window are
+   * reported, each once: the SDK retries a failed event and reports every attempt.
+   */
+  private reportUndecryptable(event: MatrixEventLike, reason: string, windowMs: number): void {
+    if (event.getTs() < Date.now() - windowMs) return;
+    const id = event.getId() ?? "?";
+    if (this.reportedUndecryptable.has(id)) return;
+    this.reportedUndecryptable.add(id);
+    if (this.reportedUndecryptable.size > 1000) {
+      this.reportedUndecryptable.delete(this.reportedUndecryptable.values().next().value as string);
+    }
+    process.stderr.write(
+      `[gateway-matrix] could not decrypt event ${id} in room ${event.getRoomId() ?? "?"}: ${reason}\n`,
     );
   }
 
   private async dispatchTimelineEvent(event: MatrixEventLike, room: MatrixRoomLike): Promise<void> {
-    if (this.isEncrypted(room.roomId)) {
+    if (this.opts.encryption === undefined && this.isEncrypted(room.roomId)) {
       this.warnEncryptedOnce(room.roomId);
       return;
     }
@@ -468,6 +561,19 @@ export class MatrixAdapter extends BasePlatformAdapter {
     return (content.body ?? "").includes(botId) || (content.formatted_body ?? "").includes(botId);
   }
 
+  /** `encrypted_room_unsupported` for an encrypted room when encryption is not configured. */
+  private refuseEncryptedRoom(roomId: string): SendResult | undefined {
+    if (this.opts.encryption !== undefined || !this.isEncrypted(roomId)) return undefined;
+    this.warnEncryptedOnce(roomId);
+    return {
+      ok: false,
+      error: {
+        code: "encrypted_room_unsupported",
+        message: `Matrix room ${roomId} is encrypted; set opts.encryption to talk in it`,
+      },
+    };
+  }
+
   private isEncrypted(roomId: string): boolean {
     if (this.client === undefined) return false;
     if (this.client.isRoomEncrypted === undefined) return false;
@@ -482,7 +588,7 @@ export class MatrixAdapter extends BasePlatformAdapter {
     if (this.warnedEncrypted.has(roomId)) return;
     this.warnedEncrypted.add(roomId);
     process.stderr.write(
-      `[gateway-matrix] room ${roomId} is end-to-end encrypted; skipping (E2EE deferred to v0.2)\n`,
+      `[gateway-matrix] room ${roomId} is end-to-end encrypted; skipping it (set opts.encryption to talk in it)\n`,
     );
   }
 
@@ -512,6 +618,16 @@ function isAbortError(err: unknown): boolean {
   if (e.code === 20) return true;
   return typeof e.message === "string" && /aborted/i.test(e.message);
 }
+
+interface ClientConfig {
+  baseUrl: string;
+  accessToken: string;
+  userId: string;
+  deviceId?: string;
+  fetchFn?: typeof globalThis.fetch;
+}
+
+type ClientFactory = (cfg: ClientConfig) => MatrixSdkClient;
 
 interface MatrixRestError {
   httpStatus?: number;
@@ -559,4 +675,16 @@ function mapMatrixError(err: unknown): SendResult {
       message: e.message ?? (err instanceof Error ? err.message : String(err)),
     },
   };
+}
+
+/**
+ * A failure a retry cannot fix: a `ConfigurationError`, or the homeserver refusing the credential
+ * (a 401, a 403 or `M_UNKNOWN_TOKEN`).
+ */
+function isFinalConnectFailure(err: unknown): boolean {
+  if (err instanceof ConfigurationError) return true;
+  const rest = err as MatrixRestError | null;
+  return (
+    rest?.httpStatus === 401 || rest?.httpStatus === 403 || rest?.errcode === "M_UNKNOWN_TOKEN"
+  );
 }

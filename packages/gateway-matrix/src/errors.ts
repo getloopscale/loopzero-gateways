@@ -44,16 +44,16 @@ export class SDKNotInstalledError extends ConfigurationError {
 }
 
 /**
- * The room is end-to-end encrypted, which this adapter cannot read.
+ * The room is end-to-end encrypted, and the adapter was built without `encryption`.
  *
- * E2EE is deferred to v0.2. Raised rather than silently ignoring the room, because a bot that
- * appears connected and never sees a message is far harder to diagnose than one that says why.
+ * Raised rather than silently ignoring the room, because a bot that appears connected and never
+ * sees a message is far harder to diagnose than one that says why.
  */
 export class EncryptedRoomError extends ConfigurationError {
   constructor(roomId: string) {
     super({
       code: "encrypted_room_unsupported",
-      message: `gateway-matrix: room ${roomId} is end-to-end encrypted (E2EE deferred to v0.2)`,
+      message: `gateway-matrix: room ${roomId} is end-to-end encrypted; set opts.encryption to talk in it`,
       detail: roomId,
     });
   }

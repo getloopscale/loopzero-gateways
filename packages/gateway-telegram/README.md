@@ -148,7 +148,8 @@ boolean or `"true"`/`"false"`.
 
 `adapter.capabilities` reports `edit`, `typing` and `reactions` as `true` and
 `attachments: ["image", "audio"]`. It also reports `maxMessageChars: 4096` (the splitter limit)
-and `threads: true`. See `loopzero-gateway` for the field meanings.
+and `threads: true`. `streamingPreview` lets `ctx.stream()` edit a reply as it arrives, at most
+once a second. See `loopzero-gateway` for the field meanings.
 
 ## Helpers
 

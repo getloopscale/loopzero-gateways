@@ -5,6 +5,8 @@
  * @public
  */
 
+import type { MatrixEncryptionOptions } from "./encryption.js";
+
 export interface MatrixAdapterOptions {
   /** Homeserver URL (e.g. `https://matrix.org`). No trailing slash. (D414) */
   readonly homeserverUrl: string;
@@ -40,6 +42,14 @@ export interface MatrixAdapterOptions {
    */
   readonly acceptInvite?: (inviter: string, roomId: string) => boolean | Promise<boolean>;
   /**
+   * Join and talk in end-to-end encrypted rooms (the Matrix default for direct messages and
+   * private rooms). Uses matrix-js-sdk's Rust crypto, with its store kept in `storeDir` through
+   * the optional peer `indexeddbshim`. The access token must belong to a device (a login gives
+   * one); `whoami` names it. Without this option an encrypted room is refused with
+   * `encrypted_room_unsupported`, as before.
+   */
+  readonly encryption?: MatrixEncryptionOptions;
+  /**
    * Test seam — inject a client instead of building one from the SDK.
    *
    * Mirrors `__imapFactory` in gateway-email and `__appFactory` in
@@ -53,7 +63,14 @@ export interface MatrixAdapterOptions {
     baseUrl: string;
     accessToken: string;
     userId: string;
+    deviceId?: string;
   }) => unknown;
+  /**
+   * Test seam — replace the installer of the on-disk IndexedDB store.
+   *
+   * @internal
+   */
+  readonly __installCryptoStore?: (storeDir: string) => Promise<void>;
 }
 
 /**
@@ -75,6 +92,10 @@ export interface MatrixEventLike {
     "m.mentions"?: { user_ids?: string[]; room?: boolean };
   };
   getTs(): number;
+  /** True when matrix-js-sdk could not decrypt the event; present on its `MatrixEvent`. */
+  isDecryptionFailure?(): boolean;
+  /** Why decryption failed, such as `HISTORICAL_MESSAGE_NO_KEY_BACKUP`; `null` when it did not. */
+  readonly decryptionFailureReason?: string | null;
 }
 
 /**

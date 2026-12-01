@@ -30,13 +30,14 @@
  * @public
  */
 
-import type {
+import {
   BasePlatformAdapter,
-  OutboundAttachment,
-  OutboundMessage,
-  SendResult,
+  type OutboundAttachment,
+  type OutboundMessage,
+  type SendResult,
 } from "../adapter/base.js";
 import { attachmentsOf, refuseUnsupportedAttachments } from "../delivery/attachments.js";
+import { StreamingReply, type StreamingReplyOptions } from "../delivery/streaming-reply.js";
 import { reportDiagnostic } from "../diagnostics.js";
 import { GatewayLifecycleError } from "../errors/lifecycle-error.js";
 import { HookExecutor } from "../hooks/executor.js";
@@ -56,6 +57,14 @@ export interface GatewayContext {
       attachments?: ReadonlyArray<OutboundAttachment>;
     },
   ): Promise<SendResult>;
+  /**
+   * Start a reply that is written a piece at a time: `append` each piece, then `finish()`. On an
+   * adapter that declares `streamingPreview` the reply shows as a message edited while it grows;
+   * elsewhere `finish()` sends it once, as `reply` would. `post_outbound` fires once, on `finish()`,
+   * with the whole text. A stream the handler leaves unfinished is finished by the runner when the
+   * handler settles, whether it returned or threw, unless it holds no text.
+   */
+  stream(opts?: Pick<StreamingReplyOptions, "format" | "minInitialChars">): StreamingReply;
   /** The triggering event. */
   readonly event: GatewayMessageEvent;
 }
@@ -195,6 +204,42 @@ function keepTyping(adapter: BasePlatformAdapter, channelId: string): () => Prom
   };
 }
 const DEFAULT_COMMAND_PREFIXES: ReadonlyArray<string> = ["/"];
+
+/**
+ * The target of a stream for an event whose platform no adapter here serves: it cannot edit, so
+ * the stream sends once at the end, and that send answers `no_adapter`, as `ctx.reply` does.
+ */
+class UnroutableAdapter extends BasePlatformAdapter {
+  readonly platform: PlatformName;
+
+  constructor(event: GatewayMessageEvent) {
+    super();
+    this.platform = event.platform;
+  }
+
+  override async connect(): Promise<boolean> {
+    return false;
+  }
+
+  override async disconnect(): Promise<void> {
+    /* nothing was connected */
+  }
+
+  override async sendMessage(_out: OutboundMessage): Promise<SendResult> {
+    return {
+      ok: false,
+      error: { code: "no_adapter", message: `no adapter for ${this.platform}` },
+    };
+  }
+
+  override onInbound(_handler: (event: GatewayMessageEvent) => Promise<void>): () => void {
+    return () => undefined;
+  }
+
+  override async deliver(_event: GatewayMessageEvent): Promise<"no_handler"> {
+    return "no_handler";
+  }
+}
 
 interface ConnectOutcome {
   readonly connected: BasePlatformAdapter[];
@@ -679,7 +724,8 @@ export class GatewayRunner {
 
   /** @internal */
   private async dispatch(event: GatewayMessageEvent, adapter: BasePlatformAdapter): Promise<void> {
-    const ctx = this.buildContext(event, adapter);
+    const streams: StreamingReply[] = [];
+    const ctx = this.buildContext(event, adapter, streams);
 
     // 1. pre_inbound hooks (EC-D auto-reply on block+message).
     const decision = await this.hookExecutor.firePreInbound({ event });
@@ -712,6 +758,7 @@ export class GatewayRunner {
         await this.hookExecutor.fireOnError({ event, error: err as Error });
         reportDiagnostic("gateway", `handler error: ${this.redact((err as Error).message)}`);
       } finally {
+        await this.finishOpenStreams(event, streams);
         await stopTyping();
       }
     })();
@@ -748,7 +795,11 @@ export class GatewayRunner {
   }
 
   /** EC-G: per-event ctx whose reply routes to the matching adapter. */
-  private buildContext(event: GatewayMessageEvent, adapter: BasePlatformAdapter): GatewayContext {
+  private buildContext(
+    event: GatewayMessageEvent,
+    adapter: BasePlatformAdapter,
+    streams: StreamingReply[],
+  ): GatewayContext {
     return {
       event,
       reply: async (text, opts) =>
@@ -758,7 +809,40 @@ export class GatewayRunner {
           ...(opts?.format !== undefined ? { format: opts.format } : {}),
           ...attachmentsOf(opts?.attachments),
         }),
+      stream: (opts) => {
+        // As for `reply`, the receiving adapter answers only for its own platform's events.
+        const target = adapter.platform === event.platform ? adapter : new UnroutableAdapter(event);
+        const reply = new StreamingReply(target, {
+          channel: event.channel,
+          ...(opts?.format !== undefined ? { format: opts.format } : {}),
+          ...(opts?.minInitialChars !== undefined ? { minInitialChars: opts.minInitialChars } : {}),
+          onFinished: (outbound, result) =>
+            this.hookExecutor.firePostOutbound({ event, outbound, result }),
+        });
+        streams.push(reply);
+        return reply;
+      },
     };
+  }
+
+  /**
+   * Finish the streams a handler left open, so the last text is delivered and no preview timer
+   * outlives the turn. A stream with no text is left alone: there is nothing to deliver.
+   */
+  private async finishOpenStreams(
+    event: GatewayMessageEvent,
+    streams: ReadonlyArray<StreamingReply>,
+  ): Promise<void> {
+    for (const stream of streams) {
+      if (stream.isFinished || stream.text.length === 0) continue;
+      try {
+        await stream.finish();
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        await this.hookExecutor.fireOnError({ event, error });
+        reportDiagnostic("gateway", `stream finish error: ${this.redact(error.message)}`);
+      }
+    }
   }
 
   /**
