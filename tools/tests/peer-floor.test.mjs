@@ -71,13 +71,15 @@ describe("check-peer-floor main", () => {
 });
 
 describe("gateway-x peer floor", () => {
+  // 0.2.0: media replies import readFileAttachment and refuseFileAttachment, which the core
+  // exports from 0.2.0. The workspace core reaches 0.2.0 when the pending changesets are versioned.
   it("is admitted by the workspace gateway version", () => {
     const read = (p) =>
       JSON.parse(
         readFileSync(new URL(`../../packages/${p}/package.json`, import.meta.url), "utf8"),
       );
     const floor = floorOf(read("gateway-x").peerDependencies["loopzero-gateway"]);
-    expect(floor).toBe("0.1.0");
+    expect(floor).toBe("0.2.0");
     const num = (v) => v.split(".").map(Number);
     const [a, b] = [num(read("gateway").version), num(floor)];
     const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];

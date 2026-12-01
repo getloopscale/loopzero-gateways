@@ -85,6 +85,25 @@ export interface InboundImage {
   readonly filename?: string;
 }
 
+/**
+ * A document an inbound message carries, such as a PDF, a CSV or a text file: read on demand, like
+ * {@link InboundImage}, so an app whose `pre_inbound` hook refuses a sender never downloads it.
+ *
+ * Nothing is fetched until `read()` is called. The first call fetches; later calls return the
+ * same bytes. `read()` rejects when the platform cannot deliver them, or when the file is larger
+ * than the adapter reads (the error message is safe to log: it never carries a credential).
+ */
+export interface InboundFile {
+  /** The file's bytes, fetched on the first call and cached. */
+  read(): Promise<Uint8Array>;
+  /** The length in bytes the platform reported before any download; absent when it reported none. */
+  readonly size?: number;
+  /** The media type the platform reported, such as `application/pdf`; `application/octet-stream` when none. */
+  readonly mediaType: string;
+  /** The file name the sender's client gave; absent when the platform reported none. */
+  readonly filename?: string;
+}
+
 /** Fields common to every platform's inbound event. */
 export interface BaseMessageEvent {
   /** Stable id used as a session-key segment and for dedup. */
@@ -135,6 +154,13 @@ export interface BaseMessageEvent {
    * with none, and on an adapter that does not read them.
    */
   readonly images?: readonly InboundImage[];
+  /**
+   * The documents the message carries, in the order the platform lists them: what the platform
+   * sends as a file rather than as a photo or a voice note. An image sent as a document (Telegram's
+   * "send as file") is here, not in `images`. Absent for a message with none, and on an adapter
+   * that does not read them.
+   */
+  readonly files?: readonly InboundFile[];
 }
 
 /** Telegram-specific event variant. */

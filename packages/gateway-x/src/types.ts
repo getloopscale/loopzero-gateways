@@ -49,8 +49,9 @@ export interface XAdapterOptions {
    */
   readonly clientSecret: string;
   /**
-   * A refresh token of the bot account (scopes `tweet.read tweet.write users.read offline.access`).
-   * X rotates it on every refresh; see `onRefreshToken`.
+   * A refresh token of the bot account (scopes `tweet.read tweet.write users.read offline.access`,
+   * plus `media.write` to reply with images or video). X rotates it on every refresh; see
+   * `onRefreshToken`.
    *
    * @platform-term refresh token (X)
    * @issued-at the OAuth 2.0 authorization-code flow with PKCE, run once as the bot account
@@ -86,6 +87,11 @@ export interface XAdapterOptions {
   readonly fetch?: XFetch;
   /** Test seam for the clock, ms since epoch; defaults to `Date.now`. */
   readonly now?: () => number;
+  /**
+   * Test seam for the pause between media processing checks (X's `check_after_secs`); defaults
+   * to a timer.
+   */
+  readonly wait?: (ms: number) => Promise<void>;
 }
 
 /** A tweet as the X API v2 returns it, with the fields this adapter asks for. @public */

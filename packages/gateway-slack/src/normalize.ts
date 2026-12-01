@@ -7,7 +7,7 @@
  *   - Bot-self messages (D275 loop guard).
  *   - Subtype `bot_message`.
  *   - Edited / channel_join / channel_leave / other non-user subtypes
- *     (only `"thread_broadcast"` is kept among subtypes).
+ *     (only `"thread_broadcast"` and `"file_share"` are kept among subtypes).
  *   - EC-3 / D285: public-channel messages without an `@bot` mention,
  *     unless `requireMention === false`.
  *
@@ -27,6 +27,8 @@ export interface BoltMessageBody {
     thread_ts?: string;
     bot_id?: string;
     subtype?: string;
+    /** The files of a `file_share` message (Slack's file objects), read by `read-files.ts`. */
+    files?: unknown;
   };
   team_id?: string;
 }
@@ -36,6 +38,9 @@ export interface NormalizeOptions {
   /** D285: when `true` (default), public-channel messages without `@bot` are dropped. */
   readonly requireMention?: boolean;
 }
+
+/** The message subtypes a person writes, and so the only ones delivered. */
+const KEPT_SUBTYPES: ReadonlySet<string> = new Set(["thread_broadcast", "file_share"]);
 
 function shouldSkipEvent(e: BoltMessageBody["event"], botUserId: string | undefined): boolean {
   if (e.type !== "message") return true;
@@ -54,8 +59,9 @@ function shouldSkipEvent(e: BoltMessageBody["event"], botUserId: string | undefi
   // human AND carrying the app's `bot_id` — workflow posts, integrations, anything a person drives
   // through an app. Those are people talking, and they were being dropped.
   if (e.bot_id !== undefined && e.user === undefined) return true;
-  // Skip subtypes that aren't user messages — but keep "thread_broadcast".
-  if (e.subtype !== undefined && e.subtype !== "thread_broadcast") return true;
+  // Skip subtypes that aren't user messages — but keep "thread_broadcast", and "file_share", a
+  // person's message that carries files.
+  if (e.subtype !== undefined && !KEPT_SUBTYPES.has(e.subtype)) return true;
   return false;
 }
 

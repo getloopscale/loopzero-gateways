@@ -4,7 +4,10 @@
 export {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type FileUploadCapability,
   type OutboundAttachment,
+  type OutboundFileAttachment,
+  type OutboundFileSource,
   type OutboundMessage,
   type SendError,
   type SendErrorCode,
@@ -69,7 +72,14 @@ export {
   type CreateChannelsResult,
   createChannels,
 } from "./channel/create-channels.js";
-export { refuseUnsupportedAttachments } from "./delivery/attachments.js";
+export {
+  type FileAttachmentBytes,
+  fileAttachmentSize,
+  mediaTypeAccepted,
+  readFileAttachment,
+  refuseFileAttachment,
+  refuseUnsupportedAttachments,
+} from "./delivery/attachments.js";
 // Delivery
 export {
   type DeliveryRequest,
@@ -182,6 +192,7 @@ export type {
   DiscordMessageEvent,
   EmailMessageEvent,
   InboundAudio,
+  InboundFile,
   InboundImage,
   LineMessageEvent,
   MatrixMessageEvent,

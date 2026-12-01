@@ -50,6 +50,21 @@ export function mapSlackError(err: unknown): SendResult {
     case "token_revoked":
     case "account_inactive":
       return { ok: false, error: { code: "auth_error", message: code } };
+    case "file_upload_size_restricted":
+      return {
+        ok: false,
+        error: { code: "attachment_too_large", message: code, platformCode: code },
+      };
+    case "file_type_not_allowed":
+    case "blocked_file_type":
+    case "file_uploads_disabled":
+    case "file_uploads_except_images_disabled":
+    case "slack_connect_blocked_file_type":
+    case "slack_connect_file_upload_sharing_blocked":
+      return {
+        ok: false,
+        error: { code: "attachments_unsupported", message: code, platformCode: code },
+      };
     case "message_limit_exceeded":
     case "msg_too_long":
       return { ok: false, error: { code: "message_too_long", message: code } };

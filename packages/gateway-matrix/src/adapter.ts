@@ -7,6 +7,7 @@
 
 import {
   BasePlatformAdapter,
+  type FileUploadCapability,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
@@ -17,9 +18,12 @@ import { loadMatrixSdk, type MatrixSdkClient } from "./client.js";
 import { installIndexedDbStore, rustCryptoArgs, validateEncryptionOptions } from "./encryption.js";
 import { ConfigurationError } from "./errors.js";
 import { subscribeToInvites } from "./invite.js";
+import { MatrixMediaError, type MediaEndpoint } from "./media.js";
 import { matrixEventToMessageEvent } from "./normalize.js";
+import type { MediaReadSource } from "./read-files.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { replaceContent } from "./replace-content.js";
+import { hasAttachments, readAttachments, uploadAttachment } from "./send-files.js";
 import {
   type DecryptedEventSource,
   type SyncStateSource,
@@ -31,6 +35,9 @@ import {
 import type { MatrixAdapterOptions, MatrixEventLike, MatrixRoomLike } from "./types.js";
 
 const DEFAULT_FRESHNESS_MS = 60_000;
+
+/** Synapse's default `max_upload_size` (`50M`), the adapter's default file limit. */
+const DEFAULT_MAX_FILE_BYTES = 50 * 1024 * 1024;
 const INITIAL_SYNC_LIMIT = 10;
 
 export class MatrixAdapter extends BasePlatformAdapter {
@@ -96,7 +103,33 @@ export class MatrixAdapter extends BasePlatformAdapter {
       });
     }
     if (opts.encryption !== undefined) validateEncryptionOptions(opts.encryption);
+    const maxBytes = opts.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
+    if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+      throw new ConfigurationError({
+        code: "max_file_bytes_invalid",
+        message: `gateway-matrix: opts.maxFileBytes must be a positive integer, received ${String(opts.maxFileBytes)}`,
+      });
+    }
+    this.fileUpload = { maxBytes };
     this.opts = opts;
+  }
+
+  /** Matrix uploads to the content repository and sends `m.image` or `m.file`. */
+  override readonly supportsAttachments = true;
+
+  /** Images go out as `m.image`; files are declared by {@link fileUpload}. */
+  protected override readonly attachmentKinds = ["image"] as const;
+
+  /** Any media type, up to `opts.maxFileBytes` (default 50 MiB). */
+  override readonly fileUpload: FileUploadCapability;
+
+  /** Where the content repository is, and the token that may use it. */
+  private mediaEndpoint(): MediaEndpoint {
+    return {
+      homeserverUrl: this.opts.homeserverUrl,
+      accessToken: this.opts.accessToken,
+      fetch: this.opts.__fetch ?? ((url, init) => globalThis.fetch(url, init)),
+    };
   }
 
   async connect(): Promise<boolean> {
@@ -239,8 +272,18 @@ export class MatrixAdapter extends BasePlatformAdapter {
     this.aliasCache.clear();
   }
 
+  /**
+   * Send `out`. With attachments, every image and file is checked and read first, then uploaded,
+   * and only then are the events sent: the text (when there is any) as one message, followed by
+   * one `m.image` or `m.file` per attachment, in order. The result carries the last event's id.
+   * A refusal or a failed upload sends no event.
+   *
+   * In an encrypted room the attachments are encrypted before upload when `opts.encryption` is set,
+   * and refused with `encrypted_room_unsupported` (no upload) when it is not.
+   */
   async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.sendText(out);
+    if (hasAttachments(out)) return this.sendWithAttachments(out);
+    return this.sendText(out);
   }
 
   private async sendText(out: OutboundMessage): Promise<SendResult> {
@@ -262,6 +305,60 @@ export class MatrixAdapter extends BasePlatformAdapter {
     } catch (err) {
       return mapMatrixError(err);
     }
+  }
+
+  private async sendWithAttachments(out: OutboundMessage): Promise<SendResult> {
+    const read = await readAttachments(out, this.fileUpload);
+    if (!Array.isArray(read)) return read;
+    const client = this.client;
+    if (client === undefined) {
+      return {
+        ok: false,
+        error: { code: "not_connected", message: "MatrixAdapter.connect() not called" },
+      };
+    }
+    if (client.sendMessage === undefined) {
+      return {
+        ok: false,
+        error: {
+          code: "attachments_unsupported",
+          message: "matrix client has no sendMessage, so it cannot send an m.file or m.image event",
+        },
+      };
+    }
+    try {
+      const roomId = await this.aliasCache.resolve(client, out.channel.id);
+      const encrypt = await this.attachmentsNeedEncryption(roomId);
+      if (typeof encrypt !== "boolean") return encrypt;
+      const endpoint = this.mediaEndpoint();
+      const contents: Record<string, unknown>[] = [];
+      for (const attachment of read) {
+        contents.push(await uploadAttachment(endpoint, attachment, encrypt));
+      }
+      let lastId: string | undefined;
+      if (out.text.length > 0) lastId = (await this.sendHonouringFormat(roomId, out)).event_id;
+      for (const content of contents) {
+        lastId = (await client.sendMessage(roomId, content)).event_id;
+      }
+      return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
+    } catch (err) {
+      return mapMatrixError(err);
+    }
+  }
+
+  /**
+   * Whether the attachments for `roomId` must be encrypted, or the refusal when the room is
+   * encrypted and this adapter does not encrypt. A room counts as encrypted when the room state
+   * says so (`isRoomEncrypted`) or the crypto API does (`isEncryptionEnabledInRoom`): a plaintext
+   * upload into an encrypted room cannot be taken back, so either is enough.
+   */
+  private async attachmentsNeedEncryption(roomId: string): Promise<boolean | SendResult> {
+    const refusal = this.refuseEncryptedRoom(roomId);
+    if (refusal !== undefined) return refusal;
+    if (this.opts.encryption === undefined) return false;
+    if (this.isEncrypted(roomId)) return true;
+    const crypto = this.client?.getCrypto?.();
+    return crypto === undefined ? false : await crypto.isEncryptionEnabledInRoom(roomId);
   }
 
   /**
@@ -521,7 +618,7 @@ export class MatrixAdapter extends BasePlatformAdapter {
       this.warnEncryptedOnce(room.roomId);
       return;
     }
-    const normalized = matrixEventToMessageEvent(event, room);
+    const normalized = matrixEventToMessageEvent(event, room, this.mediaSource());
     if (normalized === undefined) return;
     if (!this.passesMentionGate(normalized)) return;
     if (this.inboundHandler === undefined) return;
@@ -548,6 +645,11 @@ export class MatrixAdapter extends BasePlatformAdapter {
     if (event.channel.type === "dm") return event;
     const addressed = this.addressedOf(event);
     return addressed === undefined ? event : ({ ...event, addressed } as GatewayMessageEvent);
+  }
+
+  /** Where an inbound file is read from, and the most bytes one read takes. */
+  private mediaSource(): MediaReadSource {
+    return { endpoint: this.mediaEndpoint(), maxBytes: this.fileUpload.maxBytes };
   }
 
   /** Whether the content mentions the bot. */
@@ -653,6 +755,19 @@ function isMalformedRequest(err: unknown): boolean {
 function mapMatrixError(err: unknown): SendResult {
   const e = err as MatrixRestError;
   const status = e.httpStatus ?? 0;
+  if (status === 413 || e.errcode === "M_TOO_LARGE") {
+    return {
+      ok: false,
+      error: {
+        code: "attachment_too_large",
+        message: e.message ?? "Matrix homeserver refused the upload as too large",
+        ...(e.errcode !== undefined ? { platformCode: e.errcode } : {}),
+      },
+    };
+  }
+  if (err instanceof MatrixMediaError && err.httpStatus === undefined) {
+    return { ok: false, error: { code: "network_error", message: e.message ?? "no answer" } };
+  }
   if (status === 429 || e.errcode === "M_LIMIT_EXCEEDED") {
     return { ok: false, error: { code: "rate_limit", message: e.message ?? "Matrix rate limit" } };
   }

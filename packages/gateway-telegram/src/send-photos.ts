@@ -14,7 +14,14 @@
  */
 
 import { type Api, GrammyError, HttpError, InputFile } from "grammy";
-import type { OutboundAttachment, OutboundMessage, SendResult } from "loopzero-gateway";
+import {
+  type FileUploadCapability,
+  type OutboundAttachment,
+  type OutboundMessage,
+  readFileAttachment,
+  refuseFileAttachment,
+  type SendResult,
+} from "loopzero-gateway";
 import { splitForTelegram } from "./split.js";
 
 /** Telegram's limit on a photo caption, in UTF-16 units (Bot API `sendPhoto`). */
@@ -25,6 +32,12 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 /** Telegram's limit on a file a bot uploads, voice included: 50 MB (Bot API "Sending files"). */
 const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
+
+/**
+ * What `sendDocument` takes: any media type, up to the 50 MB a bot uploads (Bot API "Sending
+ * files": "50 MB max size for other files").
+ */
+export const TELEGRAM_FILE_UPLOAD: FileUploadCapability = { maxBytes: MAX_AUDIO_BYTES };
 
 /** The bound on each kind's bytes, and the word a refusal uses for it. */
 const KIND_LIMITS = {
@@ -55,10 +68,12 @@ export function hasAttachments(out: OutboundMessage): boolean {
 }
 
 /**
- * Send the images of `out` as photos, then the text when it is too long for a caption.
+ * Send the attachments of `out` (photos, voice notes, documents), then the text when it is too long
+ * for a caption.
  *
- * Returns the id of the last message sent. A failure on photo k returns the mapped error at once,
- * and photos 1 to k-1 stay delivered: Telegram has no way to take them back as one unit.
+ * Returns the id of the last message sent. A failure on attachment k returns the mapped error at
+ * once, and attachments 1 to k-1 stay delivered: Telegram has no way to take them back as one unit.
+ * Every file is read before the first request, so a file that cannot be read sends nothing.
  */
 export async function sendPhotos(api: Api, out: OutboundMessage): Promise<SendResult> {
   const chatId = Number(out.channel.id);
@@ -70,9 +85,11 @@ export async function sendPhotos(api: Api, out: OutboundMessage): Promise<SendRe
   }
   const refusal = validateAttachments(out.attachments);
   if (refusal !== undefined) return refusal;
+  const payloads = await payloadsOf(out.attachments as ReadonlyArray<OutboundAttachment>);
+  if ("error" in payloads) return { ok: false, error: payloads.error };
   const shared = sharedOptions(out);
   try {
-    let lastId = await sendEachAttachment(api, chatId, out, shared);
+    let lastId = await sendEachAttachment(api, chatId, out, payloads, shared);
     if (out.text.length > CAPTION_LIMIT) {
       for (const chunk of splitForTelegram(out.text)) {
         lastId = (await withPlainFallback(shared, (opts) => api.sendMessage(chatId, chunk, opts)))
@@ -85,26 +102,54 @@ export async function sendPhotos(api: Api, out: OutboundMessage): Promise<SendRe
   }
 }
 
+/** One attachment ready to upload: its kind, its bytes and the name Telegram shows. */
+interface Payload {
+  readonly kind: OutboundAttachment["kind"];
+  readonly bytes: Uint8Array;
+  readonly filename: string | undefined;
+}
+
+/** Every attachment's bytes, a file's read from its source, or the error of the first that fails. */
+async function payloadsOf(
+  attachments: ReadonlyArray<OutboundAttachment>,
+): Promise<Payload[] | { error: NonNullable<SendResult["error"]> }> {
+  const payloads: Payload[] = [];
+  for (const attachment of attachments) {
+    if (attachment.kind !== "file") {
+      payloads.push({
+        kind: attachment.kind,
+        bytes: attachment.data,
+        filename: attachment.filename,
+      });
+      continue;
+    }
+    const read = await readFileAttachment(attachment, TELEGRAM_FILE_UPLOAD.maxBytes);
+    if (!read.ok) return { error: read.error };
+    payloads.push({ kind: "file", bytes: read.bytes, filename: attachment.filename });
+  }
+  return payloads;
+}
+
 /**
- * One `sendPhoto` per image and one `sendVoice` per audio clip, in order; the caption and reply
- * target go on the first only, whatever its kind.
+ * One `sendPhoto` per image, one `sendVoice` per audio clip and one `sendDocument` per file, in
+ * order; the caption and reply target go on the first only, whatever its kind.
  */
 async function sendEachAttachment(
   api: Api,
   chatId: number,
   out: OutboundMessage,
+  payloads: readonly Payload[],
   shared: SharedOptions,
 ): Promise<number> {
-  const attachments = out.attachments as ReadonlyArray<OutboundAttachment>;
   const caption = captionOf(out.text);
   let lastId = 0;
-  for (const [index, attachment] of attachments.entries()) {
+  for (const [index, payload] of payloads.entries()) {
     const options = { ...shared, ...(index === 0 ? firstPhotoOptions(out, caption) : {}) };
     const msg = await withPlainFallback<typeof options, { message_id: number }>(options, (opts) => {
-      const file = new InputFile(attachment.data, attachment.filename);
-      return attachment.kind === "audio"
-        ? api.sendVoice(chatId, file, opts)
-        : api.sendPhoto(chatId, file, opts);
+      const file = new InputFile(payload.bytes, payload.filename);
+      if (payload.kind === "audio") return api.sendVoice(chatId, file, opts);
+      if (payload.kind === "file") return api.sendDocument(chatId, file, opts);
+      return api.sendPhoto(chatId, file, opts);
     });
     lastId = msg.message_id;
   }
@@ -165,9 +210,11 @@ function sharedOptions(out: OutboundMessage): SharedOptions {
  *
  * Not an array, more than ten attachments, an entry with no bytes or over its kind's bound (10 MiB
  * for an image, 50 MiB for audio), or audio whose media type is not `audio/*`:
- * `invalid_attachment`. A kind other than `image` or `audio`: `attachments_unsupported`, the code
- * every adapter answers for what it cannot attach. Every entry is checked before the first request,
- * so a refusal makes no call and never leaves part of the list delivered.
+ * `invalid_attachment`. A file is held to {@link TELEGRAM_FILE_UPLOAD} by the core's
+ * `refuseFileAttachment` (`attachment_too_large` over 50 MiB). Any other kind:
+ * `attachments_unsupported`, the code every adapter answers for what it cannot attach. Every entry
+ * is checked before the first request, so a refusal makes no call and never leaves part of the list
+ * delivered.
  */
 function validateAttachments(attachments: unknown): SendResult | undefined {
   if (!Array.isArray(attachments)) {
@@ -191,10 +238,13 @@ function validateAttachment(attachment: OutboundAttachment | null): SendResult |
   if (typeof attachment !== "object" || attachment === null) {
     return refuse("invalid_attachment", "an attachment is not an object");
   }
+  if (attachment.kind === "file") {
+    return refuseFileAttachment(attachment, TELEGRAM_FILE_UPLOAD, "telegram");
+  }
   if (attachment.kind !== "image" && attachment.kind !== "audio") {
     return refuse(
       "attachments_unsupported",
-      "telegram adapter sends only image and audio attachments",
+      "telegram adapter sends only image, audio and file attachments",
     );
   }
   const limit = KIND_LIMITS[attachment.kind];

@@ -137,8 +137,60 @@ const adapter = new MatrixAdapter({
   room's members is encrypted for nobody.
 - A recent message the bot cannot decrypt is reported once on stderr with the event id, the room
   and the reason. History from before the device existed cannot be decrypted.
+- **Files and images in an encrypted room** are encrypted before upload, as the spec's "Sending
+  encrypted attachments" describes: a fresh AES-256 key and IV per file, AES-CTR, a SHA-256 of the
+  ciphertext. The homeserver receives only the ciphertext, as `application/octet-stream` and
+  without the file name; the key, IV and hash travel in the event's `file` field, and the event
+  itself is Megolm-encrypted by matrix-js-sdk like any message. A room counts as encrypted when
+  its state says so or the crypto API does. Without `encryption`, an attachment for an encrypted
+  room is refused with `encrypted_room_unsupported` and nothing is uploaded. An inbound encrypted
+  file is checked against its hash and decrypted on `read()`; a mismatch rejects with
+  `AttachmentDecryptionError`.
 - Not covered: device verification, cross-signing and key backup. The bot's device is unverified,
   and clients that only send to verified devices will not send it keys.
+
+## Files and images
+
+`sendMessage` sends attachments of kind `file` (any media type) and `image`. Each one is uploaded
+to the homeserver's content repository (`POST /_matrix/media/v3/upload`) and sent as its own
+`m.file` or `m.image` event with `filename`, `info.mimetype` and `info.size`. The text, when there
+is any, goes first as an ordinary message; the attachments follow in order, and the result carries
+the last event's id. Every attachment is checked and read before the first upload, and every
+upload finishes before the first event, so a refusal or a failed upload leaves nothing in the room.
+
+```ts
+import { openAsBlob } from "node:fs";
+
+await adapter.sendMessage({
+  channel: { id: "!room:example.org", type: "group" },
+  text: "Here is our conversation so far.",
+  attachments: [
+    {
+      kind: "file",
+      filename: "transcript.md",
+      mediaType: "text/markdown",
+      data: await openAsBlob("./transcript.md"), // or a Uint8Array
+    },
+  ],
+});
+```
+
+- **Limit.** `maxFileBytes` (default 50 MiB, Synapse's default `max_upload_size`) bounds every
+  upload and every inbound read, and is reported as `adapter.capabilities.files.maxBytes`. A larger
+  file is refused with `attachment_too_large` before any request. A homeserver configured lower
+  answers `M_TOO_LARGE`, which is also `attachment_too_large`; its limit is `m.upload.size` in
+  `GET /_matrix/client/v1/media/config`.
+- **Refusals.** Audio is `attachments_unsupported`; an empty file or one with no file name is
+  `invalid_attachment`; a 401/403 on the upload is `permission_denied`; no answer is
+  `network_error`. An edit carrying an attachment is still refused (`attachments_unsupported`).
+- **Inbound.** An `m.file` event carries its file in `event.files` and an `m.image` event in
+  `event.images`, each read on demand: nothing is downloaded until `read()`. The read uses the
+  authenticated `GET /_matrix/client/v1/media/download/{serverName}/{mediaId}` with the token in
+  the `Authorization` header (the deprecated unauthenticated endpoint is not used), stops past
+  `maxFileBytes`, and rejects with `MediaReadError`, whose message never holds the token. The
+  event's `text` is the caption: `body` when it differs from `filename`, otherwise empty.
+- **Status.** Written against the Client-Server API v1.19 (read 2026-12-01) and tested against an
+  in-process content repository. Not yet exercised against a live homeserver, encrypted or not.
 
 ## What's NOT supported yet
 
@@ -146,7 +198,7 @@ const adapter = new MatrixAdapter({
 |---|---|---|
 | Threads (MSC4140) | Deferred (D417) | All replies land at room root |
 | Reactions / redactions | Inbound preserved via `event.matrix.raw` | Outbound: `adapter.getClient().sendEvent(...)` |
-| Media (image/file/audio) | Inbound delivered with empty `text` | Read `event.matrix.raw.getContent()` for the file URL |
+| Audio and video messages (`m.audio`, `m.video`) | Neither sent nor read | Send a video or a clip as a `file`; read inbound ones from `event.matrix.raw.getContent()` |
 | Sync token persistence | Process-local | Restart re-syncs (mitigated by 60s freshness filter) |
 
 ## Federation transparency (D420)
@@ -172,6 +224,7 @@ const { adapters, rejected } = createChannels([{ descriptor: matrixChannel, conf
 | `userId` | `MATRIX_USER_ID` | yes | no |
 | `freshnessWindowMs` | `MATRIX_FRESHNESS_WINDOW_MS` | no | no |
 | `requireMention` | `MATRIX_REQUIRE_MENTION` | no | no |
+| `maxFileBytes` | `MATRIX_MAX_FILE_BYTES` | no | no |
 | `acceptInvite` | none (callback) | no | no |
 
 The `APP_` prefix is the app's choice. A value of the wrong type throws `invalid_config` naming the key; a list may be an array or a comma-separated string, a boolean `true`/`false` or the same strings, a number a number or a digit string.

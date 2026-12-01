@@ -28,7 +28,7 @@ export interface DeliveryRequest extends DeliveryTarget {
   readonly text: string;
   readonly format?: "plain" | "markdown" | "html";
   readonly replyTo?: string;
-  /** Images to send with the text; an empty list is left out (B-674). */
+  /** Images, audio clips and files to send with the text; an empty list is left out (B-674). */
   readonly attachments?: ReadonlyArray<OutboundAttachment>;
 }
 
@@ -40,7 +40,8 @@ export interface DeliveryRequest extends DeliveryTarget {
  * - `send` with unknown platform returns `{ ok: false, code: "no_adapter" }`.
  * - `send` never throws on platform errors (delegates to adapter's SendResult).
  * - `send` with attachments refuses with `attachments_unsupported`, calling no `sendMessage`, when
- *   the adapter does not declare `supportsAttachments`.
+ *   the adapter does not declare `supportsAttachments`, or carries a file and the adapter does not
+ *   declare `fileUpload`; a file over the declared limit is refused with `attachment_too_large`.
  *
  * @public
  */

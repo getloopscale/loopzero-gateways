@@ -34,6 +34,12 @@ export interface MatrixSdkClient extends MatrixClientLike {
   getRooms?(): import("./invite.js").InviteRoomLike[];
   getRoom(roomId: string): MatrixRoomLike | null;
   isRoomEncrypted?(roomId: string): boolean;
+  /**
+   * The crypto API, once `initRustCrypto` ran; `undefined` otherwise. Its
+   * `isEncryptionEnabledInRoom` is what matrix-js-sdk documents in place of the deprecated
+   * `isRoomEncrypted` for Rust crypto.
+   */
+  getCrypto?(): { isEncryptionEnabledInRoom(roomId: string): Promise<boolean> } | undefined;
   /** Best-effort current user id; matrix-js-sdk returns `string | null`. */
   getUserId(): string | null;
   /**

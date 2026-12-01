@@ -10,6 +10,7 @@ import {
   BasePlatformAdapter,
   channelRendering,
   chunkByGrapheme,
+  type FileUploadCapability,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   SeenIds,
@@ -19,8 +20,8 @@ import {
 } from "loopzero-gateway";
 
 import { XAccessPolicy } from "./allow.js";
-import { XApi, XApiError, XNetworkError, type XPage } from "./api.js";
-import { refuseAttachments } from "./refuse-attachments.js";
+import { XApi, XApiError, XMediaProcessingError, XNetworkError, type XPage } from "./api.js";
+import { bytesOf, type PlannedMedia, planMedia, X_FILE_UPLOAD } from "./media.js";
 import type { XAdapterOptions, XTweet, XUser } from "./types.js";
 
 /** The most characters one post carries here (the standard, non-premium limit). */
@@ -47,6 +48,31 @@ function failureOf(err: unknown): SendResult {
   return { ok: false, error: { code, message: messageOf(err) } };
 }
 
+/**
+ * The failed `SendResult` for an upload error. A 403 there is almost always a token without the
+ * `media.write` scope (an app-only bearer token cannot upload either), so the message says so.
+ * Processing that failed or did not end is `media_processing_failed`.
+ */
+function uploadFailureOf(err: unknown): SendResult {
+  if (err instanceof XMediaProcessingError) {
+    return {
+      ok: false,
+      error: { code: "media_processing_failed", message: err.message, platformCode: err.mediaId },
+    };
+  }
+  if (err instanceof XApiError && err.status === 403) {
+    return {
+      ok: false,
+      error: {
+        code: "permission_denied",
+        message: `${err.message}; uploading media needs a user token with the media.write scope`,
+        platformCode: err.platformCode ?? "403",
+      },
+    };
+  }
+  return failureOf(err);
+}
+
 function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -66,8 +92,8 @@ function newer(a: string, b: string | undefined): boolean {
  * (or, with `guest`, from another author under their daily cap) becomes one group-thread event
  * whose channel is the conversation, with the tweets it replies to and the tweet it quotes in
  * `event.x`. A mention from anyone else is dropped: no event, no reply. A reply goes out as a
- * public reply to the latest mention of that conversation, split at 280 characters into a chain.
- * There are no DMs, likes or media uploads.
+ * public reply to the latest mention of that conversation, split at 280 characters into a chain,
+ * with up to four images, one GIF or one MP4 video on its first post. There are no DMs or likes.
  *
  * @public
  */
@@ -81,6 +107,7 @@ export class XAdapter extends BasePlatformAdapter {
   private readonly api: XApi;
   private readonly policy: XAccessPolicy;
   private readonly now: () => number;
+  private readonly wait: (ms: number) => Promise<void>;
   private readonly botHandle: string;
   private handler: ((event: GatewayMessageEvent) => Promise<void>) | undefined;
   private connected = false;
@@ -104,6 +131,12 @@ export class XAdapter extends BasePlatformAdapter {
     if (!Array.isArray(opts.allowFrom)) throw new Error(`${LABEL}: opts.allowFrom is required`);
     this.opts = opts;
     this.now = opts.now ?? Date.now;
+    this.wait =
+      opts.wait ??
+      ((ms) =>
+        new Promise((resolve) => {
+          setTimeout(resolve, ms);
+        }));
     this.api = new XApi(opts, this.now);
     this.policy = new XAccessPolicy(opts.allowFrom, opts.guest);
     this.botHandle = opts.username.replace(/^@/, "").toLowerCase();
@@ -265,12 +298,26 @@ export class XAdapter extends BasePlatformAdapter {
     return stripped === "" && text.toLowerCase().includes(`@${this.botHandle}`) ? "" : stripped;
   }
 
-  async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.sendText(out);
-  }
+  /** X posts images, GIFs and MP4 video with a reply (`media.ts`). */
+  override readonly supportsAttachments = true;
 
-  private async sendText(out: OutboundMessage): Promise<SendResult> {
-    if (out.text.length === 0) {
+  /** Images (JPEG, PNG, WebP, GIF); MP4 video comes in as a file, declared by `fileUpload`. */
+  protected override readonly attachmentKinds = ["image"] as const;
+
+  /** MP4 video, up to 100 MiB (see `X_MAX_VIDEO_BYTES`). */
+  override readonly fileUpload: FileUploadCapability = X_FILE_UPLOAD;
+
+  /**
+   * Reply to the conversation's latest delivered mention (or `out.replyTo`), split at 280
+   * characters into a chain. Attachments are checked before any request, uploaded before the
+   * first post, and carried by the first post of the chain. A refused or failed upload posts
+   * nothing: there is no text-only fallback.
+   */
+  async sendMessage(out: OutboundMessage): Promise<SendResult> {
+    const withMedia = out.attachments != null && out.attachments.length !== 0;
+    const plan = withMedia ? planMedia(out.attachments) : [];
+    if (!Array.isArray(plan)) return plan;
+    if (out.text.length === 0 && plan.length === 0) {
       return { ok: false, error: { code: "empty_text", message: "outbound text is empty" } };
     }
     if (!this.connected) {
@@ -279,7 +326,7 @@ export class XAdapter extends BasePlatformAdapter {
         error: { code: "not_connected", message: "XAdapter.connect() has not succeeded" },
       };
     }
-    let target = out.replyTo ?? this.latest.get(out.channel.id);
+    const target = out.replyTo ?? this.latest.get(out.channel.id);
     if (target === undefined || !this.answerable.has(target)) {
       return {
         ok: false,
@@ -289,12 +336,42 @@ export class XAdapter extends BasePlatformAdapter {
         },
       };
     }
+    const uploaded = await this.upload(plan);
+    if (!Array.isArray(uploaded)) return uploaded;
+    return this.postChain(out, target, uploaded);
+  }
+
+  /** The media ids of `plan`, uploaded in order, or the failure that stops the send. */
+  private async upload(plan: readonly PlannedMedia[]): Promise<string[] | SendResult> {
+    const ids: string[] = [];
+    for (const planned of plan) {
+      const read = await bytesOf(planned);
+      if (!read.ok) return read.result;
+      try {
+        ids.push(
+          await this.api.uploadMedia(read.bytes, planned.mediaType, planned.category, this.wait),
+        );
+      } catch (err) {
+        return uploadFailureOf(err);
+      }
+    }
+    return ids;
+  }
+
+  private async postChain(
+    out: OutboundMessage,
+    firstTarget: string,
+    mediaIds: readonly string[],
+  ): Promise<SendResult> {
     const text =
       out.format === "markdown" ? channelRendering(this.platform).translate(out.text) : out.text;
+    const parts = splitForX(text);
+    if (parts.length === 0) parts.push("");
+    let target = firstTarget;
     let messageId = "";
     try {
-      for (const part of splitForX(text)) {
-        messageId = await this.api.reply(part, target);
+      for (const [index, part] of parts.entries()) {
+        messageId = await this.api.reply(part, target, index === 0 ? mediaIds : []);
         target = messageId;
       }
     } catch (err) {

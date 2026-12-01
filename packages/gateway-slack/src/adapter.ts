@@ -36,6 +36,7 @@ export type BoltApp = InstanceType<typeof App>;
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type FileUploadCapability,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
@@ -52,7 +53,18 @@ import {
   normalizeSlackEvent,
   type SlashCommandPayload,
 } from "./normalize.js";
+import { deferSlackFiles, type FileFetch } from "./read-files.js";
 import { refuseAttachments } from "./refuse-attachments.js";
+import {
+  hasAttachments,
+  SLACK_FILE_UPLOAD,
+  type SlackFileClient,
+  SlackUploadError,
+  shareFiles,
+  type UploadFetch,
+  uploadsOf,
+  validateAttachments,
+} from "./send-files.js";
 import { SLACK_MAX_TEXT, splitForSlack } from "./split.js";
 
 /** Construction options for {@link SlackAdapter}. */
@@ -90,6 +102,11 @@ export interface SlackAdapterOptions {
    * settings (Slash Commands), with Socket Mode on.
    */
   readonly slashCommands?: boolean;
+  /**
+   * The `fetch` used to post a file's bytes to Slack's upload URL and to download an inbound
+   * file. Default: the global `fetch`. A seam for tests.
+   */
+  readonly fetch?: typeof fetch;
 }
 
 /** How {@link SlackAdapter.respondToCommand} shows its reply. */
@@ -255,7 +272,7 @@ export class SlackAdapter extends BasePlatformAdapter {
   }
 
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.sendText(out);
+    return hasAttachments(out) ? this.sendFiles(out) : this.sendText(out);
   }
 
   private async sendText(out: OutboundMessage): Promise<SendResult> {
@@ -280,6 +297,66 @@ export class SlackAdapter extends BasePlatformAdapter {
       lastId = result;
     }
     return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
+  }
+
+  /** Slack shares images, audio clips and files through its external upload flow. */
+  override readonly supportsAttachments = true;
+
+  protected override readonly attachmentKinds = ["image", "audio"] as const;
+
+  /** Any media type, up to 1 GB. */
+  override readonly fileUpload: FileUploadCapability = SLACK_FILE_UPLOAD;
+
+  /**
+   * Upload the attachments, then share them. Text that fits one message introduces them as the
+   * share's `initial_comment`; longer text is posted first, as a text send is, and the files follow
+   * with no comment. The share carries no message `ts`, so a send whose text rode as the comment
+   * answers no `messageId`; one whose text was posted first answers the last text part's `ts`.
+   */
+  private async sendFiles(out: OutboundMessage): Promise<SendResult> {
+    const refusal = this.refuseFileSend(out);
+    if (refusal !== undefined) return refusal;
+    const uploads = await uploadsOf(out.attachments ?? []);
+    if (!Array.isArray(uploads)) return uploads;
+    const parts = out.text.length === 0 ? [] : splitForSlack(out.text);
+    const posted = parts.length > 1 ? await this.sendText(out) : undefined;
+    if (posted !== undefined && !posted.ok) return posted;
+    const shared = await this.share(out, uploads, parts.length === 1 ? parts[0] : undefined);
+    if (shared !== undefined) return shared;
+    return {
+      ok: true,
+      ...(posted?.messageId !== undefined ? { messageId: posted.messageId } : {}),
+    };
+  }
+
+  /** The local refusal of an attachment send: a list Slack cannot take, then `not_connected`. */
+  private refuseFileSend(out: OutboundMessage): SendResult | undefined {
+    const refusal = validateAttachments(out.attachments);
+    if (refusal !== undefined) return refusal;
+    if (this.app === undefined || !this.connected) {
+      return { ok: false, error: { code: "not_connected", message: "adapter not connected" } };
+    }
+    return undefined;
+  }
+
+  /** Upload and share the files; the mapped failure, or `undefined` once they are shared. */
+  private async share(
+    out: OutboundMessage,
+    uploads: Exclude<Awaited<ReturnType<typeof uploadsOf>>, SendResult>,
+    comment: string | undefined,
+  ): Promise<SendResult | undefined> {
+    try {
+      await shareFiles(
+        this.app?.client as unknown as SlackFileClient,
+        out,
+        uploads,
+        comment,
+        (this.opts.fetch ?? fetch) as unknown as UploadFetch,
+      );
+      return undefined;
+    } catch (err) {
+      return err instanceof SlackUploadError ? err.result : mapSlackError(err);
+    }
   }
 
   /** Slack edits a sent message's text through `chat.update`. */
@@ -407,8 +484,13 @@ export class SlackAdapter extends BasePlatformAdapter {
     });
     if (event === undefined) return;
     this.rememberThread(event);
+    const media = deferSlackFiles(
+      (args.body as BoltMessageBody).event?.files,
+      this.opts.botToken,
+      (this.opts.fetch ?? fetch) as unknown as FileFetch,
+    );
     try {
-      await this.handler(event);
+      await this.handler({ ...event, ...media });
     } catch (err) {
       process.stderr.write(
         `[slack-adapter] handler threw: ${err instanceof Error ? err.message : String(err)}\n`,

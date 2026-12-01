@@ -1,4 +1,4 @@
-import type { OutboundAttachment, OutboundMessage } from "loopzero-gateway";
+import type { OutboundAttachment, OutboundFileAttachment, OutboundMessage } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { MattermostAdapter } from "../src/adapter.js";
@@ -71,10 +71,11 @@ const out = (extra: Partial<OutboundMessage>): OutboundMessage => ({
 });
 
 describe("MattermostAdapter attachments", () => {
-  it("declares that it sends images and audio", () => {
+  it("declares that it sends images, audio and files of up to 100 MiB", () => {
     const { adapter } = connected();
     expect(adapter.supportsAttachments).toBe(true);
-    expect(adapter.capabilities.attachments).toEqual(["image", "audio"]);
+    expect(adapter.capabilities.attachments).toEqual(["image", "audio", "file"]);
+    expect(adapter.capabilities.files).toEqual({ maxBytes: 100 * 1024 * 1024 });
   });
 
   it("uploads each attachment to the channel and posts the text with their file ids, in order", async () => {
@@ -159,5 +160,72 @@ describe("MattermostAdapter attachments", () => {
     });
     const result = await adapter.sendMessage(out({ attachments: [image()] }));
     expect(result).toMatchObject({ ok: false, error: { code: "not_connected" } });
+  });
+});
+
+const csvBytes = new TextEncoder().encode("a,b\n1,2\n");
+const file = (data: OutboundFileAttachment["data"] = csvBytes): OutboundFileAttachment => ({
+  kind: "file",
+  filename: "export.csv",
+  mediaType: "text/csv",
+  data,
+});
+
+describe("MattermostAdapter file attachments", () => {
+  it("uploads a file under its own name and media type and posts it with the text", async () => {
+    const { adapter, uploads, posts } = connected();
+    const result = await adapter.sendMessage(out({ text: "your export", attachments: [file()] }));
+
+    expect(result).toEqual({ ok: true, messageId: "post-1" });
+    expect(uploads).toEqual([
+      { channelId: "c1", name: "export.csv", type: "text/csv", bytes: [...csvBytes] },
+    ]);
+    expect(posts).toEqual([{ channel_id: "c1", message: "your export", file_ids: ["file-1"] }]);
+  });
+
+  it("reads a Blob source before uploading it", async () => {
+    const { adapter, uploads } = connected();
+    await adapter.sendMessage(out({ attachments: [file(new Blob([csvBytes]))] }));
+
+    expect(uploads[0]?.bytes).toEqual([...csvBytes]);
+  });
+
+  it("refuses a file over 100 MiB as attachment_too_large before any request", async () => {
+    const { adapter, uploads, posts } = connected();
+    const big = { size: 100 * 1024 * 1024 + 1, stream: () => new ReadableStream<Uint8Array>() };
+    const result = await adapter.sendMessage(out({ attachments: [file(big)] }));
+
+    expect(result.error?.code).toBe("attachment_too_large");
+    expect(uploads).toEqual([]);
+    expect(posts).toEqual([]);
+  });
+
+  it("answers a server's 413 on upload as attachment_too_large, posting nothing", async () => {
+    const { adapter, posts } = connected({ upload: 1 });
+    const result = await adapter.sendMessage(out({ text: "x", attachments: [file()] }));
+
+    expect(result.error?.code).toBe("attachment_too_large");
+    expect(posts).toEqual([]);
+  });
+
+  it("uploads nothing when a file's source fails to read", async () => {
+    const { adapter, uploads, posts } = connected();
+    const broken = {
+      size: 3,
+      stream: () =>
+        new ReadableStream<Uint8Array>({
+          pull() {
+            throw new Error("gone");
+          },
+        }),
+    };
+    const result = await adapter.sendMessage(out({ attachments: [image(), file(broken)] }));
+
+    expect(result.error).toEqual({
+      code: "invalid_attachment",
+      message: 'file "export.csv" could not be read: gone',
+    });
+    expect(uploads).toEqual([]);
+    expect(posts).toEqual([]);
   });
 });

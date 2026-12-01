@@ -18,12 +18,14 @@ import type { MessageEvent as GatewayMessageEvent, TelegramMessageEvent } from "
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type FileUploadCapability,
   type OutboundMessage,
   type SendResult,
   type StreamingPreviewCapability,
 } from "loopzero-gateway";
 import { type PolicyInput, shouldRespond } from "./group-policy.js";
 import { buildEvent } from "./parse-inbound.js";
+import { deferDocument } from "./read-document.js";
 import { deferVoice } from "./read-voice.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import {
@@ -32,6 +34,7 @@ import {
   mapSendError,
   parseModeOptions,
   sendPhotos,
+  TELEGRAM_FILE_UPLOAD,
   withPlainFallback,
 } from "./send-photos.js";
 import { splitForTelegram, TELEGRAM_MAX_MESSAGE } from "./split.js";
@@ -219,6 +222,9 @@ export class TelegramAdapter extends BasePlatformAdapter {
   /** Telegram sends images through `sendPhoto` and audio through `sendVoice`. */
   protected override readonly attachmentKinds = ["image", "audio"] as const;
 
+  /** Telegram sends a file through `sendDocument`: any media type, up to 50 MiB. */
+  override readonly fileUpload: FileUploadCapability = TELEGRAM_FILE_UPLOAD;
+
   /** Telegram edits a sent message's text through `editMessageText`. */
   override readonly supportsEdit = true;
 
@@ -337,7 +343,9 @@ export class TelegramAdapter extends BasePlatformAdapter {
     if (normalized === undefined) return;
     const event = this.gateMention(normalized);
     if (event === undefined) return;
-    await this.dispatchEvent(this.withVoice(ctx, event as TelegramMessageEvent));
+    await this.dispatchEvent(
+      this.withDocument(ctx, this.withVoice(ctx, event as TelegramMessageEvent)),
+    );
   }
 
   /**
@@ -388,6 +396,22 @@ export class TelegramAdapter extends BasePlatformAdapter {
       this.apiBase,
     );
     return { ...event, audio };
+  }
+
+  /**
+   * The event with the message's document as `files`, when it has one. Deferred like the voice
+   * note: no request leaves here. An unreadable document rejects `read()` and writes the reason
+   * to stderr.
+   */
+  private withDocument(ctx: Context, event: TelegramMessageEvent): TelegramMessageEvent {
+    const file = deferDocument(
+      ctx,
+      this.bot.token,
+      (reason) => process.stderr.write(`[telegram] document not read: ${reason}\n`),
+      undefined,
+      this.apiBase,
+    );
+    return file === undefined ? event : { ...event, files: [file] };
   }
 
   /**

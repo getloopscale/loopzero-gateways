@@ -302,8 +302,18 @@ describe.each(ADAPTERS)("PlatformAdapter conformance — $platform", ({ platform
   }, 30_000);
 });
 
-/** Every adapter but Telegram and Mattermost, whose platform sends take attachments (B-674). */
-const SENDING_ATTACHMENTS: readonly string[] = ["telegram", "mattermost"];
+/**
+ * Every adapter but the six whose platform sends take attachments (B-674). Each of those tests its
+ * own refusals (a kind it does not send, a malformed list) in its package's suite.
+ */
+const SENDING_ATTACHMENTS: readonly string[] = [
+  "discord",
+  "matrix",
+  "mattermost",
+  "slack",
+  "telegram",
+  "x",
+];
 const REFUSING_ATTACHMENTS = ADAPTERS.filter(
   ({ platform }) => !SENDING_ATTACHMENTS.includes(platform),
 );
