@@ -130,6 +130,15 @@ export type {
   PostOutboundContext,
   PreInboundContext,
 } from "./hooks/types.js";
+// Inbound audio read on demand and within bounds, shared by the adapters (row H-2)
+export {
+  type AudioRequestRefusal,
+  type DeferredAudioOptions,
+  deferInboundAudio,
+  InboundAudioReadError,
+  type InboundAudioReadReason,
+  isAudioMediaType,
+} from "./media/inbound-audio.js";
 // Runner
 export {
   type AdapterState,

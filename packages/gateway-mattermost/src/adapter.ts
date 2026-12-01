@@ -23,6 +23,7 @@ import {
 import { ConfigurationError } from "./errors.js";
 import { isBotMentioned, shouldRespond } from "./filters.js";
 import { mapChannelType, normalizeMattermostType, postToMessageEvent } from "./normalize.js";
+import { deferAudio } from "./read-audio.js";
 import { deferFiles, deferImages } from "./read-images.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import {
@@ -250,18 +251,24 @@ export class MattermostAdapter extends BasePlatformAdapter {
       handle.botUsername,
     );
     if (this.inboundHandler === undefined) return;
-    const images = deferImages(post, this.opts);
-    const files = deferFiles(post, this.opts);
     try {
-      await this.inboundHandler({
-        ...event,
-        ...(images !== undefined ? { images } : {}),
-        ...(files !== undefined ? { files } : {}),
-      });
+      await this.inboundHandler({ ...event, ...this.mediaOf(post) });
     } catch (err) {
       const m = err instanceof Error ? err.message : String(err);
       process.stderr.write(`[gateway-mattermost] handler threw: ${m}\n`);
     }
+  }
+
+  /** The audio, images and other files of `post`, each read on demand; absent ones left out. */
+  private mediaOf(post: MattermostPost): Pick<GatewayMessageEvent, "audio" | "images" | "files"> {
+    const audio = deferAudio(post, this.opts);
+    const images = deferImages(post, this.opts);
+    const files = deferFiles(post, this.opts);
+    return {
+      ...(audio !== undefined ? { audio } : {}),
+      ...(images !== undefined ? { images } : {}),
+      ...(files !== undefined ? { files } : {}),
+    };
   }
 
   /**

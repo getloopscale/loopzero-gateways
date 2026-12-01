@@ -327,6 +327,13 @@ describe("live-test readiness", () => {
         "a handler wrapper that makes no network call; the transcribe function is the caller's. " +
         "Covered by packages/gateway/tests/runner/media-understanding.test.ts, and no adapter " +
         "but Telegram fills the audio it reads",
+      deferInboundAudio:
+        "called by the adapters, never by an app, so no live suite names it; the Mattermost " +
+        "adapter reaches it in tests/mattermost/inbound-audio.test.ts, which reads a posted audio " +
+        "file through it. Covered by packages/gateway/tests/media/inbound-audio.test.ts",
+      isAudioMediaType:
+        "a pure check of a media type string, no I/O. Covered by " +
+        "packages/gateway/tests/media/inbound-audio.test.ts",
       createAccessPolicyHook:
         "a pre_inbound decision over an in-memory event, no network I/O. Covered by " +
         "packages/gateway/tests/hooks/access-policy.test.ts",

@@ -4,10 +4,24 @@
  * discord.js lists them in `message.attachments`, each with a CDN `url`, a `name`, a
  * `contentType` and a `size`. The URL is signed and needs no token, so a read sends no credential;
  * it is still fetched only from Discord's CDN hosts. Images (`image/*`) become `images`, every other
- * file `files`. Nothing is requested until `read()` is called.
+ * file `files`, except the first audio attachment, which becomes `audio` (row H-2). Nothing is
+ * requested until `read()` is called.
+ *
+ * Audio is an attachment whose `content_type` begins with `audio/`. A voice message is a message
+ * with the `IS_VOICE_MESSAGE` flag (`1 << 13`) whose attachment carries `duration_secs` and a
+ * `waveform`; clients upload it as Opus in an Ogg container
+ * (https://docs.discord.com/developers/resources/message, attachment object and message flags,
+ * read 2026-12-01). With the flag set, the first attachment is the audio even when its content
+ * type is missing, and is labelled `audio/ogg`.
  */
 
-import type { InboundFile, InboundImage } from "loopzero-gateway";
+import {
+  deferInboundAudio,
+  type InboundAudio,
+  type InboundFile,
+  type InboundImage,
+  isAudioMediaType,
+} from "loopzero-gateway";
 
 /** The largest image read. */
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
@@ -30,7 +44,12 @@ export interface DiscordAttachmentFields {
   readonly name?: string | null;
   readonly contentType?: string | null;
   readonly size?: number;
+  /** The length in seconds of an audio or video attachment (`duration_secs`); null when none. */
+  readonly duration?: number | null;
 }
+
+/** The media type of a voice message's attachment when Discord reported none. */
+const VOICE_MESSAGE_MEDIA_TYPE = "audio/ogg";
 
 /** The `fetch` this module calls; injected in tests. */
 export type AttachmentFetch = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
@@ -109,19 +128,58 @@ function isImage(attachment: DiscordAttachmentFields): boolean {
   return (attachment.contentType ?? "").toLowerCase().startsWith("image/");
 }
 
-/** The images and other files among `attachments`, each read on demand; empty lists left out. */
+/** The audio among `readable`: the first `audio/*` one, or the first one of a voice message. */
+function audioAttachment(
+  readable: ReadonlyArray<DiscordAttachmentFields & { url: string }>,
+  isVoiceMessage: boolean,
+): (DiscordAttachmentFields & { url: string }) | undefined {
+  if (isVoiceMessage) {
+    return readable.find(
+      (a) => typeof a.contentType !== "string" || isAudioMediaType(a.contentType),
+    );
+  }
+  return readable.find((a) => isAudioMediaType(a.contentType));
+}
+
+/** `attachment` as `event.audio`: read on demand, from Discord's CDN only, within 20 MiB and 30 s. */
+function deferredAudio(
+  attachment: DiscordAttachmentFields & { url: string },
+  fetchImpl: AttachmentFetch,
+): InboundAudio {
+  return deferInboundAudio({
+    platform: "discord",
+    mediaType:
+      typeof attachment.contentType === "string" && attachment.contentType.length > 0
+        ? attachment.contentType.toLowerCase()
+        : VOICE_MESSAGE_MEDIA_TYPE,
+    ...(typeof attachment.size === "number" ? { size: attachment.size } : {}),
+    ...(typeof attachment.duration === "number" ? { durationSeconds: attachment.duration } : {}),
+    request: async (signal) =>
+      isDiscordCdn(attachment.url)
+        ? fetchImpl(attachment.url, { signal })
+        : { reason: "untrusted_host" },
+  });
+}
+
+/**
+ * The audio, images and other files among `attachments`, each read on demand; empty lists left
+ * out. `isVoiceMessage` is whether the message carries the `IS_VOICE_MESSAGE` flag.
+ */
 export function deferAttachments(
   attachments: Iterable<DiscordAttachmentFields> | undefined,
   fetchImpl: AttachmentFetch = fetch,
-): { images?: InboundImage[]; files?: InboundFile[] } {
+  isVoiceMessage = false,
+): { audio?: InboundAudio; images?: InboundImage[]; files?: InboundFile[] } {
   const readable = [...(attachments ?? [])].filter(
     (a): a is DiscordAttachmentFields & { url: string } => typeof a?.url === "string",
   );
+  const audio = audioAttachment(readable, isVoiceMessage);
   const images = readable.filter(isImage).map((a) => deferred(a, MAX_IMAGE_BYTES, fetchImpl));
   const files = readable
-    .filter((a) => !isImage(a))
+    .filter((a) => !isImage(a) && a !== audio)
     .map((a) => deferred(a, MAX_FILE_BYTES, fetchImpl));
   return {
+    ...(audio !== undefined ? { audio: deferredAudio(audio, fetchImpl) } : {}),
     ...(images.length > 0 ? { images } : {}),
     ...(files.length > 0 ? { files } : {}),
   };

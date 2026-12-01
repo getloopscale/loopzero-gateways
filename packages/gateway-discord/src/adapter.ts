@@ -17,6 +17,7 @@ import {
   Events,
   GatewayIntentBits,
   type Message,
+  MessageFlags,
   Partials,
   RateLimitError,
   Routes,
@@ -330,7 +331,11 @@ export class DiscordAdapter extends BasePlatformAdapter {
     if (msg.author.bot) return;
     const event = normalizeEvent(msg);
     if (!this.passesMentionGate(event)) return;
-    const media = deferAttachments(msg.attachments?.values(), this.attachmentFetch);
+    const media = deferAttachments(
+      msg.attachments?.values(),
+      this.attachmentFetch,
+      msg.flags?.has(MessageFlags.IsVoiceMessage) === true,
+    );
     await this.dispatchEvent(this.mark({ ...event, ...media }));
   }
 

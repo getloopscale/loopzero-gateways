@@ -12,8 +12,12 @@
 
 services:
   mattermost:
-    image: mattermost/mattermost-preview:latest
-    container_name: loopzero-integration-mattermost
+    # Pinned: `latest` moves under the suite. 12.1.0 is digest
+    # sha256:a83c4c0e783e6d4f8b0266548c39b5c0d08947d104878b96e86363f967382a5b on Docker Hub
+    # (checked 2026-12-01).
+    image: mattermost/mattermost-preview:${MATTERMOST_IMAGE_TAG:-12.1.0}
+    # Overridable so a run can name its own container and leave any other one alone.
+    container_name: ${MATTERMOST_CONTAINER_NAME:-loopzero-integration-mattermost}
     environment:
       # Personal access tokens are off by default and are what the adapter
       # authenticates with, so the server is asked to allow them up front.
