@@ -50,6 +50,10 @@ class FakeImap implements IImapClient {
   onExists?: () => void;
   queue: FetchedMessage[] = [];
   connectError?: Error;
+  lost?: (cause: Error | undefined) => void;
+  onConnectionLost(listener: (cause: Error | undefined) => void): void {
+    this.lost = listener;
+  }
   // eslint-disable-next-line @typescript-eslint/require-await
   async connect(): Promise<void> {
     if (this.connectError !== undefined) throw this.connectError;
