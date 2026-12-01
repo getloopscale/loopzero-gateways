@@ -4,7 +4,7 @@ import type {
   GatewayHandler,
   MessageEvent,
 } from "loopzero-gateway";
-import { channelRendering, maskSecrets } from "loopzero-gateway";
+import { type ChannelRendering, channelRendering, maskSecrets } from "loopzero-gateway";
 import {
   type AgentOutputEvent,
   ChatPresenter,
@@ -101,6 +101,25 @@ export interface AgentHandlerOptions {
   noAnswerText?: string;
   errorText?: string;
   sendOptions?: Record<string, unknown>;
+  /**
+   * How a reply is rendered on a platform `loopzero-gateway` does not know, keyed by platform
+   * name: an adapter registered through `PlatformEventRegistry`, for example. A platform that is
+   * neither built in nor named here fails the turn with `channelRendering`'s RangeError, so a
+   * reply is never sent in a format nobody chose. An entry for a built-in platform replaces its
+   * rendering.
+   */
+  renderings?: Readonly<Record<string, ChannelRendering>>;
+}
+
+/** The app's rendering for `platform` when it declared one, else the gateway's own. */
+function renderingFor(
+  platform: string,
+  renderings: Readonly<Record<string, ChannelRendering>> | undefined,
+): ChannelRendering {
+  if (renderings !== undefined && Object.hasOwn(renderings, platform)) {
+    return renderings[platform] as ChannelRendering;
+  }
+  return channelRendering(platform as MessageEvent["platform"]);
 }
 
 const DEFAULT_NO_ANSWER = "I could not come up with an answer to that.";
@@ -180,10 +199,11 @@ async function replyOnce(
   event: MessageEvent,
   text: string,
   secrets: ReadonlyArray<string>,
+  renderings: AgentHandlerOptions["renderings"],
 ): Promise<void> {
   const presenter = new ChatPresenter({
     channel: event.channel,
-    ...channelRendering(event.platform),
+    ...renderingFor(event.platform, renderings),
   });
   presenter.present({ type: "text", text: maskSecrets(text, secrets) });
   for (const message of presenter.present({ type: "finish" })) {
@@ -259,7 +279,7 @@ export function createAgentHandler(options: AgentHandlerOptions): GatewayHandler
     if (outcome.fatal === undefined && outcome.failure !== undefined) {
       const text = nonEmpty(options.errorText, DEFAULT_ERROR);
       errorSent = text;
-      await bestEffort(() => replyOnce(ctx, event, text, secrets));
+      await bestEffort(() => replyOnce(ctx, event, text, secrets, options.renderings));
     }
     await endTurn(options, event, outcome, errorSent);
     if ("fatal" in outcome) throw outcome.fatal;
@@ -320,7 +340,7 @@ async function answer(
     state.text.trim() === "" ? nonEmpty(options.noAnswerText, DEFAULT_NO_ANSWER) : state.text;
   const reply = await decorate(options, answered, usage);
   try {
-    await replyOnce(ctx, event, reply, options.secrets ?? []);
+    await replyOnce(ctx, event, reply, options.secrets ?? [], options.renderings);
   } catch (error) {
     return { fatal: error, text: reply, ...base };
   }

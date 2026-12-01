@@ -47,3 +47,26 @@ describe("deliverText", () => {
     expect(await deliverText(adapter, "C1", TEXT)).toBe("TypeError");
   });
 });
+
+describe("deliverText on a platform this package does not know", () => {
+  it("sends with the rendering it is given", async () => {
+    const sent: OutboundMessage[] = [];
+    const adapter = fake(async (m) => {
+      sent.push(m);
+      return { ok: true, messageId: "m1" };
+    }, "synthetic");
+    const rendering = { format: "markdown" as const, translate: (t: string) => t };
+    expect(await deliverText(adapter, "C1", TEXT, "dm", rendering)).toBeUndefined();
+    expect(sent.map((m) => [m.text, m.format])).toEqual([[TEXT, "markdown"]]);
+  });
+
+  it("returns RangeError and sends nothing without a rendering", async () => {
+    const sent: OutboundMessage[] = [];
+    const adapter = fake(async (m) => {
+      sent.push(m);
+      return { ok: true, messageId: "m1" };
+    }, "synthetic");
+    expect(await deliverText(adapter, "C1", TEXT)).toBe("RangeError");
+    expect(sent).toEqual([]);
+  });
+});
