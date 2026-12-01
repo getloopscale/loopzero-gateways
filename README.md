@@ -1,13 +1,35 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/loopzero-logo-on-dark.svg">
-    <img src="./assets/loopzero-logo-on-light.svg" alt="LoopZero" height="40">
-  </picture>
+  <img src="./assets/loopzero-gateways-header.png" alt="LoopZero Gateways, your agent on every chat platform. 30 chat platforms, 32 packages, one contract." width="100%">
 </p>
 
-# loopzero-gateways
+<h1 align="center">Your agent on every chat platform.</h1>
 
-Multi-channel gateway packages for the LoopScale ecosystem, extracted from `loopzero-sdk` (2026-06-18, plan `monorepo-cohesion-split`) so the SDK stays a cohesive Agent-AI **Harness** while these platform adapters evolve on their own cadence.
+<p align="center">
+  One contract, <code>loopzero-gateway</code>, and one adapter package per platform: Slack, Discord, Telegram, WhatsApp, Microsoft Teams and twenty-five more.<br>
+  The adapters came out of <code>loopzero-sdk</code> on 2026-06-18, so the SDK stays an agent runtime and each adapter ships on its own cadence.
+</p>
+
+<p align="center">
+  <a href="#packages"><strong>Packages</strong></a> ·
+  <a href="#how-this-fits-with-loopzero"><strong>How it fits with LoopZero</strong></a> ·
+  <a href="#develop"><strong>Develop</strong></a> ·
+  <a href="#history"><strong>History</strong></a>
+</p>
+
+<p align="center">
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-C4E34F?style=flat-square&labelColor=111415"></a>
+  <a href="https://www.npmjs.com/package/loopzero-gateway"><img alt="npm" src="https://img.shields.io/npm/v/loopzero-gateway?style=flat-square&label=loopzero-gateway&color=C4E34F&labelColor=111415"></a>
+  <a href="https://github.com/getloopscale/loopzero#status"><img alt="Status" src="https://img.shields.io/badge/status-beta-C4E34F?style=flat-square&labelColor=111415"></a>
+</p>
+
+<table>
+  <tr>
+    <td align="center"><strong>30</strong><br>chat platforms</td>
+    <td align="center"><strong>32</strong><br>packages</td>
+    <td align="center"><strong>1</strong><br>contract for all of them</td>
+    <td align="center"><strong>Apache-2.0</strong><br>open source</td>
+  </tr>
+</table>
 
 ## Packages
 

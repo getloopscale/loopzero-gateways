@@ -418,3 +418,44 @@ describe("createAgentHandler turn hooks", () => {
     expect(texts(adapter)).toEqual(["done"]);
   });
 });
+
+describe("createAgentHandler on a platform this package does not know", () => {
+  class CustomPlatformAdapter extends FakeAdapter {
+    override readonly platform = "synthetic" as unknown as "telegram";
+  }
+  const customEvent = { ...EVENT, platform: "synthetic" } as unknown as MessageEvent;
+
+  async function replyOn(extra: Record<string, unknown>) {
+    const adapter = new CustomPlatformAdapter();
+    const errors: Error[] = [];
+    const runner = new GatewayRunner({
+      adapters: [adapter],
+      handler: createAgentHandler({
+        agentFor: async () => ({ agent: agentOf([text("**ready**")]), release: () => {} }),
+        ...extra,
+      }),
+      hooks: [
+        { name: "e", on_error: async (c: { error: Error }) => void errors.push(c.error) },
+      ] as never,
+    });
+    await runner.start();
+    await adapter.emit(customEvent);
+    await runner.stop();
+    return { adapter, errors };
+  }
+
+  it("replies with the rendering the app declares for that platform", async () => {
+    const { adapter, errors } = await replyOn({
+      renderings: { synthetic: { format: "markdown", translate: (t: string) => t } },
+    });
+    expect(errors).toEqual([]);
+    expect(adapter.sent.map((m) => [m.text, m.format])).toEqual([["**ready**", "markdown"]]);
+  });
+
+  it("fails the turn naming the platform when no rendering is declared for it", async () => {
+    const { adapter, errors } = await replyOn({});
+    expect(adapter.sent).toEqual([]);
+    expect(errors).toHaveLength(1);
+    expect(String(errors[0])).toContain('"synthetic"');
+  });
+});

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway-agent:** `createAgentHandler` takes `renderings`, the reply rendering for a platform `loopzero-gateway` does not know, such as one registered through `PlatformEventRegistry`; `deliverText` takes one as an optional last argument. Before, the agent could not answer on such a platform: every reply failed with `channelRendering`'s RangeError.
 - **gateway:** file attachments. `OutboundFileAttachment` (`kind: "file"`, from bytes or a `Blob`
   or `fs.openAsBlob` source), the optional `fileUpload` adapter capability reported as
   `capabilities.files`, and `InboundFile` on `event.files`, read on demand. `ctx.reply` and
