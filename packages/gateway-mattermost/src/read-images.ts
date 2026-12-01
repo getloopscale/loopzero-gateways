@@ -9,6 +9,7 @@
 
 import type { InboundFile, InboundImage } from "loopzero-gateway";
 
+import { firstAudioFile } from "./read-audio.js";
 import type { MattermostPost } from "./types.js";
 
 /** The largest image read. Larger files are rejected before the body is taken. */
@@ -124,15 +125,18 @@ function deferred(
 
 /**
  * The files of `post` that are not images, with nothing fetched yet, or `undefined` when it has
- * none. A file the server reports as larger than 100 MiB rejects its read without a request.
+ * none. The post's first audio file is left out too: it is the event's `audio` (`read-audio.ts`).
+ * A file the server reports as larger than 100 MiB rejects its read without a request.
  */
 export function deferFiles(
   post: MattermostPost,
   source: FileSource,
   fetchImpl: FetchLike = fetch,
 ): InboundFile[] | undefined {
+  const audio = firstAudioFile(post);
   const files = (post.metadata?.files ?? []).filter(
-    (file): file is PostFile & { id: string } => typeof file?.id === "string" && !isImage(file),
+    (file): file is PostFile & { id: string } =>
+      typeof file?.id === "string" && !isImage(file) && file !== audio,
   );
   if (files.length === 0) return undefined;
   return files.map((file) => {

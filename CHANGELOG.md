@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway:** `deferInboundAudio` and `InboundAudioReadError` read inbound audio on demand, bounded to 20 MiB and 30 seconds, with errors that never carry the download URL.
+- **gateway-mattermost:** a post's first `audio/*` file reaches the handler as `event.audio`, read from the files API with the bot token only when read.
+- **gateway-discord:** a voice message, or the first `audio/*` attachment, reaches the handler as `event.audio` with its duration, read from Discord's CDN only when read.
+- **gateway-slack:** a message's first `audio/*` file reaches the handler as `event.audio` with its duration, instead of among `files`.
 - **gateway-telegram:** an audio file a person sends (`message.audio`) reaches the handler as `event.audio`, like a voice note, and is downloaded only when it is read.
 - **gateway-agent:** `createAgentHandler` takes `renderings`, the reply rendering for a platform `loopzero-gateway` does not know, such as one registered through `PlatformEventRegistry`; `deliverText` takes one as an optional last argument. Before, the agent could not answer on such a platform: every reply failed with `channelRendering`'s RangeError.
 - **gateway:** file attachments. `OutboundFileAttachment` (`kind: "file"`, from bytes or a `Blob`

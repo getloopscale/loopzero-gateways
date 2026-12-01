@@ -230,6 +230,33 @@ describe("MattermostAdapter inbound dispatch", () => {
     }
   });
 
+  it("hands the handler a post's audio file as event.audio, not among files", async () => {
+    const adapter = new MattermostAdapter({ baseUrl: "https://x.com", accessToken: "tok" });
+    const handle = makeMockHandle({
+      channels: { "c-dm": { id: "c-dm", team_id: "t-1", type: "D" } },
+    });
+    installMockHandle(adapter, handle);
+    const received: MessageEvent[] = [];
+    adapter.onInbound(async (ev) => {
+      received.push(ev);
+    });
+    handle.emitted[0]?.(
+      makeWSPostedMessage({
+        channel_id: "c-dm",
+        metadata: {
+          files: [
+            { id: "f-voice", name: "voice.ogg", mime_type: "audio/ogg", size: 3 },
+            { id: "f-doc", name: "notes.pdf", mime_type: "application/pdf", size: 9 },
+          ],
+        },
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 5));
+    expect(received).toHaveLength(1);
+    expect(received[0]?.audio).toMatchObject({ mediaType: "audio/ogg", size: 3 });
+    expect(received[0]?.files?.map((file) => file.filename)).toEqual(["notes.pdf"]);
+  });
+
   it("EC-2: ignores @loopzero_dept in a channel for a 'loopzero' bot", async () => {
     const adapter = new MattermostAdapter({ baseUrl: "https://x.com", accessToken: "tok" });
     const handle = makeMockHandle({

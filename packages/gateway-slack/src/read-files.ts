@@ -8,11 +8,19 @@
  * Slack. A file shared into a Slack Connect channel may arrive as `file_access: "check_file_info"`
  * with no URL; it is left out.
  *
- * Images (`image/*`) become `images`, every other file `files`. Nothing is requested until
- * `read()` is called, so a `pre_inbound` hook that refuses the sender costs no download.
+ * Images (`image/*`) become `images`, every other file `files`, except the first audio file
+ * (`mimetype` `audio/*`), which becomes `audio` (row H-2) with the `duration_ms` Slack reports for
+ * audio and video (same reference). Nothing is requested until `read()` is called, so a
+ * `pre_inbound` hook that refuses the sender costs no download.
  */
 
-import type { InboundFile, InboundImage } from "loopzero-gateway";
+import {
+  deferInboundAudio,
+  type InboundAudio,
+  type InboundFile,
+  type InboundImage,
+  isAudioMediaType,
+} from "loopzero-gateway";
 
 /** The largest image read. */
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
@@ -35,6 +43,8 @@ export interface SlackFileObject {
   readonly url_private?: string;
   readonly url_private_download?: string;
   readonly file_access?: string;
+  /** The length of an audio or video file in milliseconds. */
+  readonly duration_ms?: number;
 }
 
 /** The `fetch` this module calls; injected in tests so nothing reaches Slack. */
@@ -120,25 +130,48 @@ function readable(raw: SlackFileObject | null): (SlackFileObject & { url: string
   return typeof url === "string" ? { ...raw, url } : undefined;
 }
 
-/** The images and other files of a message's `files`, each read on demand; empty lists left out. */
+/** `file` as `event.audio`: read on demand, with the token sent only to files.slack.com. */
+function deferredAudio(
+  file: SlackFileObject & { url: string },
+  token: string,
+  fetchImpl: FileFetch,
+): InboundAudio {
+  return deferInboundAudio({
+    platform: "slack",
+    mediaType: (file.mimetype as string).toLowerCase(),
+    ...(typeof file.size === "number" ? { size: file.size } : {}),
+    ...(typeof file.duration_ms === "number" ? { durationSeconds: file.duration_ms / 1000 } : {}),
+    request: async (signal) =>
+      isSlackHosted(file.url)
+        ? fetchImpl(file.url, { headers: { authorization: `Bearer ${token}` }, signal })
+        : { reason: "untrusted_host" },
+  });
+}
+
+/**
+ * The audio, images and other files of a message's `files`, each read on demand; empty lists
+ * left out.
+ */
 export function deferSlackFiles(
   files: unknown,
   token: string,
   fetchImpl: FileFetch = fetch,
-): { images?: InboundImage[]; files?: InboundFile[] } {
+): { audio?: InboundAudio; images?: InboundImage[]; files?: InboundFile[] } {
   if (!Array.isArray(files)) return {};
   const readables = (files as ReadonlyArray<SlackFileObject | null>)
     .map(readable)
     .filter((file) => file !== undefined);
   const isImage = (file: SlackFileObject) =>
     (file.mimetype ?? "").toLowerCase().startsWith("image/");
+  const audio = readables.find((file) => isAudioMediaType(file.mimetype));
   const images = readables
     .filter(isImage)
     .map((file) => deferred(file, token, MAX_IMAGE_BYTES, fetchImpl));
   const documents = readables
-    .filter((file) => !isImage(file))
+    .filter((file) => !isImage(file) && file !== audio)
     .map((file) => deferred(file, token, MAX_FILE_BYTES, fetchImpl));
   return {
+    ...(audio !== undefined ? { audio: deferredAudio(audio, token, fetchImpl) } : {}),
     ...(images.length > 0 ? { images } : {}),
     ...(documents.length > 0 ? { files: documents } : {}),
   };
