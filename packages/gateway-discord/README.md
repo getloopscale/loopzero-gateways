@@ -135,4 +135,6 @@ Apache-2.0
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `2000` (the splitter limit) and `threads` is `true`. See `loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `2000` (the splitter limit) and `threads` is `true`.
+`streamingPreview` lets `ctx.stream()` edit a reply as it arrives, at most once a second; a
+`plain` reply gets 1000 characters per message because escaping can double its length. See `loopzero-gateway` for the field meanings.

@@ -27,6 +27,7 @@ import {
   BasePlatformAdapter,
   type OutboundMessage,
   type SendResult,
+  type StreamingPreviewCapability,
 } from "loopzero-gateway";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { DISCORD_MAX_MESSAGE, splitForDiscord, splitForEscapedDiscord } from "./split.js";
@@ -192,6 +193,17 @@ export class DiscordAdapter extends BasePlatformAdapter {
 
   /** Discord edits a sent message's text with one REST call. */
   override readonly supportsEdit = true;
+
+  /**
+   * A streamed reply is previewed by editing one message, at most once a second (Discord allows
+   * five message requests per five seconds in a channel). A `plain` text is escaped before it is
+   * sent, which can double it, so a `plain` preview holds half of `DISCORD_MAX_MESSAGE`.
+   */
+  override readonly streamingPreview: StreamingPreviewCapability = {
+    minUpdateIntervalMs: 1000,
+    maxCharsPerMessage: (format) =>
+      format === "plain" ? DISCORD_MAX_MESSAGE / 2 : DISCORD_MAX_MESSAGE,
+  };
 
   /**
    * Replace the text of a message this bot sent, with one `PATCH /channels/{id}/messages/{id}`.

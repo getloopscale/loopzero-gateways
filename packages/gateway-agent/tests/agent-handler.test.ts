@@ -1,5 +1,6 @@
 import {
   BasePlatformAdapter,
+  type GatewayContext,
   GatewayRunner,
   type MessageEvent,
   type OutboundMessage,
@@ -8,6 +9,11 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { AgentTurnError, createAgentHandler, type TurnAgent } from "../src/index.js";
+
+/** `ctx.stream` for a hand-built context: createAgentHandler replies through `ctx.reply` only. */
+const streamNotUsed: GatewayContext["stream"] = () => {
+  throw new Error("createAgentHandler does not stream through ctx");
+};
 
 class FakeAdapter extends BasePlatformAdapter {
   readonly platform = "telegram" as const;
@@ -183,7 +189,11 @@ describe("createAgentHandler", () => {
       ackEmoji: "eyes",
       adapters: [adapter],
     });
-    await handler(EVENT, { event: EVENT, reply: async () => ({ ok: true }) });
+    await handler(EVENT, {
+      event: EVENT,
+      reply: async () => ({ ok: true }),
+      stream: streamNotUsed,
+    });
     expect(adapter.reacts).toEqual([["1", "1", "eyes"]]);
   });
 
@@ -277,6 +287,7 @@ describe("createAgentHandler", () => {
     const base = {
       event: EVENT,
       reply,
+      stream: streamNotUsed,
       react: async (m: string, e: string) => {
         reacts.push([m, e]);
         throw new Error("nope");
@@ -289,7 +300,7 @@ describe("createAgentHandler", () => {
       },
     });
     await handler(EVENT, spy);
-    await handler(EVENT, { event: EVENT, reply }); // no react, adapter is another instance
+    await handler(EVENT, { event: EVENT, reply, stream: streamNotUsed }); // no react, adapter is another instance
     expect([...touched].filter((k) => /typing/i.test(k))).toEqual([]);
     expect(sent).toEqual(["ok", "ok"]);
     expect(reacts).toEqual([["1", "eyes"]]);

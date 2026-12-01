@@ -20,6 +20,7 @@ import {
   BasePlatformAdapter,
   type OutboundMessage,
   type SendResult,
+  type StreamingPreviewCapability,
 } from "loopzero-gateway";
 import { type PolicyInput, shouldRespond } from "./group-policy.js";
 import { buildEvent } from "./parse-inbound.js";
@@ -220,6 +221,15 @@ export class TelegramAdapter extends BasePlatformAdapter {
 
   /** Telegram edits a sent message's text through `editMessageText`. */
   override readonly supportsEdit = true;
+
+  /**
+   * A streamed reply is previewed by editing one message. Telegram allows about one message per
+   * second in a chat, and an edit of up to 4096 characters is one `editMessageText`.
+   */
+  override readonly streamingPreview: StreamingPreviewCapability = {
+    minUpdateIntervalMs: 1000,
+    maxCharsPerMessage: () => TELEGRAM_MAX_MESSAGE,
+  };
 
   /**
    * Replace the text of a message this bot sent, through `editMessageText`.

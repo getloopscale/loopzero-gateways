@@ -40,3 +40,22 @@ describe("BasePlatformAdapter.capabilities", () => {
     expect(new Img().capabilities.attachments).toEqual(["image"]);
   });
 });
+
+describe("BasePlatformAdapter.capabilities.streamingPreview", () => {
+  const preview = { minUpdateIntervalMs: 1000, maxCharsPerMessage: () => 4000 };
+
+  it("reports the declared preview on an adapter that edits", () => {
+    class Previews extends MockAdapter {
+      override readonly supportsEdit = true;
+      override readonly streamingPreview = preview;
+    }
+    expect(new Previews().capabilities.streamingPreview).toBe(preview);
+  });
+
+  it("leaves streamingPreview out on an adapter that does not edit", () => {
+    class DeclaresOnly extends MockAdapter {
+      override readonly streamingPreview = preview;
+    }
+    expect("streamingPreview" in new DeclaresOnly().capabilities).toBe(false);
+  });
+});

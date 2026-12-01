@@ -263,6 +263,55 @@ reach the platform in either order, and the one that lands last stays on screen;
 edit is a separate event and clients show the newest. Await each edit before sending the next,
 or keep one in flight and send only the latest text when it settles.
 
+## Streaming a reply
+
+A handler that receives its answer a piece at a time (a model's token stream) writes it through
+`ctx.stream()`. On an adapter that declares `streamingPreview` (Telegram, Slack and Discord) the
+reply shows as one message that is edited while the text grows; `finish()` edits it into the
+final text. On every other adapter nothing is sent until `finish()`, which sends the whole text
+once, as `ctx.reply` would.
+
+```typescript
+const runner = new GatewayRunner({
+  adapters: [adapter],
+  handler: async (event, ctx) => {
+    const reply = ctx.stream({ format: "markdown" });
+    for await (const delta of model.stream(event.text)) reply.append(delta);
+    const sent = await reply.finish();
+    if (!sent.ok) console.error(sent.error);
+  },
+});
+```
+
+- The first preview waits until the text holds 30 non-blank characters (`minInitialChars`), so a
+  push notification shows more than a word. A reply shorter than that is sent once.
+- Requests never overlap and are spaced by the adapter's `minUpdateIntervalMs` (1 s on Telegram
+  and Discord, 1.5 s on Slack); text that arrives meanwhile is coalesced into the next edit.
+- Text longer than one message (`maxCharsPerMessage`) continues in a new message, cut where
+  `chunkText` would cut it: at a paragraph, line or word, with a fenced code block closed and
+  reopened and a table row kept whole. An open code fence is closed in the preview.
+- A preview the platform refuses in the reply's format (a half-written `**` that Telegram's
+  parser rejects) is retried in the adapter's default format. `rate_limit` delays the next
+  preview by its `retryAfterMs`. `edit_too_long` makes the parts smaller. Any other refusal stops
+  the preview (reported once on stderr) and `finish()` sends what it did not deliver as new
+  messages, so no text is lost; the stale preview stays above them.
+- `finish()` resolves `ok` with the id of the last message, or with the first error. A final
+  request answered `rate_limit` with a `retryAfterMs` of at most 10 s is retried once.
+- `post_outbound` fires once, on `finish()`, with the whole text. Previews do not fire it.
+- A stream the handler leaves unfinished is finished by the runner when the handler returns or
+  throws, unless it holds no text. `append` or `finish` after `finish()` throws
+  `GatewayLifecycleError` with code `stream_finished`.
+
+`StreamingReply` is exported for code that holds an adapter directly:
+`new StreamingReply(adapter, { channel, format, replyTo, minUpdateIntervalMs, minInitialChars, maxRetryAfterMs, onFinished })`.
+`minUpdateIntervalMs` can only raise the adapter's interval. A non-integer or non-positive option,
+or a `maxCharsPerMessage` of 32 or less, throws `GatewayConfigurationError` with code
+`invalid_streaming_option`. An adapter declares the capability with
+`override readonly streamingPreview: StreamingPreviewCapability = { minUpdateIntervalMs, maxCharsPerMessage(format) }`;
+it is ignored unless `supportsEdit` is `true`, and `adapter.capabilities.streamingPreview` reports
+it. `splitFirstChunk(text, options)` returns the first cut `chunkText` makes and the text after it,
+or `undefined` when the text fits.
+
 ## Adapter capabilities
 
 Every adapter has a `capabilities` getter, so an app reads what a channel can do instead of
@@ -278,7 +327,8 @@ const { edit, attachments, typing, reactions, threads, maxMessageChars } = adapt
   sets the protected `attachmentKinds`.
 - `typing` and `reactions` are `true` when the adapter overrides `startTyping` and `react`.
 - `threads` is `false` and `maxMessageChars` is `undefined` unless an adapter overrides the
-  getter; no adapter sets them yet.
+  getter, as Telegram, Slack and Discord do.
+- `streamingPreview` is present when the adapter edits and declares it (see "Streaming a reply").
 
 The type is exported as `AdapterCapabilities`.
 

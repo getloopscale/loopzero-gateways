@@ -111,6 +111,24 @@ export interface SendResult {
   readonly error?: SendError;
 }
 
+/**
+ * How an adapter shows a reply while it is still being written: one message, sent early and edited
+ * as text arrives (see `StreamingReply`). An adapter declares it only when it can edit, and sets
+ * the two numbers from its platform's limits.
+ */
+export interface StreamingPreviewCapability {
+  /**
+   * The least time, in milliseconds, between two preview requests (a send or an edit) of one
+   * streamed reply, so a fast stream stays inside the platform's edit rate limit.
+   */
+  readonly minUpdateIntervalMs: number;
+  /**
+   * The most characters of caller text one preview message holds in `format`, such that a single
+   * `editMessage` carries it (no `edit_too_long`). Longer text continues in a new message.
+   */
+  maxCharsPerMessage(format: OutboundMessage["format"]): number;
+}
+
 /** The facts about an adapter that an app picks its rendering from. */
 export interface AdapterCapabilities {
   readonly edit: boolean;
@@ -121,6 +139,11 @@ export interface AdapterCapabilities {
   readonly threads: boolean;
   /** Longest text one message holds; `undefined` when the adapter does not know. */
   readonly maxMessageChars?: number;
+  /**
+   * Present when the adapter can preview a streamed reply: it edits (`edit` is `true`) and
+   * declares {@link BasePlatformAdapter.streamingPreview}.
+   */
+  readonly streamingPreview?: StreamingPreviewCapability;
 }
 
 /**
@@ -338,14 +361,24 @@ export abstract class BasePlatformAdapter {
    */
   get capabilities(): AdapterCapabilities {
     const proto = BasePlatformAdapter.prototype;
+    const preview = this.supportsEdit ? this.streamingPreview : undefined;
     return {
       edit: this.supportsEdit,
       attachments: this.attachmentKinds ?? (this.supportsAttachments ? ["image"] : []),
       typing: this.startTyping !== proto.startTyping,
       reactions: this.react !== proto.react,
       threads: false,
+      ...(preview !== undefined ? { streamingPreview: preview } : {}),
     };
   }
+
+  /**
+   * How this adapter previews a streamed reply, or `undefined` when it does not. Only an adapter
+   * whose `supportsEdit` is `true` may declare it; on one that cannot edit it is ignored, and a
+   * streamed reply is sent once, when it finishes. Set at construction, never changed by
+   * `connect()`.
+   */
+  readonly streamingPreview: StreamingPreviewCapability | undefined = undefined;
 
   /**
    * Replace the text of a message this adapter sent, keeping its id.

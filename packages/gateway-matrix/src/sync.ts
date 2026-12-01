@@ -76,3 +76,92 @@ export function subscribeToTimeline(
     },
   };
 }
+
+/** The slice of the client that reports an encrypted event once it is decrypted (or fails to be). */
+export interface DecryptedEventSource {
+  on(event: "Event.decrypted", listener: (e: MatrixEventLike, err?: Error) => void): void;
+  off(event: "Event.decrypted", listener: (e: MatrixEventLike, err?: Error) => void): void;
+  getRoom(roomId: string): MatrixRoomLike | null;
+}
+
+/**
+ * Attach `handler` to the events the client decrypts, filtered by {@link shouldDispatchSyncEvent}.
+ *
+ * An encrypted message reaches `Room.timeline` as `m.room.encrypted`, which that listener drops;
+ * matrix-js-sdk decrypts it afterwards and emits `Event.decrypted` with the clear type and content.
+ * A late key (one that arrives after the first attempt failed) emits it again for the same event,
+ * which is how a message decrypted late still reaches the handler. Each event id is handled once.
+ * An event that cannot be decrypted goes to `onFailure` with its id, room and reason.
+ */
+export function subscribeToDecryptedEvents(
+  client: DecryptedEventSource,
+  handler: (event: MatrixEventLike, room: MatrixRoomLike) => void,
+  onFailure: (event: MatrixEventLike, reason: string) => void,
+  opts: SyncFilterOpts,
+): TimelineSubscription {
+  const firstSighting = seenOnce(10_000);
+  const wrapped = (event: MatrixEventLike, err?: Error): void => {
+    if (event.isDecryptionFailure?.() === true) {
+      if (event.getSender() !== opts.botUserId) onFailure(event, failureReason(event, err));
+      return;
+    }
+    if (!shouldDispatchSyncEvent(event, opts) || !firstSighting(event.getId())) return;
+    const room = roomOf(client, event);
+    if (room !== null) handler(event, room);
+  };
+  client.on("Event.decrypted", wrapped);
+  return {
+    unsubscribe(): void {
+      client.off("Event.decrypted", wrapped);
+    },
+  };
+}
+
+/** Why `event` failed to decrypt, as the SDK names it. */
+function failureReason(event: MatrixEventLike, err: Error | undefined): string {
+  return event.decryptionFailureReason ?? err?.message ?? "unknown reason";
+}
+
+/** The room `event` belongs to, or `null` when the client does not know it. */
+function roomOf(client: DecryptedEventSource, event: MatrixEventLike): MatrixRoomLike | null {
+  const roomId = event.getRoomId();
+  return roomId === undefined ? null : client.getRoom(roomId);
+}
+
+/**
+ * A check that answers `true` the first time it sees an id and `false` after, remembering the
+ * latest `capacity` ids. An event without an id always passes: there is nothing to compare.
+ */
+function seenOnce(capacity: number): (id: string | undefined) => boolean {
+  const seen = new Set<string>();
+  return (id) => {
+    if (id === undefined) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    if (seen.size > capacity) seen.delete(seen.values().next().value as string);
+    return true;
+  };
+}
+
+/** The slice of the client that reports its sync state (`ClientEvent.Sync`). */
+export interface SyncStateSource {
+  on(event: "sync", listener: (state: string) => void): void;
+  off(event: "sync", listener: (state: string) => void): void;
+}
+
+/**
+ * Resolve once the client's first sync is processed (`PREPARED`), and reject when the sync reports
+ * `ERROR` first. Encryption needs it: until the first sync, the client knows no room's members, so
+ * a message sent then is encrypted for nobody and no member can read it (observed live).
+ */
+export function waitForFirstSync(client: SyncStateSource): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const listener = (state: string): void => {
+      if (state !== "PREPARED" && state !== "ERROR") return;
+      client.off("sync", listener);
+      if (state === "PREPARED") resolve();
+      else reject(new Error("matrix sync failed before the first sync completed"));
+    };
+    client.on("sync", listener);
+  });
+}

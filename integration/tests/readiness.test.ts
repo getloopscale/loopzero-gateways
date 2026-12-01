@@ -306,6 +306,13 @@ describe("live-test readiness", () => {
       chunkText:
         "pure function, no I/O. The splitting it performs IS proven over the wire, by the five adapter suites that send past their platform's cap",
       chunkByGrapheme: "pure function, same reasoning as chunkText",
+      splitFirstChunk: "pure function, same reasoning as chunkText; it is chunkText's first cut",
+      StreamingReply:
+        "it previews only on the adapters that declare streamingPreview (Telegram, Slack, " +
+        "Discord), whose live suites need hosted credentials; on the Matrix server the e2e suite " +
+        "boots, it sends once at finish, which is ctx.reply. Covered by " +
+        "packages/gateway/tests/delivery/streaming-reply.test.ts and runner/stream-reply.test.ts, " +
+        "and against each adapter's own platform calls in its tests/streaming-preview.test.ts",
       withMediaUnderstanding:
         "a handler wrapper that makes no network call; the transcribe function is the caller's. " +
         "Covered by packages/gateway/tests/runner/media-understanding.test.ts, and no adapter " +

@@ -218,11 +218,10 @@ function fenceStep(
     : stepThroughFence(remaining, region, window, surrogateGuard);
 }
 
-/**
- * Split `text` into chunks no longer than the configured window, preferring
- * natural boundaries. Behavior is fully determined by {@link ChunkTextOptions}.
- */
-export function chunkText(text: string, options: ChunkTextOptions): string[] {
+/** {@link ChunkTextOptions} with every default applied and the sizes validated. */
+type ResolvedChunkOptions = Required<ChunkTextOptions>;
+
+function resolveChunkOptions(label: string, options: ChunkTextOptions): ResolvedChunkOptions {
   const {
     limit,
     safeLimit = limit,
@@ -237,34 +236,75 @@ export function chunkText(text: string, options: ChunkTextOptions): string[] {
   // Fail fast at the boundary: a non-positive `limit` would make `findCut`
   // return 0 forever and hang the loop; `safeLimit > limit` would break the
   // "hard cap" contract by emitting an oversized tail chunk.
-  assertPositiveInt("chunkText: limit", limit);
-  assertPositiveInt("chunkText: safeLimit", safeLimit);
+  assertPositiveInt(`${label}: limit`, limit);
+  assertPositiveInt(`${label}: safeLimit`, safeLimit);
   if (safeLimit > limit) {
-    throw new RangeError(`chunkText: safeLimit (${safeLimit}) must be <= limit (${limit})`);
+    throw new RangeError(`${label}: safeLimit (${safeLimit}) must be <= limit (${limit})`);
   }
+  return {
+    limit,
+    safeLimit,
+    boundaries,
+    lastResort,
+    surrogateGuard,
+    stripLeading,
+    trimParts,
+    keepTableRows,
+  };
+}
 
+/** One cut of `remaining`, which is longer than `safeLimit`. */
+function cutStep(remaining: string, o: ResolvedChunkOptions): CutStep {
+  const cut = findCut(remaining, o.safeLimit, o.boundaries, o.lastResort, o.surrogateGuard);
+  return (
+    fenceStep(remaining, cut, o.safeLimit, o.surrogateGuard) ??
+    (o.keepTableRows ? rowStep(remaining, cut, o.safeLimit) : undefined) ?? {
+      chunk: remaining.slice(0, cut),
+      remaining: remaining.slice(cut).replace(o.stripLeading, ""),
+    }
+  );
+}
+
+/**
+ * Split `text` into chunks no longer than the configured window, preferring
+ * natural boundaries. Behavior is fully determined by {@link ChunkTextOptions}.
+ */
+export function chunkText(text: string, options: ChunkTextOptions): string[] {
+  const resolved = resolveChunkOptions("chunkText", options);
   const finalize = (parts: string[]): string[] =>
-    trimParts ? parts.map((p) => p.trim()).filter((p) => p.length > 0) : parts;
+    resolved.trimParts ? parts.map((p) => p.trim()).filter((p) => p.length > 0) : parts;
 
-  if (text.length <= limit) {
+  if (text.length <= resolved.limit) {
     return finalize([text]);
   }
 
   const parts: string[] = [];
-  const hasFence = scanFences(text).length > 0;
   let remaining = text;
-  while (remaining.length > safeLimit) {
-    const cut = findCut(remaining, safeLimit, boundaries, lastResort, surrogateGuard);
-    const step = (hasFence ? fenceStep(remaining, cut, safeLimit, surrogateGuard) : undefined) ??
-      (keepTableRows ? rowStep(remaining, cut, safeLimit) : undefined) ?? {
-        chunk: remaining.slice(0, cut),
-        remaining: remaining.slice(cut).replace(stripLeading, ""),
-      };
+  while (remaining.length > resolved.safeLimit) {
+    const step = cutStep(remaining, resolved);
     parts.push(step.chunk);
     remaining = step.remaining;
   }
   if (remaining.length > 0) parts.push(remaining);
   return finalize(parts);
+}
+
+/**
+ * The first chunk {@link chunkText} would cut from `text`, and the text that follows it, for a
+ * caller that receives text a piece at a time and must commit to one message before the rest
+ * exists (a streamed reply). Returns `undefined` when `text` fits in `limit`, as `chunkText` would
+ * return it whole. `remaining` is what `chunkText` goes on to split: a fence the cut closed is
+ * reopened at its start. `trimParts` is not applied.
+ *
+ * @throws {RangeError} for the same option values `chunkText` refuses.
+ */
+export function splitFirstChunk(
+  text: string,
+  options: ChunkTextOptions,
+): { readonly chunk: string; readonly remaining: string } | undefined {
+  const resolved = resolveChunkOptions("splitFirstChunk", options);
+  if (text.length <= resolved.limit) return undefined;
+  return cutStep(text, resolved);
 }
 
 /** Options for {@link chunkByGrapheme}. */

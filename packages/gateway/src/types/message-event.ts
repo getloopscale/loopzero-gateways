@@ -171,12 +171,29 @@ export interface SlackMessageEvent extends BaseMessageEvent {
     readonly channelId: string;
     /** Slack user id (Uxxxxxxxx) or `"anonymous"` if absent. */
     readonly userId: string;
-    /** Message timestamp = canonical Slack message id. */
+    /**
+     * Message timestamp = canonical Slack message id. A slash command is not a message and has
+     * no timestamp: there it is the command's `trigger_id`, which no message call accepts.
+     */
     readonly ts: string;
     /** Set only when the message belongs to a thread. */
     readonly threadTs?: string;
     /** Slack message subtype (e.g. `"thread_broadcast"`). */
     readonly subtype?: string;
+    /**
+     * Set only when the event is a slash command. The event's `text` is the command and its
+     * argument (`/ask what time is it`), as a typed command arrives on other platforms.
+     */
+    readonly command?: {
+      /** The command as configured, with its slash (`/ask`). */
+      readonly name: string;
+      /** What the user typed after the command; empty when nothing. */
+      readonly text: string;
+      /** Where a reply to this command can be posted for 30 minutes, at most 5 times. */
+      readonly responseUrl: string;
+      /** Slack's id for this invocation, valid for 3 seconds to open a modal. */
+      readonly triggerId: string;
+    };
     /** Raw Bolt event body — narrowed by the adapter package. */
     readonly raw: unknown;
   };

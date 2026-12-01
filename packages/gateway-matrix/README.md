@@ -14,6 +14,7 @@ There is no webhook to host and nothing for an application to authenticate.
 ```bash
 pnpm add loopzero-sdk loopzero-gateway loopzero-gateway-matrix
 pnpm add matrix-js-sdk  # ~2MB peer-dep
+pnpm add indexeddbshim  # only for encrypted rooms, see below
 ```
 
 ## Quick start
@@ -97,11 +98,52 @@ await adapter.sendMessage({
 
 Aliases are resolved + cached on first use. If the admin renames an alias mid-process, sends to the cached value fail (rare — restart resolves).
 
+## Encrypted rooms
+
+Without `encryption`, the adapter refuses an encrypted room: a send answers
+`encrypted_room_unsupported` and inbound from the room is skipped with one warning on stderr.
+
+With it, the adapter starts matrix-js-sdk's Rust crypto and keeps the crypto store (device keys,
+Olm and Megolm sessions) on disk in `storeDir`. The store is IndexedDB, provided in Node by the
+optional peer `indexeddbshim` over SQLite. It needs Node 22.18 or newer.
+
+```bash
+pnpm add indexeddbshim
+```
+
+```ts
+const adapter = new MatrixAdapter({
+  homeserverUrl: "https://matrix.example.org",
+  accessToken: process.env.MATRIX_ACCESS_TOKEN!, // from a login, so it belongs to a device
+  userId: "@bot:example.org",
+  encryption: {
+    storeDir: "/var/lib/bot/matrix-crypto",
+    storageKey: Buffer.from(process.env.MATRIX_STORE_KEY!, "base64"), // 32 bytes
+  },
+});
+```
+
+- **One store per device.** The adapter reads the device id from `whoami`, so the access token has
+  to come from a login. Keep `storeDir` across restarts: a lost store gives the device new keys,
+  and the other members' clients stop trusting it. Do not point a new store at a device that has
+  already uploaded keys; log in again to get a new device.
+- **`storageKey`** (32 bytes) or **`storagePassword`** encrypts the store. Without one, the SQLite
+  files are readable by anyone who can read the directory. A key other than the one the store was
+  created with makes `connect()` answer `false` and say why on stderr.
+- **One `storeDir` per process.** The store lives in the process-wide `indexedDB` global, so a
+  second directory, or an `indexedDB` some other code installed, is refused with a
+  `ConfigurationError`.
+- `connect()` resolves after the first sync, because a message sent before the client knows a
+  room's members is encrypted for nobody.
+- A recent message the bot cannot decrypt is reported once on stderr with the event id, the room
+  and the reason. History from before the device existed cannot be decrypted.
+- Not covered: device verification, cross-signing and key backup. The bot's device is unverified,
+  and clients that only send to verified devices will not send it keys.
+
 ## What's NOT supported yet
 
 | Feature | Status | Workaround |
 |---|---|---|
-| E2EE rooms | Refused with warn stderr (D418) | Use unencrypted rooms; E2EE not yet supported |
 | Threads (MSC4140) | Deferred (D417) | All replies land at room root |
 | Reactions / redactions | Inbound preserved via `event.matrix.raw` | Outbound: `adapter.getClient().sendEvent(...)` |
 | Media (image/file/audio) | Inbound delivered with empty `text` | Read `event.matrix.raw.getContent()` for the file URL |

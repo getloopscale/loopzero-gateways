@@ -9,6 +9,7 @@ export {
   type SendError,
   type SendErrorCode,
   type SendResult,
+  type StreamingPreviewCapability,
 } from "./adapter/base.js";
 export type {
   JsonRpcChild,
@@ -75,6 +76,7 @@ export {
   DeliveryRouter,
   type DeliveryTarget,
 } from "./delivery/router.js";
+export { StreamingReply, type StreamingReplyOptions } from "./delivery/streaming-reply.js";
 export { type ReportDiagnosticOptions, reportDiagnostic } from "./diagnostics.js";
 // Errors
 export {
@@ -168,6 +170,7 @@ export {
   type ChunkTextOptions,
   chunkByGrapheme,
   chunkText,
+  splitFirstChunk,
 } from "./text/chunk.js";
 export { toDialect } from "./text/dialect.js";
 export { type FenceRegion, scanFences } from "./text/fence.js";

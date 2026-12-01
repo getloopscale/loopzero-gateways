@@ -52,6 +52,38 @@ adapter.onInbound(async (event: MessageEvent) => {
 await adapter.disconnect();
 ```
 
+## Slash commands
+
+With `slashCommands: true`, the adapter registers one listener for every slash command the app
+declares and receives them over the same Socket Mode connection. Each command is acknowledged at
+once, so Slack does not show a timeout, and then reaches `onInbound` as a `MessageEvent`:
+
+- `text` is the command and its argument, `"/deploy staging"`;
+- `slack.command` holds `name`, `text`, `responseUrl` and `triggerId`;
+- the mention gate does not apply: a command is always addressed to the bot.
+
+Answer with `respondToCommand`, which posts to the command's `response_url` and works in channels
+the bot has not joined. It is ephemeral (only the caller sees it) unless `responseType` is
+`"in_channel"`:
+
+```typescript
+const adapter = new SlackAdapter({ botToken, appToken, slashCommands: true });
+
+adapter.onInbound(async (event) => {
+  if (event.platform !== "slack" || event.slack.command === undefined) return;
+  await adapter.respondToCommand(event, `Deploying ${event.slack.command.text}`);
+});
+```
+
+`sendMessage` to the command's channel also works, through `chat.postMessage`, but only where the
+bot is a member. Each command has to be declared in the Slack app's manifest.
+
+## Streaming a reply
+
+`ctx.stream()` from `loopzero-gateway` shows a reply as it arrives: the first message is posted
+and then edited, at most once every 1.5 seconds, and a reply past 4000 characters continues in a
+new message. See `loopzero-gateway` for the API.
+
 ## Channel descriptor
 
 `slackChannel` describes this channel as data, for `createChannels` and `configFromEnv` in
@@ -81,7 +113,7 @@ as a boolean or `"true"`/`"false"`. Any other shape throws `GatewayConfiguration
 
 - **Socket Mode only** (D268) — HTTP webhook deferred to v1.x (D269).
 - **`requireMention: true` default for channels** (D285) — prevents cost explosion. Opt out with `requireMention: false`.
-- **No file uploads** (D280), **no Block Kit** (D281), **no reactions/modals/slash commands** (D282) — escape hatch via `adapter.getApp()` for advanced use.
+- **No file uploads** (D280), **no Block Kit** (D281), **no reactions/modals** (D282) — escape hatch via `adapter.getApp()` for advanced use.
 - **Tool-aware send** — text only, max 4000 chars per chunk (D272). Multi-chunk responses preserve thread.
 
 ## License
@@ -90,4 +122,5 @@ Apache-2.0
 
 ## Capabilities
 
-`adapter.capabilities.maxMessageChars` is `4000` (the splitter limit) and `threads` is `true`. See `loopzero-gateway` for the field meanings.
+`adapter.capabilities.maxMessageChars` is `4000` (the splitter limit), `threads` is `true`, and
+`streamingPreview` edits at most once every 1500 ms. See `loopzero-gateway` for the field meanings.

@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway:** `ctx.stream()` returns a `StreamingReply`. On an adapter that declares the new
+  `streamingPreview` capability, a reply that is still arriving shows as one message edited in
+  place, paced by the adapter's interval and continued in a new message at the platform limit. An
+  adapter without the capability sends the whole text once.
+- **gateway-telegram, gateway-slack, gateway-discord:** declare `streamingPreview`.
+- **gateway-slack:** the `slashCommands` option receives slash commands over Socket Mode as inbound
+  events, and `respondToCommand` answers one through its `response_url`.
+- **gateway-matrix:** the `encryption` option lets the adapter talk in end-to-end encrypted rooms,
+  with the crypto store kept on disk in `storeDir` through the optional peer `indexeddbshim`.
 - **gateway:** an inbound event may carry `images` (`InboundImage`), read on demand like a voice
   note's audio.
 - **gateway-mattermost:** `sendMessage` sends image and audio attachments as files of a post, and
@@ -523,6 +532,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **gateway:** `GatewayContext` has a required `stream` member, so a context built by hand must
+  supply it. The Telegram, Slack and Discord adapters need `loopzero-gateway` 0.2.0 or newer.
 - The packages in this repository are published without an npm scope, as `loopzero-gateway` and `loopzero-gateway-<platform>`, following the framework's new name, LoopZero. Imports, `LOOPZERO_*` environment variables, the `.loopzero/` directory and exported symbols carry the new name, and nothing answers to the previous one. Update every import and script when upgrading.
 - **Test runs no longer claim every core on the host.** None of the 12 package configs capped `maxWorkers`, so vitest's default applied — `os.availableParallelism()`, one fork per core, each booting a full test environment. This repo's `test` script fans out across packages, so that default is paid once per package *concurrently*: measured on a 12-thread machine, pnpm runs 6 packages at a time, which is 72 CPU-bound forks on 12 cores. The cap now leaves 4 cores free (`Math.max(2, cpus().length - 4)`), which scales with the runner instead of hard-coding one machine's core count. It costs no wall-clock — measured in `loopzero-ui`, the full suite ran 73.96s at 4 workers against 74.36s at 12, so the parallelism above the cap was already noise. (getloopscale/loopzero-ui#51)
 
