@@ -9,9 +9,15 @@
  * @public
  */
 
-import type { BasePlatformAdapter, OutboundAttachment, SendResult } from "../adapter/base.js";
+import type {
+  BasePlatformAdapter,
+  OutboundAttachment,
+  OutboundButtonRows,
+  SendResult,
+} from "../adapter/base.js";
 import type { PlatformName } from "../types/message-event.js";
 import { attachmentsOf, refuseUnsupportedAttachments } from "./attachments.js";
+import { buttonsOf, refuseUnsupportedButtons } from "./buttons.js";
 
 /** Target for an outbound delivery. */
 export interface DeliveryTarget {
@@ -30,6 +36,8 @@ export interface DeliveryRequest extends DeliveryTarget {
   readonly replyTo?: string;
   /** Images, audio clips and files to send with the text; an empty list is left out (B-674). */
   readonly attachments?: ReadonlyArray<OutboundAttachment>;
+  /** Rows of buttons under the text; an empty list is left out (issue #4). */
+  readonly buttons?: OutboundButtonRows;
 }
 
 /**
@@ -42,6 +50,8 @@ export interface DeliveryRequest extends DeliveryTarget {
  * - `send` with attachments refuses with `attachments_unsupported`, calling no `sendMessage`, when
  *   the adapter does not declare `supportsAttachments`, or carries a file and the adapter does not
  *   declare `fileUpload`; a file over the declared limit is refused with `attachment_too_large`.
+ * - `send` with buttons refuses with `buttons_unsupported` or `invalid_buttons`, calling no
+ *   `sendMessage`, when the adapter's `capabilities.buttons` does not cover them.
  *
  * @public
  */
@@ -66,7 +76,12 @@ export class DeliveryRouter {
       ...(req.format !== undefined ? { format: req.format } : {}),
       ...(req.replyTo !== undefined ? { replyTo: req.replyTo } : {}),
       ...attachmentsOf(req.attachments),
+      ...buttonsOf(req.buttons),
     };
-    return refuseUnsupportedAttachments(adapter, outbound) ?? adapter.sendMessage(outbound);
+    return (
+      refuseUnsupportedAttachments(adapter, outbound) ??
+      refuseUnsupportedButtons(adapter, outbound) ??
+      adapter.sendMessage(outbound)
+    );
   }
 }

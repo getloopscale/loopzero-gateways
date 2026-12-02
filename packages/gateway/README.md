@@ -205,6 +205,54 @@ An inbound event may carry `files`, a list of `InboundFile` shaped like `Inbound
 platform sent as a document rather than as a photo or a voice note. Nothing is downloaded until
 `read()` is called. Telegram (polled messages), Slack, Discord, Mattermost and Matrix fill it.
 
+## Sending buttons
+
+`ctx.reply` and `DeliveryRouter.send` take an optional `buttons` field: rows of
+`OutboundButton`, top row first, each with a `label` and an `action`. An action is one of three
+kinds:
+
+| `action.kind` | What a press does | Telegram | How other platforms could map it |
+| --- | --- | --- | --- |
+| `url` | opens `url` in the browser | URL button | Discord link button, Slack button `url`, LINE URI action |
+| `callback` | sends `data` back to the app | not yet (see below) | Discord `custom_id`, Slack `action_id`, LINE postback |
+| `web_app` | opens `url` as an app inside the chat client | Mini App button, private chats only | LINE LIFF URL |
+
+```ts
+import type { OutboundButtonRows } from "loopzero-gateway";
+
+const panel: OutboundButtonRows = [
+  [{ label: "Open panel", action: { kind: "web_app", url: "https://panel.example/app" } }],
+];
+const sent = await ctx.reply("Open the panel.", { buttons: panel });
+if (sent.error?.code === "buttons_unsupported") {
+  await ctx.reply("Open the panel at https://panel.example/app");
+}
+```
+
+An adapter declares the buttons it renders as `capabilities.buttons`: the `actionKinds` it sends
+and, where its platform documents them, `maxRows`, `maxButtonsPerRow` and `maxCallbackDataBytes`.
+The runner and the router read it before `sendMessage`: buttons on an adapter that declares none,
+or of a kind it does not list, are refused as `buttons_unsupported`; an empty row, a blank label,
+an unknown kind or a row over a declared limit as `invalid_buttons`. Nothing is sent either way,
+so a button is never dropped in silence. Code that calls `sendMessage` directly reads
+`capabilities.buttons` first, or calls `refuseUnsupportedButtons(adapter, out)`.
+
+A chat command answers with buttons through `HookDecision.buttons`, next to its `message`:
+
+```ts
+commandHook([
+  {
+    name: "panel",
+    description: "open the panel",
+    run: () => ({ block: true, message: "Open the panel.", buttons: panel }),
+  },
+]);
+```
+
+A refused auto reply reaches `post_outbound` with its `SendResult` and is written to stderr as
+`auto-reply refused: <code>: <message>`. Today only Telegram declares buttons (`url` and
+`web_app`); every other adapter refuses them.
+
 ## Voice notes and spoken replies
 
 An inbound event may carry `audio`, an `InboundAudio`: `read()`, which returns the voice note's
@@ -375,6 +423,7 @@ const { edit, attachments, typing, reactions, threads, maxMessageChars } = adapt
   none. An adapter that sets only `supportsAttachments = true` reports `["image"]`; one that sends
   audio sets the protected `attachmentKinds`, and one that sends files declares `fileUpload`.
 - `files` is present when the adapter sends files: `maxBytes` and, when limited, `mediaTypes`.
+- `buttons` is present when the adapter renders buttons under a message (see "Sending buttons").
 - `typing` and `reactions` are `true` when the adapter overrides `startTyping` and `react`.
 - `threads` is `false` and `maxMessageChars` is `undefined` unless an adapter overrides the
   getter, as Telegram, Slack and Discord do.
@@ -394,6 +443,8 @@ A failed `SendResult` carries `error: { code, message, retryAfterMs?, platformCo
 | `invalid_channel` | core: the channel is not valid for the adapter |
 | `attachments_unsupported` | core: attachments sent to an adapter that cannot send them, or a file to one without `fileUpload` |
 | `invalid_attachment` | an attachment is malformed: no bytes, no file name, not an object |
+| `buttons_unsupported` | core: buttons sent to an adapter that does not render them, or not this kind; Telegram: a `web_app` button outside a private chat |
+| `invalid_buttons` | an empty row, a blank label, an unknown kind, a row over a declared limit, or a URL the platform would refuse |
 | `attachment_too_large` | an attachment is over the platform's limit; nothing was sent |
 | `rate_limit` | the platform throttled the send (HTTP 429); `retryAfterMs` holds the wait |
 | `permission_denied` | the credential may not post here (HTTP 403) |

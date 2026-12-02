@@ -118,6 +118,27 @@ read is bounded at 20 MB (`getFile`'s limit); a failure rejects with `document n
 and never carries the download URL. A document delivered through a webhook carries no `files`,
 for the same reason as a voice note: only the polled path holds the token.
 
+## Buttons and Mini Apps
+
+`OutboundMessage.buttons` goes out as `reply_markup.inline_keyboard`, one keyboard row per row, on
+the last message when a long text is split. Two action kinds are sent:
+
+- `url`: a URL button. The URL must be absolute.
+- `web_app`: a button that opens a Telegram Mini App, which receives the signed `initData` the app
+  verifies. Telegram allows it only in a private chat, so in a group it is refused as
+  `buttons_unsupported`; its URL must be HTTPS, or it is refused as `invalid_buttons`.
+
+```ts
+await ctx.reply("Open the panel.", {
+  buttons: [[{ label: "Open panel", action: { kind: "web_app", url: "https://panel.example/app" } }]],
+});
+```
+
+A `callback` button is refused as `buttons_unsupported`: the adapter does not receive
+`callback_query` updates yet, so its press would reach nobody. Buttons together with attachments
+are refused the same way. An edit keeps its buttons through `editMessageText`'s `reply_markup`.
+Every refusal is made before any request. Buttons need `loopzero-gateway` 0.2.0.
+
 ## Group messages: `requireMention`
 
 With `requireMention: true`, a group or supergroup message reaches the handler only if it mentions
@@ -165,7 +186,8 @@ boolean or `"true"`/`"false"`.
 ## Capabilities
 
 `adapter.capabilities` reports `edit`, `typing` and `reactions` as `true` and
-`attachments: ["image", "audio", "file"]`, with `files: { maxBytes: 52428800 }`. It also reports `maxMessageChars: 4096` (the splitter limit)
+`attachments: ["image", "audio", "file"]`, with `files: { maxBytes: 52428800 }` and
+`buttons: { actionKinds: ["url", "web_app"] }`. It also reports `maxMessageChars: 4096` (the splitter limit)
 and `threads: true`. `streamingPreview` lets `ctx.stream()` edit a reply as it arrives, at most
 once a second. See `loopzero-gateway` for the field meanings.
 

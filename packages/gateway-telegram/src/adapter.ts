@@ -18,12 +18,14 @@ import type { MessageEvent as GatewayMessageEvent, TelegramMessageEvent } from "
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type ButtonCapability,
   type FileUploadCapability,
   type OutboundMessage,
   type SendResult,
   type StreamingPreviewCapability,
 } from "loopzero-gateway";
 import { type PolicyInput, shouldRespond } from "./group-policy.js";
+import { inlineKeyboardOf, isRefusal, TELEGRAM_BUTTONS } from "./inline-keyboard.js";
 import { buildEvent } from "./parse-inbound.js";
 import { deferDocument } from "./read-document.js";
 import { deferAudioFile, deferVoice } from "./read-voice.js";
@@ -181,6 +183,8 @@ export class TelegramAdapter extends BasePlatformAdapter {
 
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: photo dispatch (send-photos.ts) + validation + parse_mode mapping + thread option + chunk loop + error mapping are all single-responsibility branches inline; splitting hurts readability more than the score.
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
+    const keyboard = inlineKeyboardOf(out);
+    if (isRefusal(keyboard)) return keyboard;
     if (hasAttachments(out)) return sendPhotos(this.bot.api, out);
     if (out.text.length === 0) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
@@ -196,10 +200,12 @@ export class TelegramAdapter extends BasePlatformAdapter {
     const threadId = out.channel.topicId !== undefined ? Number(out.channel.topicId) : undefined;
     const chunks = splitForTelegram(out.text);
     let lastId: string | undefined;
-    for (const chunk of chunks) {
+    for (const [index, chunk] of chunks.entries()) {
       try {
         const msg = await withPlainFallback(
           {
+            // The keyboard belongs under the whole reply, so only the last part carries it.
+            ...(index === chunks.length - 1 ? keyboard : {}),
             ...(parseMode !== undefined ? { parse_mode: parseMode } : {}),
             ...(threadId !== undefined ? { message_thread_id: threadId } : {}),
             ...(out.replyTo !== undefined
@@ -224,6 +230,13 @@ export class TelegramAdapter extends BasePlatformAdapter {
 
   /** Telegram sends a file through `sendDocument`: any media type, up to 50 MiB. */
   override readonly fileUpload: FileUploadCapability = TELEGRAM_FILE_UPLOAD;
+
+  /**
+   * Telegram shows rows of buttons under a message as an inline keyboard: URL buttons, and
+   * `web_app` buttons that open a Mini App in a private chat. A `callback` button is refused until
+   * the adapter receives `callback_query` updates.
+   */
+  override readonly buttonSupport: ButtonCapability = TELEGRAM_BUTTONS;
 
   /** Telegram edits a sent message's text through `editMessageText`. */
   override readonly supportsEdit = true;
@@ -253,6 +266,8 @@ export class TelegramAdapter extends BasePlatformAdapter {
   }
 
   private async editText(messageId: string, out: OutboundMessage): Promise<SendResult> {
+    const keyboard = inlineKeyboardOf(out);
+    if (isRefusal(keyboard)) return keyboard;
     if (out.text.length === 0) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
     }
@@ -276,12 +291,10 @@ export class TelegramAdapter extends BasePlatformAdapter {
     const parts = splitForTelegram(out.text);
     if (parts.length !== 1) return editPartsRefusal(parts.length);
     try {
-      await this.bot.api.editMessageText(
-        chatIdNum,
-        id,
-        parts[0] as string,
-        parseModeOptions(out.format),
-      );
+      await this.bot.api.editMessageText(chatIdNum, id, parts[0] as string, {
+        ...parseModeOptions(out.format),
+        ...keyboard,
+      });
     } catch (err) {
       if (!isNotModified(err)) return mapSendError(err);
     }

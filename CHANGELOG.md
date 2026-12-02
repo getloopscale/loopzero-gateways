@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway:** a message can carry rows of buttons (`OutboundMessage.buttons`, `ctx.reply(text, { buttons })`, `HookDecision.buttons`), each a `url`, `callback` or `web_app` action. An adapter declares what it renders in `capabilities.buttons`, and the runner and the `DeliveryRouter` refuse undeclared buttons with `buttons_unsupported`, or malformed ones with `invalid_buttons`, before the adapter is called (#4).
+- **gateway-telegram:** buttons are sent as an inline keyboard, including `web_app` buttons that open a Mini App in a private chat; it declares `url` and `web_app` (#4).
 - **gateway:** `deferInboundAudio` and `InboundAudioReadError` read inbound audio on demand, bounded to 20 MiB and 30 seconds, with errors that never carry the download URL.
 - **gateway-mattermost:** a post's first `audio/*` file reaches the handler as `event.audio`, read from the files API with the bot token only when read.
 - **gateway-discord:** a voice message, or the first `audio/*` attachment, reaches the handler as `event.audio` with its duration, read from Discord's CDN only when read.
@@ -85,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **gateway-whatsapp:** the unofficial (Baileys) backend answers a note the account owner writes to themselves. It used to discard every message the paired account sent, which foreclosed the one pattern a paired personal account is for (#84)
 
 ### Changed
+- **gateway:** a hook's automatic reply that the runner refuses is also written to stderr as `auto-reply refused: <code>: <message>`; before, only `post_outbound` hooks saw the refusal (#4).
 - **BREAKING (behaviour):** all ten adapters now read `OutboundMessage.format`, where two did. A consumer passing `format: "markdown"` received plain text; it is now acted on wherever the platform can act on it — Telegram `parse_mode`, Slack `mrkdwn`, Teams `textFormat`. Matrix and Email cannot: `formatted_body` promises HTML, so markdown there would render literal asterisks and drop any `<tag>` in the text, and Email escapes markdown into a `<pre>` part rather than parsing it. Both say so once instead of faking it. Discord and Mattermost escape `*_`~` when `plain` is declared, so a user's literal asterisks stay literal. LINE, SMS and WhatsApp carry no formatting on their message type and now log once that the declared format was dropped, instead of discarding it in silence (#B-020)
 
 ### Fixed

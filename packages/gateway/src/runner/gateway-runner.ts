@@ -33,15 +33,17 @@
 import {
   BasePlatformAdapter,
   type OutboundAttachment,
+  type OutboundButtonRows,
   type OutboundMessage,
   type SendResult,
 } from "../adapter/base.js";
 import { attachmentsOf, refuseUnsupportedAttachments } from "../delivery/attachments.js";
+import { buttonsOf, refuseUnsupportedButtons } from "../delivery/buttons.js";
 import { StreamingReply, type StreamingReplyOptions } from "../delivery/streaming-reply.js";
 import { reportDiagnostic } from "../diagnostics.js";
 import { GatewayLifecycleError } from "../errors/lifecycle-error.js";
 import { HookExecutor } from "../hooks/executor.js";
-import type { GatewayHook } from "../hooks/types.js";
+import type { GatewayHook, HookDecision } from "../hooks/types.js";
 import { maskSecrets, redactSecrets } from "../security/credential-patterns.js";
 import type { MessageEvent as GatewayMessageEvent, PlatformName } from "../types/message-event.js";
 import { ReconnectBackoff } from "./reconnect-backoff.js";
@@ -55,6 +57,12 @@ export interface GatewayContext {
       format?: "plain" | "markdown" | "html";
       /** Images to send with the text; an empty list is left out (B-674). */
       attachments?: ReadonlyArray<OutboundAttachment>;
+      /**
+       * Rows of buttons under the text; an empty list is left out. Refused with
+       * `buttons_unsupported`, and not sent, when the adapter's `capabilities.buttons` does not
+       * cover them (issue #4).
+       */
+      buttons?: OutboundButtonRows;
     },
   ): Promise<SendResult>;
   /**
@@ -722,6 +730,33 @@ export class GatewayRunner {
     return this.inflight.size;
   }
 
+  /**
+   * EC-D: answer a blocking hook's `message`, with its `buttons`, before the short-circuit. A send
+   * that throws reaches `on_error` and a redacted log line (EC-F); a refused one (`ok: false`)
+   * already reached `post_outbound` and is also written to stderr, for an app with no such hook,
+   * which would otherwise never learn that its buttons were refused.
+   */
+  private async autoReply(
+    event: GatewayMessageEvent,
+    ctx: GatewayContext,
+    decision: HookDecision,
+  ): Promise<void> {
+    if (decision.message === undefined || decision.message.length === 0) return;
+    const options = decision.buttons === undefined ? undefined : { buttons: decision.buttons };
+    const sent = await ctx.reply(decision.message, options).catch(async (err) => {
+      const error = err as Error;
+      await this.hookExecutor.fireOnError({ event, error });
+      reportDiagnostic("gateway", `auto-reply error: ${this.redact(error.message)}`);
+      return undefined;
+    });
+    if (sent?.ok === false && sent.error !== undefined) {
+      reportDiagnostic(
+        "gateway",
+        `auto-reply refused: ${sent.error.code}: ${this.redact(sent.error.message)}`,
+      );
+    }
+  }
+
   /** @internal */
   private async dispatch(event: GatewayMessageEvent, adapter: BasePlatformAdapter): Promise<void> {
     const streams: StreamingReply[] = [];
@@ -730,14 +765,7 @@ export class GatewayRunner {
     // 1. pre_inbound hooks (EC-D auto-reply on block+message).
     const decision = await this.hookExecutor.firePreInbound({ event });
     if (decision.block === true) {
-      if (decision.message !== undefined && decision.message.length > 0) {
-        // Reported as a handler error is (EC-F): post_outbound never fires for a rejected send.
-        await ctx.reply(decision.message).catch(async (err) => {
-          const error = err as Error;
-          await this.hookExecutor.fireOnError({ event, error });
-          reportDiagnostic("gateway", `auto-reply error: ${this.redact(error.message)}`);
-        });
-      }
+      await this.autoReply(event, ctx, decision);
       return;
     }
 
@@ -808,6 +836,7 @@ export class GatewayRunner {
           text,
           ...(opts?.format !== undefined ? { format: opts.format } : {}),
           ...attachmentsOf(opts?.attachments),
+          ...buttonsOf(opts?.buttons),
         }),
       stream: (opts) => {
         // As for `reply`, the receiving adapter answers only for its own platform's events.
@@ -855,7 +884,9 @@ export class GatewayRunner {
    *
    * An outbound with attachments for an adapter that does not declare `supportsAttachments` is
    * refused here as `attachments_unsupported`, with no `sendMessage` call, so an adapter that
-   * ignores the field cannot drop the image and report success (B-674).
+   * ignores the field cannot drop the image and report success (B-674). Buttons the adapter's
+   * `capabilities.buttons` does not cover are refused the same way, as `buttons_unsupported` or
+   * `invalid_buttons` (issue #4).
    *
    * `post_outbound` observes; it does not intercept. The adapter's `SendResult`
    * is returned to the caller unchanged, and `HookExecutor` already contains a
@@ -874,7 +905,9 @@ export class GatewayRunner {
     const result: SendResult =
       target === undefined
         ? { ok: false, error: { code: "no_adapter", message: `no adapter for ${event.platform}` } }
-        : (refuseUnsupportedAttachments(target, outbound) ?? (await target.sendMessage(outbound)));
+        : (refuseUnsupportedAttachments(target, outbound) ??
+          refuseUnsupportedButtons(target, outbound) ??
+          (await target.sendMessage(outbound)));
     await this.hookExecutor.firePostOutbound({ event, outbound, result });
     return result;
   }
