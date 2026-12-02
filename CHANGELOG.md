@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **gateway-slack:** a message's first `audio/*` file reaches the handler as `event.audio` with its duration, instead of among `files`.
 - **gateway-telegram:** an audio file a person sends (`message.audio`) reaches the handler as `event.audio`, like a voice note, and is downloaded only when it is read.
 - **gateway-agent:** `createAgentHandler` takes `renderings`, the reply rendering for a platform `loopzero-gateway` does not know, such as one registered through `PlatformEventRegistry`; `deliverText` takes one as an optional last argument. Before, the agent could not answer on such a platform: every reply failed with `channelRendering`'s RangeError.
+- **gateway-imessage, gateway-raft, gateway-tlon-urbit:** the channel descriptors declare `senderIdentity`. Tlon declares `authenticated` (1:1 DMs only, from the Ames-authenticated partner ship, and an essay by any other author is dropped); iMessage declares it unauthenticated because a Messages row may be an SMS forwarded from an iPhone, and Raft because a wake names no author.
 - **gateway:** file attachments. `OutboundFileAttachment` (`kind: "file"`, from bytes or a `Blob`
   or `fs.openAsBlob` source), the optional `fileUpload` adapter capability reported as
   `capabilities.files`, and `InboundFile` on `event.files`, read on demand. `ctx.reply` and
@@ -88,6 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **gateway-email:** a lost IMAP connection is reopened with delays growing from 1 to 60 seconds, the mail that arrived meanwhile is dispatched, and an error on an open connection no longer goes unhandled.
+- **gateway-agent:** a cancelled run (a `/stop` that called `run.cancel()`) is no longer reported as a failure: `createAgentHandler` sends no error reply and throws no `AgentTurnError`, and `onTurnEnd` gets `cancelled: true` with `failed: false`. `cancelledText` sets an optional reply for a stopped turn (#3).
+- **gateway-agent:** an `onTurnStart` that throws fails the turn instead of being ignored: the run is cancelled, `errorText` is sent, and `AgentTurnError` carries code `turn_start_failed` with the hook's error as `cause`.
 - **ci:** the release workflow published nothing while the only pending changesets named ignored
   packages. `changesets/action` takes the version path whenever any file sits in `.changeset/` and
   never reads `ignore`, so run 39953987046 found nothing to version, opened a Version Packages pull

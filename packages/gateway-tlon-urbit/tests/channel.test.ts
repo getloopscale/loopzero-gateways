@@ -96,9 +96,8 @@ describe("tlonUrbitChannel connectTimeoutMs", () => {
       /connectTimeoutMs/,
     );
   });
-  it("does not claim an authenticated sender", () => {
-    expect("senderIdentity" in tlonUrbitChannel).toBe(false);
-    expect(isAuthenticatedSender(tlonUrbitChannel)).toBe(false);
+  it("declares an authenticated sender, the Ames-authenticated DM partner ship", () => {
+    expect(isAuthenticatedSender(descriptor)).toBe(true);
   });
   it("rejects anything else", () => {
     expect(() => tlonUrbitChannel.create({ ...base, connectTimeoutMs: "soon" })).toThrow(

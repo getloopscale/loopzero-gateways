@@ -36,8 +36,18 @@ export interface AgentLease {
 export interface TurnOutcome {
   /** The masked reply text; for `onTurnEnd` it is what was sent (decorated, or the fallback text). */
   readonly text: string;
-  /** True when the turn errored, was cancelled, or its reply could not be delivered. */
+  /**
+   * True when the turn errored or its reply could not be delivered. A cancelled turn is not a
+   * failed one: it reports `cancelled: true` with `failed: false`, unless its `cancelledText`
+   * reply was refused.
+   */
   readonly failed: boolean;
+  /**
+   * Present, and true, only in `onTurnEnd` for a turn whose run reported `status: "cancelled"`
+   * (for example after `run.cancel()` from a `/stop` command). Such a turn sends no answer and
+   * no `errorText`, and throws no `AgentTurnError`.
+   */
+  readonly cancelled?: true;
   /** The SDK error code of a failed turn, when there is one. */
   readonly code?: string;
   /** Token usage reported by the run; undefined when the run reports none or never started. */
@@ -96,10 +106,19 @@ export interface AgentHandlerOptions {
    * (e.g. `router.sessionKey(event)`) and steer or cancel it from a later message. The returned
    * function, if any, runs when the turn ends: unregister there, comparing identity, because a
    * later turn on the same session may have replaced your entry.
+   *
+   * A throw here fails the turn: the run is cancelled (the app could not register it, so nothing
+   * could stop it), `errorText` is sent, and `AgentTurnError` with code `turn_start_failed` is
+   * thrown with the hook's error as its `cause`.
    */
   onTurnStart?(event: MessageEvent, turn: RunningTurn): (() => void) | undefined;
   noAnswerText?: string;
   errorText?: string;
+  /**
+   * The reply for a turn whose run was cancelled. Default: none, so a stopped turn sends nothing
+   * and the command that stopped it confirms the stop. An empty or blank value also sends nothing.
+   */
+  cancelledText?: string;
   sendOptions?: Record<string, unknown>;
   /**
    * How a reply is rendered on a platform `loopzero-gateway` does not know, keyed by platform
@@ -128,10 +147,12 @@ const NO_CODE = "no error code";
 /** Fixed codes: an exception's own name or message may carry the prompt, so it is never copied. */
 const REPLY_REFUSED = "reply_refused";
 const UNEXPECTED = "unexpected_error";
+const TURN_START_FAILED = "turn_start_failed";
 
 interface TurnState {
   text: string;
   failed: boolean;
+  cancelled: boolean;
   code: string | undefined;
   usage: TurnUsage | undefined;
 }
@@ -214,30 +235,59 @@ async function replyOnce(
   }
 }
 
+/**
+ * Hands the running turn to `onTurnStart`. A throw there means the app could not keep the run, so
+ * no later message could stop it: the run is cancelled and the turn fails with the hook's error
+ * as the cause (with the cancel's own error too, when cancelling also threw).
+ */
+async function startTurn(
+  options: AgentHandlerOptions,
+  event: MessageEvent,
+  turn: RunningTurn,
+): Promise<(() => void) | undefined> {
+  try {
+    return options.onTurnStart?.(event, turn);
+  } catch (hookError) {
+    let cause: unknown = hookError;
+    try {
+      await turn.run.cancel?.();
+    } catch (cancelError) {
+      cause = new AggregateError(
+        [hookError, cancelError],
+        "onTurnStart threw, and cancelling the run it was handed threw too",
+      );
+    }
+    throw new AgentTurnError(event.platform, TURN_START_FAILED, { cause });
+  }
+}
+
 async function runTurn(
   options: AgentHandlerOptions,
   event: MessageEvent,
   ctx: GatewayContext,
   agent: TurnAgent,
 ): Promise<TurnState> {
-  const state: TurnState = { text: "", failed: false, code: undefined, usage: undefined };
+  const state: TurnState = {
+    text: "",
+    failed: false,
+    cancelled: false,
+    code: undefined,
+    usage: undefined,
+  };
   const prompt = options.prompt?.(event) ?? event.text;
   const message = options.readImages === false ? prompt : await messageFor(prompt, event);
   const run = await agent.send(message, {
     ...options.sendOptions,
     toolResultGuard: { delimit: true },
   });
-  let unregister: (() => void) | undefined;
-  try {
-    unregister = options.onTurnStart?.(event, { agent, run });
-  } catch {
-    unregister = undefined;
-  }
+  const unregister = await startTurn(options, event, { agent, run });
   try {
     await consume(options, ctx, run.stream(), state);
     const outcome = await run.wait();
     state.usage = outcome.usage;
-    if (outcome.status === "error" || outcome.status === "cancelled" || state.failed) {
+    if (outcome.status === "cancelled") {
+      state.cancelled = true;
+    } else if (outcome.status === "error" || state.failed) {
       state.code = outcome.error?.code ?? state.code;
       state.failed = true;
     }
@@ -249,15 +299,27 @@ async function runTurn(
 
 interface HandlerResult {
   failure?: string;
+  /** The app's own error behind `failure`, passed on as the `AgentTurnError` cause. */
+  cause?: unknown;
   fatal?: unknown;
+  cancelled?: true;
   text?: string;
   usage?: TurnUsage;
+}
+
+/** A turn-start failure keeps its code and the app's error; anything else is unexpected. */
+function failureOf(error: unknown): HandlerResult {
+  if (error instanceof AgentTurnError && error.code === TURN_START_FAILED) {
+    return { failure: TURN_START_FAILED, cause: error.cause };
+  }
+  return { failure: UNEXPECTED };
 }
 
 /**
  * Turns an SDK agent into a `GatewayHandler`: one agent turn per message, exactly one reply
  * (the answer, `noAnswerText` when empty, or `errorText` when the turn failed), after which a
- * failed turn throws `AgentTurnError` so the runner fires `on_error`. The lease is always
+ * failed turn throws `AgentTurnError` so the runner fires `on_error`. A cancelled turn is not a
+ * failure: it replies only `cancelledText`, when set, and throws nothing. The lease is always
  * released. The handler starts no typing indicator; `GatewayRunner` does.
  *
  * @public
@@ -270,8 +332,8 @@ export function createAgentHandler(options: AgentHandlerOptions): GatewayHandler
     try {
       lease = await options.agentFor(event);
       outcome = await answer(options, event, ctx, lease.agent);
-    } catch (_error) {
-      outcome = { failure: UNEXPECTED };
+    } catch (error) {
+      outcome = failureOf(error);
     } finally {
       await bestEffort(async () => lease?.release());
     }
@@ -282,10 +344,17 @@ export function createAgentHandler(options: AgentHandlerOptions): GatewayHandler
       await bestEffort(() => replyOnce(ctx, event, text, secrets, options.renderings));
     }
     await endTurn(options, event, outcome, errorSent);
-    if ("fatal" in outcome) throw outcome.fatal;
-    if (outcome.failure === undefined) return;
-    throw new AgentTurnError(event.platform, outcome.failure);
+    const thrown = errorOf(event, outcome);
+    if (thrown !== undefined) throw thrown.error;
   };
+}
+
+/** What the handler throws for a turn's result: the delivery error, or the turn's failure. */
+function errorOf(event: MessageEvent, result: HandlerResult): { error: unknown } | undefined {
+  if ("fatal" in result) return { error: result.fatal };
+  if (result.failure === undefined) return undefined;
+  const options = "cause" in result ? { cause: result.cause } : undefined;
+  return { error: new AgentTurnError(event.platform, result.failure, options) };
 }
 
 /** Reports the turn once; a throwing hook never changes the reply or the error. */
@@ -299,6 +368,7 @@ async function endTurn(
   const outcome: TurnOutcome = {
     text: maskSecrets(errorSent ?? result.text ?? "", options.secrets ?? []),
     failed: "fatal" in result || failure !== undefined,
+    ...(result.cancelled === true ? { cancelled: true } : {}),
     ...(failure !== undefined && failure !== UNEXPECTED ? { code: failure } : {}),
     ...(usage !== undefined ? { usage } : {}),
   };
@@ -324,6 +394,26 @@ async function decorate(
   }
 }
 
+/**
+ * A cancelled turn drops its partial answer and sends `cancelledText` when the app set one. A
+ * refused `cancelledText` is returned as `fatal`, like a refused answer.
+ */
+async function replyCancelled(
+  options: AgentHandlerOptions,
+  event: MessageEvent,
+  ctx: GatewayContext,
+  base: { usage?: TurnUsage },
+): Promise<HandlerResult> {
+  const text = options.cancelledText;
+  if (text === undefined || text.trim() === "") return { cancelled: true, text: "", ...base };
+  try {
+    await replyOnce(ctx, event, text, options.secrets ?? [], options.renderings);
+  } catch (error) {
+    return { cancelled: true, fatal: error, text, ...base };
+  }
+  return { cancelled: true, text, ...base };
+}
+
 /** Runs the turn and sends the answer. A failed turn is returned as a `failure` code, unsent. */
 async function answer(
   options: AgentHandlerOptions,
@@ -335,6 +425,7 @@ async function answer(
   const state = await runTurn(options, event, ctx, agent);
   const { usage } = state;
   const base = usage !== undefined ? { usage } : {};
+  if (state.cancelled) return replyCancelled(options, event, ctx, base);
   if (state.failed) return { failure: state.code ?? NO_CODE, text: state.text, ...base };
   const answered =
     state.text.trim() === "" ? nonEmpty(options.noAnswerText, DEFAULT_NO_ANSWER) : state.text;
