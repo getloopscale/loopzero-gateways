@@ -54,13 +54,18 @@ Around the turn:
   (`outcome.usage`). It goes out in the same single reply and is masked again. A throw sends the
   undecorated reply. It runs for successful turns only.
 - `onTurnEnd(event, outcome)` runs once per turn, after the reply attempt, with
-  `{ text, failed, code?, usage? }`. `failed` is true for an errored or cancelled run, an
-  unexpected error, or a refused reply. Errors it throws are ignored.
+  `{ text, failed, cancelled?, code?, usage? }`. `failed` is true for an errored run, an
+  unexpected error, or a refused reply. A run that was cancelled (a `/stop`) reports
+  `cancelled: true` and `failed: false`: the partial answer is dropped, no `errorText` is sent and
+  no `AgentTurnError` is thrown. `cancelledText` sets a reply for that case; there is none by
+  default. Errors `onTurnEnd` throws are ignored.
 - `onTurnStart(event, { agent, run })` runs once the run has started. Keep the turn in your own
   registry under the session key (`router.sessionKey(event)`) and a later message for the same
   session can call `run.cancel()` or your SDK's steering on `agent`. Return an unregister function;
   it runs when the turn ends. Delete only if the entry is still yours, since a newer turn on the
   same session may have replaced it.
+  If `onTurnStart` throws, the turn cannot be stopped later, so the handler cancels the run, replies
+  `errorText` and throws `AgentTurnError` with code `turn_start_failed` and the error as `cause`.
 
 ```ts
 const running = new Map<string, RunningTurn>();

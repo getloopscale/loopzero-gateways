@@ -66,6 +66,11 @@ const CONFIG: ReadonlyArray<ChannelConfigField> = [
 export const raftChannel = {
   platform: "raft" as const,
   transport: "socket" as const,
+  // A wake hint is content-free and names no author: `sender.id` is this agent's own profile, the
+  // same for every person who writes to it, so it cannot identify (or authenticate) anyone.
+  senderIdentity: {
+    unauthenticated: "the sender id of a Raft wake, which is this agent's own profile",
+  },
   config: CONFIG,
   create(config: Config): RaftAdapter {
     const command = readString(config, "command");

@@ -95,6 +95,12 @@ const CONFIG: ReadonlyArray<ConfigField> = [
 export const tlonUrbitChannel = {
   platform: "tlon_urbit" as const,
   transport: "socket" as const,
+  // Events come only from 1:1 DMs, and `sender.id` is the DM partner ship. Ames authenticates the
+  // ship behind every poke with its Azimuth networking keys; Tlon's `chat` agent files an incoming
+  // DM under that poking ship (`src.bowl`) and refuses a writ whose author is another ship
+  // (`check-writ-ownership`, tloncorp/tlon-apps `desk/app/chat.hoon`, read 2026-12-01). The adapter
+  // also drops an essay whose author is not the partner, and every group DM (club).
+  senderIdentity: "authenticated" as const,
   config: CONFIG,
   create(config: Readonly<Record<string, unknown>>): TlonUrbitAdapter {
     const shipUrl = readString(config, "shipUrl");

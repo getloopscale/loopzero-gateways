@@ -40,9 +40,12 @@ function onPlatform(name: NodeJS.Platform): void {
 }
 
 describe("imessageChannel", () => {
-  it("does not claim an authenticated sender until a maintainer confirms it", () => {
-    expect("senderIdentity" in imessageChannel).toBe(false);
+  it("declares an unauthenticated sender, since a Messages row may be a forwarded SMS", () => {
     expect(isAuthenticatedSender(imessageChannel)).toBe(false);
+    expect(imessageChannel.senderIdentity).toEqual({
+      unauthenticated:
+        "the handle of a Messages row, which for an SMS forwarded from an iPhone is a caller id",
+    });
   });
   afterEach(() => {
     vi.restoreAllMocks();
