@@ -4,8 +4,12 @@
 export {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type ButtonCapability,
   type FileUploadCapability,
   type OutboundAttachment,
+  type OutboundButton,
+  type OutboundButtonAction,
+  type OutboundButtonRows,
   type OutboundFileAttachment,
   type OutboundFileSource,
   type OutboundMessage,
@@ -80,6 +84,7 @@ export {
   refuseFileAttachment,
   refuseUnsupportedAttachments,
 } from "./delivery/attachments.js";
+export { refuseUnsupportedButtons } from "./delivery/buttons.js";
 // Delivery
 export {
   type DeliveryRequest,
