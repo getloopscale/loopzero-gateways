@@ -32,6 +32,7 @@ export {
   type WeixinSendRequest,
   type WeixinWebhookAnswer,
 } from "./adapter/weixin-base.js";
+export type { WeixinMediaFetch } from "./adapter/weixin-voice.js";
 export { parseFlatXml } from "./adapter/weixin-xml.js";
 // A JWKS key-set cache and RS256 JWT signature verification (claims stay with the caller).
 export {

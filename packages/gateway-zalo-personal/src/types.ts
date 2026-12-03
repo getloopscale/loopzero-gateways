@@ -33,6 +33,9 @@ export interface ZaloListenerMessage {
     readonly msgId?: unknown;
     readonly uidFrom?: unknown;
     readonly dName?: unknown;
+    /** `"webchat"` for text, `"chat.voice"` for a voice message, and so on. */
+    readonly msgType?: unknown;
+    /** A string for text; an object for an attachment, whose `href` is a voice message's URL. */
     readonly content?: unknown;
   };
 }
@@ -79,4 +82,10 @@ export interface ZaloPersonalAdapterOptions {
   readonly credentials: ZaloCredentials;
   /** Test seam: replaces the `zca-js` login. */
   readonly login?: ZaloLogin;
+  /**
+   * Test seam: the `fetch` an inbound voice message is read with. Default: the global `fetch`.
+   *
+   * @internal
+   */
+  readonly __fetch?: (url: string, init: RequestInit) => Promise<Response>;
 }

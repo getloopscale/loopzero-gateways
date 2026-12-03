@@ -24,9 +24,10 @@ import {
   fetchText,
   messageOf,
 } from "../../../shared/http-send-failure.js";
+import { deferQQAudio } from "./read-audio.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { signQQ, verifyQQSignature } from "./signature.js";
-import type { QQAdapterOptions, QQFetch, QQWebhookPayload } from "./types.js";
+import type { QQAdapterOptions, QQFetch, QQMediaFetch, QQWebhookPayload } from "./types.js";
 
 /** The most characters one message carries here. */
 export const QQ_MESSAGE_LIMIT = 2000;
@@ -74,7 +75,9 @@ export function splitForQQ(text: string): string[] {
  * `connect()` exchanges the AppID and AppSecret for an access token and answers `true` or `false`,
  * never a throw. Inbound arrives by `handleWebhook(rawBody, signature, timestamp)`, which verifies
  * the Ed25519 signature, answers the callback URL validation, turns a C2C text message into one
- * direct-message event and dispatches it. Replies go through the C2C message API, split at 2000
+ * direct-message event and dispatches it. A voice message reaches the handler with its text (often
+ * empty) and `event.audio`, read from the attachment's URL with no credential only when
+ * `audio.read()` is called. Replies go through the C2C message API, split at 2000
  * characters, as passive replies to the user's last message (`msg_id`, `msg_seq`) when one is
  * known; a refusal comes back as `platform_error` with QQ's `code` in `platformCode`; an HTTP
  * failure maps by status (429 is `rate_limit`) and a rejected fetch is `network_error`.
@@ -89,6 +92,7 @@ export class QQAdapter extends BasePlatformAdapter {
   readonly platform = "qq" as const;
   private readonly opts: QQAdapterOptions;
   private readonly doFetch: QQFetch;
+  private readonly mediaFetch: QQMediaFetch;
   private connected = false;
   private readonly tokens = createTokenCache({ fetchToken: () => this.requestToken() });
   private readonly seen = new SeenIds();
@@ -101,6 +105,7 @@ export class QQAdapter extends BasePlatformAdapter {
     if (missing !== undefined) throw new Error(`${LABEL}: opts.${missing} is required`);
     this.opts = opts;
     this.doFetch = opts.fetch ?? defaultFetch;
+    this.mediaFetch = opts.mediaFetch ?? ((url, init) => fetch(url, init));
   }
 
   async connect(): Promise<boolean> {
@@ -211,7 +216,7 @@ export class QQAdapter extends BasePlatformAdapter {
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
       return { status: 400, reason: "body is not a JSON object" };
     }
-    const event = toMessageEvent(parsed as QQWebhookPayload);
+    const event = toMessageEvent(parsed as QQWebhookPayload, this.mediaFetch);
     if (event === undefined) return { status: 200, reason: "not a direct text message" };
     // Before dispatch: the handler's reply is the one that answers this message.
     this.rememberReplyRef(event.channel.id, event.id);
@@ -300,19 +305,29 @@ function parseJson<T>(text: string): T | undefined {
   }
 }
 
-function toMessageEvent(payload: QQWebhookPayload): GatewayMessageEvent | undefined {
+/**
+ * The event for a C2C message with text, or with a voice attachment (whose text may be absent);
+ * `undefined` for anything else.
+ */
+function toMessageEvent(
+  payload: QQWebhookPayload,
+  mediaFetch: QQMediaFetch,
+): GatewayMessageEvent | undefined {
   const d = payload.d;
   if (payload.op !== 0 || payload.t !== "C2C_MESSAGE_CREATE" || d === undefined) return undefined;
   const userOpenId = d.author?.user_openid;
-  if (!userOpenId || !d.id || typeof d.content !== "string") return undefined;
+  const audio = deferQQAudio(d.attachments, mediaFetch);
+  const content = typeof d.content === "string" ? d.content : audio === undefined ? undefined : "";
+  if (!userOpenId || !d.id || content === undefined) return undefined;
   const ts = Date.parse(d.timestamp ?? "");
   return {
     id: d.id,
     platform: "qq",
     sender: { id: userOpenId },
     channel: { id: userOpenId, type: "dm" },
-    text: d.content.trim(),
+    text: content.trim(),
     receivedAt: Number.isFinite(ts) ? ts : Date.now(),
+    ...(audio === undefined ? {} : { audio }),
     qq: { messageId: d.id, userOpenId, raw: payload },
   } as GatewayMessageEvent;
 }
