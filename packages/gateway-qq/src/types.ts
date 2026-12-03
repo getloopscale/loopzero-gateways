@@ -38,6 +38,33 @@ export interface QQAdapterOptions {
   readonly tokenUrl?: string;
   /** Test seam; defaults to global `fetch`. */
   readonly fetch?: QQFetch;
+  /**
+   * The `fetch` a voice attachment is downloaded with, answering a real `Response`. Defaults to
+   * the global `fetch`; a test seam, or a proxy-aware `fetch`.
+   */
+  readonly mediaFetch?: QQMediaFetch;
+}
+
+/** The `fetch` an inbound voice attachment is read with. @public */
+export type QQMediaFetch = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
+
+/**
+ * One attachment of an inbound message (MessageAttachment), narrowed to what the audio read uses.
+ *
+ * @public
+ */
+export interface QQAttachment {
+  /** The download URL. */
+  readonly url?: string;
+  readonly filename?: string;
+  /** The size in bytes of the file at `url`. */
+  readonly size?: number;
+  /** `voice` for a voice message, else a MIME type such as `image/png`, or `file`. */
+  readonly content_type?: string;
+  /** Voice only: the recording converted from SILK to WAV. */
+  readonly voice_wav_url?: string;
+  /** Voice only: QQ's own transcript, for reference. */
+  readonly asr_refer_text?: string;
 }
 
 /** The body of a webhook callback. @public */
@@ -52,6 +79,8 @@ export interface QQWebhookPayload {
     readonly content?: string;
     readonly timestamp?: string;
     readonly author?: { readonly user_openid?: string };
+    /** Images, files, voice messages (row H-2). */
+    readonly attachments?: ReadonlyArray<QQAttachment>;
     readonly plain_token?: string;
     readonly event_ts?: string;
   };

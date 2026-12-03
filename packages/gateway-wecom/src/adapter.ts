@@ -44,7 +44,9 @@ export type WeComWebhookAnswer = WeixinWebhookAnswer;
  * `connect()` fetches an access token from CorpID and Secret and answers `true` or `false`,
  * never a throw. Inbound arrives by `handleWebhook(query, rawBody)`: `GET` (no body) answers the
  * callback URL check by decrypting `echostr`; `POST` verifies the signature, decrypts the
- * envelope, turns a text message into one event and dispatches it. Replies go through
+ * envelope, turns a text message into one event and dispatches it. A voice message becomes an
+ * event with empty text and `event.audio`, read from `cgi-bin/media/get` with the access token
+ * only when `audio.read()` is called. Replies go through
  * `message/send` as the application; a refusal comes back as `wecom_send_failed` with WeCom's
  * `errcode`. The token is refreshed before it expires.
  *
@@ -69,6 +71,7 @@ export class WeComAdapter extends WeixinAdapterBase {
       defaultBase: DEFAULT_BASE,
       ...(opts.apiBase === undefined ? {} : { apiBase: opts.apiBase }),
       ...(opts.fetch === undefined ? {} : { fetch: opts.fetch }),
+      ...(opts.mediaFetch === undefined ? {} : { mediaFetch: opts.mediaFetch }),
     });
     for (const key of ["corpId", "corpSecret", "token", "encodingAesKey"] as const) {
       if (typeof opts[key] !== "string" || opts[key] === "") {
@@ -134,8 +137,10 @@ export class WeComAdapter extends WeixinAdapterBase {
   }
 
   protected toEvent(fields: Record<string, string>): GatewayMessageEvent | "skip" | undefined {
-    if (fields.MsgType !== "text") return "skip";
-    const { FromUserName: userId, Content: text, MsgId: msgId } = fields;
+    const audio = this.deferVoice(fields);
+    if (fields.MsgType !== "text" && audio === undefined) return "skip";
+    const { FromUserName: userId, MsgId: msgId } = fields;
+    const text = audio === undefined ? fields.Content : "";
     if (!userId || text === undefined || !msgId) return undefined;
     const ts = Number(fields.CreateTime) * 1000;
     return {
@@ -145,6 +150,7 @@ export class WeComAdapter extends WeixinAdapterBase {
       channel: { id: userId, type: "dm" },
       text,
       receivedAt: Number.isFinite(ts) && ts > 0 ? ts : Date.now(),
+      ...(audio === undefined ? {} : { audio }),
       wecom: { messageId: msgId, userId, corpId: fields.ToUserName ?? "", raw: fields },
     } as GatewayMessageEvent;
   }

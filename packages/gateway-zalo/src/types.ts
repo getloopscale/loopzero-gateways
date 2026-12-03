@@ -38,6 +38,20 @@ export interface ZaloAdapterOptions {
   readonly apiBase?: string;
   /** Test seam; defaults to global `fetch`. */
   readonly fetch?: ZaloFetch;
+  /**
+   * The `fetch` an inbound audio message's bytes are read with; defaults to global `fetch`. It is
+   * called only for a URL on a `zdn.vn` host, with no credential.
+   */
+  readonly mediaFetch?: ZaloMediaFetch;
+}
+
+/** A `fetch`-shaped function that answers a streamable `Response`, for inbound media. @public */
+export type ZaloMediaFetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/** One attachment of a Zalo OA message event, such as `{ type: "audio", payload: { url } }`. @public */
+export interface ZaloWebhookAttachment {
+  readonly type?: string;
+  readonly payload?: { readonly url?: string };
 }
 
 /** One webhook event of the Zalo OA callback. @public */
@@ -46,6 +60,11 @@ export interface ZaloWebhookEvent {
   readonly event_name?: string;
   readonly sender?: { readonly id?: string };
   readonly recipient?: { readonly id?: string };
-  readonly message?: { readonly text?: string; readonly msg_id?: string };
+  readonly message?: {
+    readonly text?: string;
+    readonly msg_id?: string;
+    /** Media messages (`user_send_audio`, `user_send_image`, ...): what the message carries. */
+    readonly attachments?: ReadonlyArray<ZaloWebhookAttachment | null | undefined>;
+  };
   readonly timestamp?: string | number;
 }

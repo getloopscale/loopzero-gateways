@@ -44,6 +44,16 @@ export interface LarkTransport {
   createMessage(chatId: string, text: string): Promise<LarkApiResult>;
   /** Send `text` as a reply to the message `messageId`. */
   replyMessage(messageId: string, text: string): Promise<LarkApiResult>;
+  /**
+   * Send `GET /open-apis/im/v1/messages/{messageId}/resources/{fileKey}?type=file` with a tenant
+   * access token, under `signal`, or answer why it did not (row H-2). Optional: without it, an
+   * inbound audio message is skipped. The answer is never parsed here; `deferInboundAudio` bounds it.
+   */
+  downloadResource?(
+    messageId: string,
+    fileKey: string,
+    signal: AbortSignal,
+  ): Promise<Response | { readonly reason: string }>;
   /** Close the long connection. Idempotent. */
   close(): void;
 }

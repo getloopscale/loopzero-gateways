@@ -42,7 +42,7 @@
   },
   "peerDependencies": {
     "@larksuiteoapi/node-sdk": "^1.76.0",
-    "loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.2.0 <1.0.0"
   },
   "peerDependenciesMeta": {
     "@larksuiteoapi/node-sdk": {

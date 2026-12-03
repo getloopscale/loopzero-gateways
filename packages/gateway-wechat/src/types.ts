@@ -4,7 +4,7 @@
  * @public
  */
 
-import type { WeixinFetch } from "loopzero-gateway";
+import type { WeixinFetch, WeixinMediaFetch } from "loopzero-gateway";
 
 /** A `fetch`-shaped function; the adapter's only network seam. @public */
 export type WeChatFetch = WeixinFetch;
@@ -35,6 +35,11 @@ export interface WeChatAdapterOptions {
   readonly token: string;
   /** Override the API base, `https://api.weixin.qq.com`. */
   readonly apiBase?: string;
+  /**
+   * The `fetch` a voice message's bytes are read with, answering a real `Response`. Defaults to
+   * the global `fetch`; a test seam, or a proxy-aware `fetch`.
+   */
+  readonly mediaFetch?: WeixinMediaFetch;
   /** Test seam; defaults to global `fetch`. */
   readonly fetch?: WeChatFetch;
 }

@@ -23,6 +23,9 @@
 import { existsSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { type AudioRequestRefusal, deferInboundAudio, type InboundAudio } from "loopzero-gateway";
+
 import type {
   WhatsAppBackend,
   WhatsAppInboundEvent,
@@ -35,7 +38,13 @@ import {
   WhatsAppBridgeError,
   WhatsAppConnectTimeoutError,
 } from "../../errors.js";
-import { formatCommand, type IpcEvent, LineBuffer, parseEvent } from "./ipc.js";
+import {
+  formatCommand,
+  type IpcAudioFields,
+  type IpcEvent,
+  LineBuffer,
+  parseEvent,
+} from "./ipc.js";
 import { type BridgeHandle, spawnBridge, terminateBridge } from "./lifecycle.js";
 
 export interface WhatsAppWebBackendOptions {
@@ -61,6 +70,18 @@ const DEFAULT_CONNECT_TIMEOUT_MS = 120_000;
 const DEFAULT_SEND_TIMEOUT_MS = 30_000;
 
 /**
+ * The most media bytes the bridge may write back for one audio read: the ceiling
+ * `deferInboundAudio` applies by default, so the bridge refuses larger media before encoding it.
+ */
+const MEDIA_MAX_BYTES = 20 * 1024 * 1024;
+
+/** The media type of a voice note whose message names none: WhatsApp records Opus in Ogg. */
+const DEFAULT_VOICE_NOTE_MEDIA_TYPE = "audio/ogg; codecs=opus";
+
+/** A `download_media` command waiting for its `media` answer. */
+type PendingMedia = (answer: Response | AudioRequestRefusal) => void;
+
+/**
  * WhatsApp backend driving `whatsapp-web.js` in a child process.
  *
  * Unofficial: it automates a WhatsApp Web session, which Meta's terms do not sanction and which can
@@ -75,6 +96,8 @@ export class WhatsAppWebBackend implements WhatsAppBackend {
   private inboundHandler?: (event: WhatsAppInboundEvent) => Promise<void>;
   private statusHandler?: (receipt: WhatsAppStatusReceipt) => Promise<void>;
   private readonly pending = new Map<string, PendingSend>();
+  private readonly pendingMedia = new Map<string, PendingMedia>();
+  private mediaRequestCounter = 0;
   /** Rejects an in-flight `connect()` when the bridge reports it cannot start. */
   private connectRejectors: Array<(reason: Error) => void> = [];
   private msgIdCounter = 0;
@@ -167,6 +190,8 @@ export class WhatsAppWebBackend implements WhatsAppBackend {
       p.resolve({ ok: false, error: { code: "server_error", message: "Bridge disconnected." } });
     }
     this.pending.clear();
+    for (const answer of this.pendingMedia.values()) answer({ reason: "disconnected" });
+    this.pendingMedia.clear();
     this.readyResolvers = [];
     this.connectRejectors = [];
   }
@@ -237,6 +262,7 @@ export class WhatsAppWebBackend implements WhatsAppBackend {
       receivedAt: event.timestamp || Date.now(),
       backend: "web",
       raw: event,
+      ...(event.audio !== undefined ? { audio: this.deferAudio(event.msgId, event.audio) } : {}),
     };
     // The bridge's stdout listener is synchronous and does not await this, so the promise has to be
     // terminated here. `void` alone left the rejection unhandled, and under Node 22's default that
@@ -263,6 +289,71 @@ export class WhatsAppWebBackend implements WhatsAppBackend {
     // Unblocks an in-flight connect(). Harmless once connected: nobody is waiting.
     for (const reject of this.connectRejectors) reject(failure);
     this.connectRejectors = [];
+  }
+
+  /**
+   * The audio of the inbound message `wamid` as `event.audio`, with nothing downloaded yet (row
+   * H-2). `read()` asks the bridge for the media with a `download_media` command and waits for the
+   * `media` answer, under `deferInboundAudio`'s 20 MiB and 30 s bounds.
+   */
+  private deferAudio(wamid: string, audio: IpcAudioFields): InboundAudio {
+    return deferInboundAudio({
+      platform: "whatsapp",
+      mediaType: audio.mimetype ?? DEFAULT_VOICE_NOTE_MEDIA_TYPE,
+      ...(audio.size !== undefined ? { size: audio.size } : {}),
+      ...(audio.seconds !== undefined ? { durationSeconds: audio.seconds } : {}),
+      maxBytes: MEDIA_MAX_BYTES,
+      request: (signal) => this.requestMedia(wamid, signal),
+    });
+  }
+
+  /**
+   * Send one `download_media` command and answer with the bytes, or the reason there are none: a
+   * bridge that is not connected answers `disconnected` without a command, and one that disconnects
+   * before answering answers `disconnected` too. An abort of `signal` drops the wait and rejects, so
+   * the read reports `timeout`; a late answer for it is then ignored.
+   */
+  private requestMedia(
+    wamid: string,
+    signal: AbortSignal,
+  ): Promise<Response | AudioRequestRefusal> {
+    const stdin = this.handle?.child.stdin;
+    if (!this.connected || stdin === null || stdin === undefined) {
+      return Promise.resolve({ reason: "disconnected" });
+    }
+    const requestId = `media-${++this.mediaRequestCounter}`;
+    return new Promise<Response | AudioRequestRefusal>((resolve, reject) => {
+      const onAbort = (): void => {
+        this.pendingMedia.delete(requestId);
+        reject(new Error("media read aborted"));
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      this.pendingMedia.set(requestId, (answer) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(answer);
+      });
+      try {
+        stdin.write(
+          formatCommand({ cmd: "download_media", requestId, wamid, maxBytes: MEDIA_MAX_BYTES }),
+        );
+      } catch (err) {
+        // The read reports `download_failed`; the write error is not kept, like a fetch error's.
+        this.pendingMedia.delete(requestId);
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      }
+    });
+  }
+
+  private handleMedia(event: Extract<IpcEvent, { event: "media" }>): void {
+    const answer = this.pendingMedia.get(event.requestId);
+    if (answer === undefined) return;
+    this.pendingMedia.delete(event.requestId);
+    answer(
+      event.ok
+        ? new Response(Buffer.from(event.data, "base64"))
+        : { reason: typeof event.code === "string" ? event.code : "download_failed" },
+    );
   }
 
   private handleSendAck(event: Extract<IpcEvent, { event: "send_ack" }>): void {
@@ -304,6 +395,9 @@ export class WhatsAppWebBackend implements WhatsAppBackend {
         return;
       case "status":
         this.handleStatus(event);
+        return;
+      case "media":
+        this.handleMedia(event);
         return;
       case "error":
         this.handleBridgeError(event);
