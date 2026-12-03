@@ -85,6 +85,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **discovery:** B-019's measurement falsified the architecture review's proposed presenter mechanism before any code was written — all 8 splitters already split inside `sendMessage`, so consuming them would have shipped a silent double split (#B-019)
 - **tools:** `measure-app-joinery.mjs` counts the channel joinery a consuming app carries, under one stated metric, so a later run can subtract from it rather than re-measure (#B-018)
 - **gateway-whatsapp:** the unofficial (Baileys) backend answers a note the account owner writes to themselves. It used to discard every message the paired account sent, which foreclosed the one pattern a paired personal account is for (#84)
+- **gateway-whatsapp:** an inbound voice note or audio file reaches the handler as `event.audio` on the Cloud and Baileys backends, read only when the handler reads it; the access token goes only to Meta's hosts over HTTPS. The WhatsApp Web backend still skips audio.
+- **gateway-matrix:** an inbound `m.audio` message, Element voice messages included, reaches the handler as `event.audio`, decrypted and hash-checked in an encrypted room.
+- **gateway-signal:** an inbound voice note or audio attachment reaches the handler as `event.audio`, read with signal-cli's `getAttachment`, even when the message has no text.
+- **gateway-line:** an inbound audio message reaches the handler as `event.audio`, read from the Get content endpoint; external audio is read over HTTPS with no credential.
 
 ### Changed
 - **gateway:** a hook's automatic reply that the runner refuses is also written to stderr as `auto-reply refused: <code>: <message>`; before, only `post_outbound` hooks saw the refusal (#4).

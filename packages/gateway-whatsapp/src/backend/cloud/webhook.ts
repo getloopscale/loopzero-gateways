@@ -15,6 +15,7 @@
 import { safeEqualString } from "loopzero-gateway";
 
 import type { WhatsAppInboundEvent, WhatsAppStatusReceipt } from "../../backend-types.js";
+import { type CloudMediaSource, deferCloudAudio } from "./read-media.js";
 import type { MetaIncomingMessage, MetaStatusUpdate, MetaWebhookEnvelope } from "./types.js";
 
 /**
@@ -99,14 +100,27 @@ function isWellFormedMetadata(metadata: unknown): boolean {
 }
 
 /**
- * A text message's fields the normalizer and the inbound rules read: `id` and `from` are strings,
- * and `text` is absent or carries a string `body`. Other types are dropped before any field is read.
+ * A text or audio message's fields the normalizer and the inbound rules read: `id` and `from` are
+ * strings, `text` is absent or carries a string `body`, and `audio` is absent or carries a string
+ * `id` with `mime_type` and `url` each absent or a string. Other types are dropped before any field
+ * is read.
  */
 function isReadableMessage(message: Record<string, unknown>): boolean {
-  if (message.type !== "text") return true;
+  if (message.type !== "text" && message.type !== "audio") return true;
   if (typeof message.id !== "string" || typeof message.from !== "string") return false;
+  if (message.type === "audio") return isReadableAudio(message.audio);
   const text = message.text;
   return text === undefined || (isRecord(text) && typeof text.body === "string");
+}
+
+/** An `audio` object the normalizer reads: absent, or a string `id` and optional string fields. */
+function isReadableAudio(audio: unknown): boolean {
+  if (audio === undefined) return true;
+  if (!isRecord(audio) || typeof audio.id !== "string") return false;
+  return (
+    (audio.mime_type === undefined || typeof audio.mime_type === "string") &&
+    (audio.url === undefined || typeof audio.url === "string")
+  );
 }
 
 /**
@@ -162,7 +176,8 @@ function isWellFormedEntry(entry: unknown): boolean {
  * `null` change, `messages: 5`). The whole body is refused rather than its bad entries skipped, so
  * nothing in a batch is dropped without the route seeing it. A body is also refused when a field the
  * inbound rules read with string methods is not a string: a `metadata.phone_number_id` that is not
- * absent or a string, a text message whose `id`, `from` or `text.body` is not a string, a contact
+ * absent or a string, a text message whose `id`, `from` or `text.body` is not a string, an audio
+ * message whose `id`, `from`, `audio.id`, `audio.mime_type` or `audio.url` is not one, a contact
  * whose `wa_id` or `profile.name` is not a string, or a status whose `id`, `status` or
  * `recipient_id` is not a string. Past a non-null result neither normalizer throws, and every
  * string field of an event or receipt holds a string. Timestamps are not checked here.
@@ -174,12 +189,6 @@ export function parseWebhookPayload(json: unknown): MetaWebhookEnvelope | null {
   return json as unknown as MetaWebhookEnvelope;
 }
 
-/**
- * Normalize inbound messages → `WhatsAppInboundEvent[]`.
- *
- * EC-4 absorbed: filters `message.type !== "text"` (v1 text-only). Non-text
- * types emit a one-shot stderr warn per type.
- */
 function buildContactMap(
   value: NonNullable<MetaWebhookEnvelope["entry"][number]["changes"][number]["value"]>,
 ): Map<string, string | undefined> {
@@ -191,13 +200,14 @@ function buildContactMap(
 function processChange(
   change: MetaWebhookEnvelope["entry"][number]["changes"][number],
   out: WhatsAppInboundEvent[],
+  media: CloudMediaSource | undefined,
 ): void {
   const value = change.value;
   if (value === undefined || value === null) return;
   const phoneNumberId = value.metadata?.phone_number_id;
   const contactByWaId = buildContactMap(value);
   for (const msg of value.messages ?? []) {
-    const normalized = normalizeOneMessage(msg, phoneNumberId, contactByWaId);
+    const normalized = normalizeOneMessage(msg, phoneNumberId, contactByWaId, media);
     if (normalized !== null) out.push(normalized);
   }
 }
@@ -207,22 +217,40 @@ function processChange(
  *
  * A single delivery batches entries, changes and messages, and may carry none at all — a
  * status-only delivery is normal. Returns an array, empty when there is nothing to hand on.
+ *
+ * Text messages are always extracted. With `media`, an audio message (a voice note or an audio
+ * file) is extracted too, with empty `text` and `audio` read on demand from `media` (row H-2);
+ * without it, and for every other type, the message is skipped and its type named once on stderr.
  */
-export function normalizeInboundMessages(envelope: MetaWebhookEnvelope): WhatsAppInboundEvent[] {
+export function normalizeInboundMessages(
+  envelope: MetaWebhookEnvelope,
+  media?: CloudMediaSource,
+): WhatsAppInboundEvent[] {
   const out: WhatsAppInboundEvent[] = [];
   for (const entry of envelope.entry) {
-    for (const change of entry.changes) processChange(change, out);
+    for (const change of entry.changes) processChange(change, out, media);
   }
   return out;
+}
+
+/** `msg`'s audio as `event.audio` when it is an audio message and `media` can read it. */
+function audioOf(
+  msg: MetaIncomingMessage,
+  media: CloudMediaSource | undefined,
+): Pick<WhatsAppInboundEvent, "audio"> | undefined {
+  if (msg.type !== "audio" || media === undefined || msg.audio === undefined) return undefined;
+  return { audio: deferCloudAudio(msg.audio, media) };
 }
 
 function normalizeOneMessage(
   msg: MetaIncomingMessage,
   phoneNumberId: string | undefined,
   contactByWaId: Map<string, string | undefined>,
+  media: CloudMediaSource | undefined,
 ): WhatsAppInboundEvent | null {
-  // EC-4: text-only in v1.
-  if (msg.type !== "text") {
+  const audio = audioOf(msg, media);
+  // EC-4: text, and audio when it can be read; every other type is skipped.
+  if (msg.type !== "text" && audio === undefined) {
     const label = nonTextTypeLabel(msg.type);
     if (!warnedNonTextTypes.has(label)) {
       warnedNonTextTypes.add(label);
@@ -249,6 +277,7 @@ function normalizeOneMessage(
     receivedAt: Number(msg.timestamp) * 1000 || Date.now(),
     backend: "cloud",
     raw: msg,
+    ...audio,
   };
 }
 
