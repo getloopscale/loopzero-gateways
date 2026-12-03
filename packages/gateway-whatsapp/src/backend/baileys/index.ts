@@ -17,6 +17,8 @@
  * @public
  */
 
+import { deferInboundAudio } from "loopzero-gateway";
+
 import { normalizeWhatsAppId } from "../../allowlist.js";
 import type {
   WhatsAppBackend,
@@ -25,12 +27,15 @@ import type {
   WhatsAppSendResult,
   WhatsAppStatusReceipt,
 } from "../../backend-types.js";
-import { normalizeBaileysMessage } from "./normalize.js";
+import { type BaileysDispatchContext, normalizeBaileysMessage } from "./normalize.js";
 import {
   type BaileysSocketFactory,
   type BaileysSocketLike,
   createBaileysSocket,
 } from "./socket.js";
+
+/** The media type of a voice note whose `audioMessage` names none: WhatsApp records Opus in Ogg. */
+const DEFAULT_VOICE_NOTE_MEDIA_TYPE = "audio/ogg; codecs=opus";
 
 /**
  * Close a socket without caring whether it was already gone.
@@ -724,6 +729,34 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
   }
 
   /**
+   * The `readAudio` the normaliser takes, bound to the current socket's media download, or nothing
+   * when the socket cannot download (row H-2). The download runs only when `audio.read()` is
+   * called, under `deferInboundAudio`'s 20 MiB and 30 s bounds; a socket replaced before then
+   * answers `disconnected`.
+   *
+   * @internal
+   */
+  private audioReader(): Pick<BaileysDispatchContext, "readAudio"> {
+    const socket = this.socket;
+    if (socket?.downloadMedia === undefined) return {};
+    return {
+      readAudio: (raw, audio) =>
+        deferInboundAudio({
+          platform: "whatsapp",
+          mediaType: audio.mimetype ?? DEFAULT_VOICE_NOTE_MEDIA_TYPE,
+          ...(audio.fileLength !== undefined ? { size: audio.fileLength } : {}),
+          ...(audio.seconds !== undefined ? { durationSeconds: audio.seconds } : {}),
+          request: async (signal) => {
+            if (this.socket !== socket || socket.downloadMedia === undefined) {
+              return { reason: "disconnected" };
+            }
+            return new Response(await socket.downloadMedia(raw, signal));
+          },
+        }),
+    };
+  }
+
+  /**
    * Normalise one envelope and hand it to the handler.
    *
    * The promise is floated because the Baileys listener is synchronous — but with a `catch`,
@@ -739,6 +772,7 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
     const event = normalizeBaileysMessage(raw, {
       selfJids: this.selfJids,
       sentWamids: this.sentWamids,
+      ...this.audioReader(),
     });
     if (event === undefined) return;
     void handler(event).catch((err: unknown) => {

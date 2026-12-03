@@ -7,7 +7,7 @@
  * `AttachmentDecryptionError`, neither of which carries the access token or the key.
  */
 
-import type { InboundFile, InboundImage } from "loopzero-gateway";
+import type { InboundAudio, InboundFile, InboundImage } from "loopzero-gateway";
 
 import { decryptAttachment, type EncryptedFile } from "./attachment-crypto.js";
 import { downloadMedia, type MediaEndpoint, MediaReadError } from "./media.js";
@@ -21,7 +21,12 @@ export interface MatrixFileContent {
   readonly url?: string;
   /** Present when the file is encrypted. */
   readonly file?: EncryptedFile;
-  readonly info?: { readonly mimetype?: string; readonly size?: number };
+  readonly info?: {
+    readonly mimetype?: string;
+    readonly size?: number;
+    /** `m.audio` only (spec: AudioInfo): the length of the audio in milliseconds. */
+    readonly duration?: number;
+  };
 }
 
 /** Where the bytes come from, and the most of them one read takes. */
@@ -89,4 +94,49 @@ export function deferMedia(
     ...(typeof size === "number" ? { size } : {}),
     ...(filename !== undefined ? { filename } : {}),
   };
+}
+
+/**
+ * The largest inbound audio read: 20 MiB, the bound every other adapter puts on `event.audio`
+ * and the size a transcriber is handed by default. The adapter's `maxFileBytes` still applies
+ * when it is lower.
+ */
+const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+
+/** The media type of an `m.audio` whose sender's client reported none. */
+const DEFAULT_AUDIO_MEDIA_TYPE = "audio/ogg";
+
+/**
+ * The deferred read of an `m.audio` content as `event.audio` (row H-2), or `undefined` when it
+ * names neither an unencrypted `url` nor an encrypted `file`.
+ *
+ * Spec v1.19, "m.audio" (https://spec.matrix.org/v1.19/client-server-api/#maudio, read
+ * 2026-12-02): `info` is an AudioInfo whose `duration` is in milliseconds. A voice message sent by
+ * Element is an `m.audio` with the `org.matrix.msc3245.voice` key, so it takes this path too. The
+ * read is the one an `m.file` takes: the authenticated download endpoint, the hash check and
+ * decryption for an encrypted file, at most 20 MiB, and a `MediaReadError` that never names the
+ * token.
+ */
+export function deferAudio(
+  content: MatrixFileContent,
+  source: MediaReadSource,
+): InboundAudio | undefined {
+  const bounded = { ...source, maxBytes: Math.min(source.maxBytes, MAX_AUDIO_BYTES) };
+  const media = deferMedia(content, bounded);
+  if (media === undefined) return undefined;
+  const mediaType = content.info?.mimetype;
+  return {
+    read: media.read,
+    mediaType:
+      typeof mediaType === "string" && mediaType.length > 0 ? mediaType : DEFAULT_AUDIO_MEDIA_TYPE,
+    durationSeconds: durationSecondsOf(content.info?.duration),
+    ...(media.size !== undefined ? { size: media.size } : {}),
+  };
+}
+
+/** Milliseconds as whole seconds; 0 for a duration that is absent, negative or not a number. */
+function durationSecondsOf(milliseconds: unknown): number {
+  return typeof milliseconds === "number" && Number.isFinite(milliseconds) && milliseconds > 0
+    ? Math.round(milliseconds / 1000)
+    : 0;
 }

@@ -138,6 +138,7 @@ function toMessageEvent(inbound: WhatsAppInboundEvent, botPhoneId: string): What
     text: inbound.text,
     receivedAt: inbound.receivedAt,
     ...addressedOf(inbound, botPhoneId),
+    ...(inbound.audio !== undefined ? { audio: inbound.audio } : {}),
     whatsapp: {
       wamid: inbound.wamid,
       phoneNumberId: inbound.phoneNumberId,

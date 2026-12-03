@@ -24,6 +24,8 @@
  * @internal
  */
 
+import { Readable } from "node:stream";
+
 import { ConfigurationError } from "../../errors.js";
 
 /** A Baileys connection-state update, narrowed to what the lifecycle reads. */
@@ -75,6 +77,15 @@ export interface BaileysSocketLike {
    */
   readonly user?: { readonly id?: string; readonly lid?: string };
   end?(error?: Error): void;
+  /**
+   * Download and decrypt the media of `message` (a whole `WAMessage`), as a stream that stops
+   * when `signal` aborts.
+   *
+   * Not a Baileys socket member: {@link createBaileysSocket} adds it from the module's
+   * `downloadMediaMessage` (row H-2). Optional because an older Baileys may lack that export and
+   * a test fake may leave it out; inbound audio is then not read, and every other message is.
+   */
+  downloadMedia?(message: unknown, signal: AbortSignal): Promise<ReadableStream<Uint8Array>>;
 }
 
 /** How a socket comes into being. Replaced wholesale in tests. */
@@ -106,7 +117,18 @@ interface BaileysModule {
     dir: string,
   ) => Promise<{ state: unknown; saveCreds: () => Promise<void> }>;
   fetchLatestBaileysVersion?: () => Promise<{ version: unknown }>;
+  downloadMediaMessage?: BaileysDownloadMediaMessage;
 }
+
+/**
+ * Baileys' `downloadMediaMessage`, narrowed to the stream form this backend calls. Its options'
+ * `options` is the `RequestInit` of the download, which carries the abort signal.
+ */
+type BaileysDownloadMediaMessage = (
+  message: unknown,
+  type: "stream",
+  options: { options?: RequestInit },
+) => Promise<NodeJS.ReadableStream>;
 
 /** Read a member off the default export first, then the namespace. */
 function member<T>(mod: BaileysModule, name: keyof BaileysModule): T | undefined {
@@ -216,5 +238,21 @@ export async function createBaileysSocket(opts: BaileysSocketOptions): Promise<B
     });
   });
 
-  return socket;
+  return withMediaDownload(socket, mod);
+}
+
+/**
+ * `socket` with `downloadMedia` over the module's `downloadMediaMessage`, or `socket` unchanged
+ * when the module has none (row H-2). The stream form is used so the caller can bound the size
+ * while the bytes arrive, and the abort signal goes in the download's `RequestInit`.
+ */
+function withMediaDownload(socket: BaileysSocketLike, mod: BaileysModule): BaileysSocketLike {
+  const download = member<BaileysDownloadMediaMessage>(mod, "downloadMediaMessage");
+  if (typeof download !== "function") return socket;
+  return Object.assign(socket, {
+    downloadMedia: async (message: unknown, signal: AbortSignal) => {
+      const stream = await download(message, "stream", { options: { signal } });
+      return Readable.toWeb(Readable.from(stream)) as ReadableStream<Uint8Array>;
+    },
+  });
 }

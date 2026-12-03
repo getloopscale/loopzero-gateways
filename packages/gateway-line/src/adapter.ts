@@ -174,17 +174,27 @@ export class LineAdapter extends BasePlatformAdapter {
    * Webhook entrypoint — called AFTER signature validation. Iterates LINE's batch envelope and
    * dispatches each event.
    *
+   * A text message reaches the handler with its text; an audio message reaches it with empty text
+   * and `event.audio`, read from LINE's content endpoint only when `audio.read()` is called.
+   *
    * Answers `"no_handler"`, dispatching nothing and caching no reply token, when the batch holds an
-   * event the handler would receive (a text message that passes the mention guard) and no handler
+   * event the handler would receive (a text or audio message that passes the mention guard) and no handler
    * is subscribed: before `onInbound`, after `disconnect()`, or for an adapter a runner never wired
    * because its connect failed. A webhook route must not acknowledge that answer, or LINE does not
    * redeliver and the message is lost. A batch with nothing to deliver (an empty `events`, LINE's
-   * console verification, or only follow and media events) answers `"ok"` either way. The handler is
+   * console verification, or only follow, image and sticker events) answers `"ok"` either way. The handler is
    * read once per batch, so one that unsubscribes while handling an event still gets the rest.
    */
   async dispatchWebhookBody(envelope: LineWebhookEnvelope): Promise<"ok" | "no_handler"> {
     const handler = this.inboundHandler;
-    const events = envelope.events.map((ev) => ({ ev, normalized: lineEventToMessageEvent(ev) }));
+    const audioSource = {
+      channelAccessToken: this.opts.channelAccessToken,
+      fetch: this.opts.__fetch ?? fetch,
+    };
+    const events = envelope.events.map((ev) => ({
+      ev,
+      normalized: lineEventToMessageEvent(ev, audioSource),
+    }));
     const deliverable = events.some(
       ({ normalized }) => normalized !== undefined && this.passesMentionGuard(normalized),
     );
@@ -200,7 +210,7 @@ export class LineAdapter extends BasePlatformAdapter {
     normalized: GatewayMessageEvent | undefined,
     handler: ((event: GatewayMessageEvent) => Promise<void>) | undefined,
   ): Promise<void> {
-    if (normalized === undefined) return; // EC-4: silently skip non-message / non-text
+    if (normalized === undefined) return; // EC-4: silently skip non-message / non-text, non-audio
     // Cache the reply token (one-shot, 60s TTL) keyed by SENDER userId (replies go to whoever spoke).
     if (ev.replyToken !== undefined && normalized.sender.id.length > 0) {
       this.replyCache.put(normalized.sender.id, ev.replyToken);
