@@ -1,5 +1,13 @@
 # loopzero-gateway-agent
 
+## 0.2.0
+
+### Minor Changes
+
+- 414ebff: `createAgentHandler` treats a cancelled run as its own outcome. When the run reports `status: "cancelled"` (a `/stop` that called `run.cancel()`), the handler drops the partial answer, sends no `errorText`, throws no `AgentTurnError`, and reports `{ failed: false, cancelled: true }` to `onTurnEnd`. The new `cancelledText` option sets a reply for a stopped turn; by default it sends none, so the command that stopped the turn confirms the stop. Before, the user who stopped a turn was told it failed and the runner's `on_error` fired (getloopscale/loopzero-gateways#3).
+- b5eb6d0: `createAgentHandler` takes `renderings`, the reply rendering for a platform `loopzero-gateway` does not know, such as one registered through `PlatformEventRegistry`. Before, the agent could not answer on such a platform at all. `deliverText` takes the rendering as an optional last argument.
+- 414ebff: An `onTurnStart` that throws now fails the turn. The handler cancels the run the hook could not keep, replies `errorText`, and throws `AgentTurnError` with code `turn_start_failed` and the hook's error as its `cause` (an `AggregateError` with both errors when the cancel throws too). Before, the throw was dropped and the turn ran on with nothing able to stop it. `AgentTurnError` takes an optional `{ cause }`.
+
 ## 0.1.2
 
 ### Minor Changes

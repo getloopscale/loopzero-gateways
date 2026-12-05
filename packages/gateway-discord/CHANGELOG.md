@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- 31c4c2d: Send images, audio and `file` attachments as multipart attachments of a message (at most 10, each up to Discord's default 20 MiB), on the last message of the text or alone when the text is empty; Discord's 40005 answers `attachment_too_large`. An inbound message's attachments arrive as `event.images` and `event.files`, read on demand from Discord's CDN. New `fetch` option for tests.
+- 414ebff: Fill `event.audio` from an inbound message's audio: the attachment of a voice message (the `IS_VOICE_MESSAGE` flag), labelled `audio/ogg` when Discord gives no content type, or else the first `audio/*` attachment. `durationSeconds` comes from the attachment's `duration_secs`. It is read on demand from Discord's CDN only, up to 20 MiB and within 30 s, and a failed read rejects with `InboundAudioReadError`. That attachment no longer appears in `event.files`.
+- fd8af16: Declare `streamingPreview` (one edit a second, 2000 characters a message, 1000 for `plain` text), so `ctx.stream()` edits a reply in place as it arrives (OC-49). The `loopzero-gateway` peer floor rises to 0.2.0.
+
 ## 0.10.0
 
 ### Minor Changes

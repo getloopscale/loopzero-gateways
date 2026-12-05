@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-signal",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Signal platform adapter for loopzero-gateway, driving signal-cli's JSON-RPC mode over stdio.",
   "license": "Apache-2.0",
   "repository": {
