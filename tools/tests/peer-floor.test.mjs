@@ -20,14 +20,14 @@ describe("check-peer-floor", () => {
     ]);
   });
 
-  it("finds every adapter with a readable floor, and the twelve raised floors", () => {
+  it("finds every adapter with a readable floor, and the floors raised to 0.2.0", () => {
     const byName = Object.fromEntries(publishableAdapters().map((a) => [a.name, a.floor]));
     for (const a of Object.values(byName)) expect(a).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(byName["loopzero-gateway-zalo"]).toBe("0.1.0");
-    expect(byName["loopzero-gateway-qq"]).toBe("0.1.0");
+    expect(byName["loopzero-gateway-zalo"]).toBe("0.2.0");
+    expect(byName["loopzero-gateway-qq"]).toBe("0.2.0");
     expect(byName["loopzero-gateway-buzz"]).toBe("0.1.0");
     expect(byName["loopzero-gateway-clickclack"]).toBe("0.1.0");
-    expect(byName["loopzero-gateway-feishu-lark"]).toBe("0.1.0");
+    expect(byName["loopzero-gateway-feishu-lark"]).toBe("0.2.0");
   });
 });
 
@@ -61,8 +61,8 @@ describe("check-peer-floor main", () => {
       },
     });
     expect(code).toBe(0);
-    expect(seen["loopzero-gateway-zalo"]).toBe("0.1.0");
-    expect(seen["loopzero-gateway-qq"]).toBe("0.1.0");
+    expect(seen["loopzero-gateway-zalo"]).toBe("0.2.0");
+    expect(seen["loopzero-gateway-qq"]).toBe("0.2.0");
   });
 
   it("rejects --adapter without --core", async () => {
