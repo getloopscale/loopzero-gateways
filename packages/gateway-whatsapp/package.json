@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-whatsapp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "WhatsApp platform adapter for loopzero-gateway. Multi-backend (Meta Cloud API + whatsapp-web.js bridge). ADRs D303-D314.",
   "license": "Apache-2.0",
   "repository": {
