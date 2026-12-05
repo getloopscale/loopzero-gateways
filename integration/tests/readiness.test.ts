@@ -225,6 +225,9 @@ describe("live-test readiness", () => {
     // That exact mistake was made once in this repository and caught only
     // because the check was run against a deliberately broken input.
     const NOT_DRIVEN_LIVE: Record<string, string> = {
+      refuseUnsupportedButtons:
+        "pure check of the outbound buttons against the adapter's declared capabilities, no I/O. " +
+        "Covered by packages/gateway/tests/delivery/outbound-buttons.test.ts",
       verifyHmac:
         "pure signature check, no I/O. Covered by packages/gateway/tests/verify-signature.test.ts",
       verifyDigest:

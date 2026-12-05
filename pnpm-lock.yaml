@@ -27,6 +27,8 @@ overrides:
   zod@<4.6.6: ^4.6.6
   body-parser@>=2.0.0 <2.4.0: ^2.4.0
   '@azure/msal-node@>=5.0.0-beta.0 <7.1.0': ^7.1.0
+  ws@>=8.0.0 <8.23.0: ^8.23.0
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
 
 importers:
 
@@ -49,7 +51,7 @@ importers:
         version: 5.88.1(@types/node@22.20.5)(typescript@5.9.3)
       loopzero:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -189,8 +191,8 @@ importers:
         specifier: ^4.1.11
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@4.1.12)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       ws:
-        specifier: ^8.21.3
-        version: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+        specifier: ^8.23.0
+        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
 
   packages/bot-realtime:
     devDependencies:
@@ -217,10 +219,10 @@ importers:
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.6))(vitest@4.1.12)
       loopzero-presenter:
         specifier: ^0.1.0
-        version: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+        version: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -238,16 +240,16 @@ importers:
     devDependencies:
       loopzero-agents:
         specifier: 0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
       loopzero-gateway:
         specifier: workspace:*
         version: link:../gateway
       loopzero-presenter:
         specifier: ^0.1.0
-        version: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+        version: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -310,7 +312,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -346,7 +348,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       mailparser:
         specifier: ^3.9.17
         version: 3.14.2
@@ -457,7 +459,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -487,7 +489,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       matrix-js-sdk:
         specifier: ^42.2.0
         version: 42.4.0
@@ -507,8 +509,8 @@ importers:
   packages/gateway-mattermost:
     dependencies:
       ws:
-        specifier: ^8.0.0
-        version: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+        specifier: ^8.23.0
+        version: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     devDependencies:
       '@mattermost/client':
         specifier: 11.9.0
@@ -524,7 +526,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -639,7 +641,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -678,7 +680,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       plivo:
         specifier: ^4.0.0
         version: 4.79.0
@@ -738,7 +740,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -772,7 +774,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -870,7 +872,7 @@ importers:
         version: link:../gateway
       loopzero-sdk:
         specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsup:
         specifier: ^8.5.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -3387,8 +3389,8 @@ packages:
     resolution: {integrity: sha512-p9nwwR4qyT5W996vBZhdvBCnMhicY5ytZkR4D1Xj0wuTDEiMnjwR57Q3RXYY/s0EpX6Ay3vgIcfaR+ewGHsi+g==}
     engines: {node: '>=18.0'}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   csstype@3.2.3:
@@ -4421,7 +4423,7 @@ packages:
       loopzero-http: '>=0.1.0 <1.0.0'
       quickjs-emscripten-core: 0.32.0
       react: '>=18'
-      ws: '>=8'
+      ws: ^8.23.0
       zod: ^4.6.6
     peerDependenciesMeta:
       '@jitl/quickjs-wasmfile-release-sync':
@@ -4503,7 +4505,7 @@ packages:
       onnxruntime-node: '>=1.17.0'
       proper-lockfile: ^4.1.2
       sqlite-vec: ^0.1.0
-      ws: '>=8.0.0'
+      ws: ^8.23.0
     peerDependenciesMeta:
       '@lancedb/lancedb':
         optional: true
@@ -4552,7 +4554,7 @@ packages:
       typescript: ^5.9.3
       unstorage: ^1.10.0
       vite: ^7.3.7
-      ws: ^8.20.1
+      ws: ^8.23.0
       zod: ^4.6.6
     peerDependenciesMeta:
       '@vitejs/plugin-react':
@@ -6020,8 +6022,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.22.1:
-    resolution: {integrity: sha512-oyL6OPYme/CmiFvNuGzeoxCJ4nOrZE2O1FwM9MWM1AsGri6nLXB2pg+lNA8aLeXMSav0J6eIVS1j6vUPzUtK9g==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -6736,7 +6738,7 @@ snapshots:
       '@vladfrangu/async_event_emitter': 2.4.7
       discord-api-types: 0.38.57
       tslib: 2.9.1
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -7217,7 +7219,7 @@ snapshots:
       lodash.pickby: 4.6.0
       protobufjs: 7.6.6
       qs: 6.17.1
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - debug
@@ -7688,7 +7690,7 @@ snapshots:
       '@types/node': 26.6.6
       '@types/ws': 8.18.2
       eventemitter3: 5.0.4
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - debug
@@ -8343,7 +8345,7 @@ snapshots:
       protobufjs: 7.6.6
       sharp: 0.35.5(@types/node@26.6.6)
       whatsapp-rust-bridge: 0.5.4
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -8689,7 +8691,7 @@ snapshots:
 
   croner@9.1.0: {}
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -9040,7 +9042,7 @@ snapshots:
   execa@9.6.1:
     dependencies:
       '@sindresorhus/merge-streams': 4.0.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       figures: 6.1.0
       get-stream: 9.0.1
       human-signals: 8.0.1
@@ -9208,7 +9210,7 @@ snapshots:
 
   foreground-child@3.3.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       signal-exit: 4.1.0
     optional: true
 
@@ -9513,7 +9515,7 @@ snapshots:
 
   is-hidden-file@1.1.2:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
 
   is-in-ci@1.0.0: {}
 
@@ -9795,17 +9797,17 @@ snapshots:
 
   long@5.3.2: {}
 
-  loopzero-agents@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
+  loopzero-agents@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
     dependencies:
       loopzero-http: 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
-      loopzero-presenter: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
-      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
-      loopzero-sdk-tools: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7)
+      loopzero-presenter: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      loopzero-sdk-tools: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7)
       yaml: 2.9.0
       zod: 4.6.7
     optionalDependencies:
       react: 19.3.1
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - '@lancedb/lancedb'
       - '@opentelemetry/api'
@@ -9834,22 +9836,22 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  loopzero-presenter@0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7):
+  loopzero-presenter@0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7):
     dependencies:
       diff: 8.0.4
       parse-diff: 0.12.0
     optionalDependencies:
-      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       zod: 4.6.7
 
-  loopzero-sdk-tools@0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7):
+  loopzero-sdk-tools@0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7):
     dependencies:
-      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       zod: 4.6.7
     optionalDependencies:
       vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@4.1.12)(vite@7.3.7(@types/node@26.6.6)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)):
+  loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)):
     dependencies:
       croner: 9.1.0
       jsonrepair: 3.15.0
@@ -9857,9 +9859,9 @@ snapshots:
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
       '@types/ws': 8.18.2
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
 
-  loopzero@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
+  loopzero@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
     dependencies:
       busboy: 1.6.0
       cac: 6.7.14
@@ -9868,9 +9870,9 @@ snapshots:
       dotenv: 16.6.1
       dotenv-expand: 11.0.7
       goober: 2.1.19(csstype@3.2.3)
-      loopzero-agents: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
+      loopzero-agents: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
       loopzero-http: 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
-      loopzero-presenter: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+      loopzero-presenter: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
       picomatch: 4.0.7
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -9880,11 +9882,11 @@ snapshots:
       zod: 4.6.7
     optionalDependencies:
       '@vitejs/plugin-react': 4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
       tsx: 4.23.15
       typescript: 5.9.3
       vite: 7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - '@jitl/quickjs-wasmfile-release-sync'
       - '@lancedb/lancedb'
@@ -10494,7 +10496,7 @@ snapshots:
       devtools-protocol: 0.0.1581282
       typed-query-selector: 2.12.3
       webdriver-bidi-protocol: 0.4.1
-      ws: 8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - bare-abort-controller
       - bare-buffer
@@ -10893,7 +10895,7 @@ snapshots:
 
   spawndamnit@3.0.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       signal-exit: 4.1.0
 
   split2@4.2.0: {}
@@ -11558,7 +11560,7 @@ snapshots:
       bufferutil: 4.1.0
       utf-8-validate: 5.0.10
 
-  ws@8.22.1(bufferutil@4.1.0)(utf-8-validate@5.0.10):
+  ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10):
     optionalDependencies:
       bufferutil: 4.1.0
       utf-8-validate: 5.0.10
