@@ -1,6 +1,6 @@
 /**
- * The attachment path of `TelegramAdapter.sendMessage`: one `sendPhoto` per image (B-674) and one
- * `sendVoice` per audio clip (B-715, ADR D2). The module keeps its photo name: one path for both
+ * The attachment path of `TelegramAdapter.sendMessage`: one `sendPhoto` per image (B-674), one
+ * `sendVoice` per audio clip (B-715, ADR D2) and one `sendVideo` per video. The module keeps its photo name: one path for both
  * kinds means one caption rule, and a module of its own for voice would import the caption helpers
  * from here while this one imports it, a cycle.
  *
@@ -43,7 +43,14 @@ export const TELEGRAM_FILE_UPLOAD: FileUploadCapability = { maxBytes: MAX_AUDIO_
 const KIND_LIMITS = {
   image: { maxBytes: MAX_PHOTO_BYTES, label: "an image", bound: "10 MiB" },
   audio: { maxBytes: MAX_AUDIO_BYTES, label: "an audio", bound: "50 MiB" },
+  video: { maxBytes: MAX_AUDIO_BYTES, label: "a video", bound: "50 MiB" },
 } as const;
+
+/**
+ * The one video format Telegram clients play in place: "Telegram clients support MPEG4 videos
+ * (other formats may be sent as Document)" (Bot API `sendVideo`).
+ */
+const VIDEO_MEDIA_TYPE = "video/mp4";
 
 /**
  * The most images one send takes. Each image is a request, and a group chat takes about 20
@@ -131,8 +138,9 @@ async function payloadsOf(
 }
 
 /**
- * One `sendPhoto` per image, one `sendVoice` per audio clip and one `sendDocument` per file, in
- * order; the caption and reply target go on the first only, whatever its kind.
+ * One `sendPhoto` per image, one `sendVoice` per audio clip, one `sendVideo` per video and one
+ * `sendDocument` per file, in order; the caption and reply target go on the first only, whatever
+ * its kind. A video is sent with `supports_streaming`, so it starts playing while it loads.
  */
 async function sendEachAttachment(
   api: Api,
@@ -148,6 +156,9 @@ async function sendEachAttachment(
     const msg = await withPlainFallback<typeof options, { message_id: number }>(options, (opts) => {
       const file = new InputFile(payload.bytes, payload.filename);
       if (payload.kind === "audio") return api.sendVoice(chatId, file, opts);
+      if (payload.kind === "video") {
+        return api.sendVideo(chatId, file, { ...opts, supports_streaming: true });
+      }
       if (payload.kind === "file") return api.sendDocument(chatId, file, opts);
       return api.sendPhoto(chatId, file, opts);
     });
@@ -209,7 +220,8 @@ function sharedOptions(out: OutboundMessage): SharedOptions {
  * The refusal for an attachment list Telegram cannot send, or `undefined`.
  *
  * Not an array, more than ten attachments, an entry with no bytes or over its kind's bound (10 MiB
- * for an image, 50 MiB for audio), or audio whose media type is not `audio/*`:
+ * for an image, 50 MiB for audio and video), audio whose media type is not `audio/*`, or a video
+ * that is not `video/mp4`:
  * `invalid_attachment`. A file is held to {@link TELEGRAM_FILE_UPLOAD} by the core's
  * `refuseFileAttachment` (`attachment_too_large` over 50 MiB). Any other kind:
  * `attachments_unsupported`, the code every adapter answers for what it cannot attach. Every entry
@@ -241,10 +253,10 @@ function validateAttachment(attachment: OutboundAttachment | null): SendResult |
   if (attachment.kind === "file") {
     return refuseFileAttachment(attachment, TELEGRAM_FILE_UPLOAD, "telegram");
   }
-  if (attachment.kind !== "image" && attachment.kind !== "audio") {
+  if (attachment.kind !== "image" && attachment.kind !== "audio" && attachment.kind !== "video") {
     return refuse(
       "attachments_unsupported",
-      "telegram adapter sends only image, audio and file attachments",
+      "telegram adapter sends only image, audio, video and file attachments",
     );
   }
   const limit = KIND_LIMITS[attachment.kind];
@@ -260,8 +272,19 @@ function validateAttachment(attachment: OutboundAttachment | null): SendResult |
   return mediaTypeRefusal(attachment);
 }
 
-/** Audio must declare an `audio/*` media type, in any case; an image's is not checked (B-674). */
+/**
+ * Audio must declare an `audio/*` media type and a video `video/mp4`, in any case; an image's is
+ * not checked (B-674).
+ */
 function mediaTypeRefusal(attachment: OutboundAttachment): SendResult | undefined {
+  if (attachment.kind === "video") {
+    const mediaType = typeof attachment.mediaType === "string" ? attachment.mediaType : "";
+    if (mediaType.toLowerCase().split(";")[0]?.trim() === VIDEO_MEDIA_TYPE) return undefined;
+    return refuse(
+      "invalid_attachment",
+      `a video attachment has media type "${mediaType}"; Telegram plays only ${VIDEO_MEDIA_TYPE}`,
+    );
+  }
   if (attachment.kind !== "audio") return undefined;
   const mediaType = typeof attachment.mediaType === "string" ? attachment.mediaType : "";
   if (mediaType.toLowerCase().startsWith("audio/")) return undefined;

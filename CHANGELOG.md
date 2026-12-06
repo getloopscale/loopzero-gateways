@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway:** an outbound message can carry a `video` attachment that the chat plays in place. The runner and the `DeliveryRouter` refuse it with `attachments_unsupported` before calling an adapter that does not list `"video"` in `capabilities.attachments` (parity row OC-64).
+- **gateway-telegram:** a `video/mp4` attachment up to 50 MiB goes out through `sendVideo`, playable while it loads (parity row OC-64).
 - **gateway-agent:** `createAgentHandler` takes `streamReply`, which shows the answer while the model writes it on an adapter that declares `streamingPreview` (Telegram, Slack, Discord): one message, sent with the first paragraphs and edited until it holds the reply, `decorateReply` included. Default off.
 - **gateway:** a message can carry rows of buttons (`OutboundMessage.buttons`, `ctx.reply(text, { buttons })`, `HookDecision.buttons`), each a `url`, `callback` or `web_app` action. An adapter declares what it renders in `capabilities.buttons`, and the runner and the `DeliveryRouter` refuse undeclared buttons with `buttons_unsupported`, or malformed ones with `invalid_buttons`, before the adapter is called (#4).
 - **gateway-telegram:** buttons are sent as an inline keyboard, including `web_app` buttons that open a Mini App in a private chat; it declares `url` and `web_app` (#4).

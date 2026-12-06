@@ -47,17 +47,17 @@ describe("audio in the gateway contract (B-715)", () => {
     expect(event.audio?.durationSeconds).toBe(3);
   });
 
-  it("an outbound audio attachment type-checks and a video kind does not", () => {
+  it("an outbound audio attachment type-checks and a sticker kind does not", () => {
     const audio: OutboundAttachment = { kind: "audio", mediaType: "audio/ogg", data: voiceBytes };
-    const video: OutboundAttachment = {
-      // @ts-expect-error -- "video" is not a kind the union lists
-      kind: "video",
-      mediaType: "video/mp4",
+    const sticker: OutboundAttachment = {
+      // @ts-expect-error -- "sticker" is not a kind the union lists
+      kind: "sticker",
+      mediaType: "image/webp",
       data: voiceBytes,
     };
 
     expect(audio.kind).toBe("audio");
-    expect(video.mediaType).toBe("video/mp4");
+    expect(sticker.mediaType).toBe("image/webp");
   });
 
   it("a reply's audio attachment reaches sendMessage with the same bytes", async () => {
