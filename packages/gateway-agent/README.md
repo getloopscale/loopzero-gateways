@@ -48,6 +48,16 @@ prompt, so the model can say what it did not see. Pass `readImages: false` for a
 no image input: the prompt goes alone and nothing is downloaded.
 `ackEmoji` reacts through `GatewayContext.react` when the context has one (a gateway release that adds it; the 0.20.x context has none). Otherwise pass `adapters` (the list you give `GatewayRunner`) and the reaction goes through the adapter for the event's platform. With neither path the reaction is skipped, a warning naming the gateway version is logged once, and the turn still runs and replies.
 
+`streamReply: true` shows the answer while the model writes it, on an adapter that declares
+`streamingPreview` (Telegram, Slack and Discord do). The first paragraphs go out as one message, and
+that message is edited as more paragraphs arrive, through `ctx.stream()`. It ends as the reply,
+`decorateReply` included, so the person never gets a second copy. Only whole paragraphs are shown,
+because a rendering such as Telegram's drops `**` markers and could not do that to half a word. When
+the final text does not continue what was shown, for example a `decorateReply` that writes above
+the answer, the preview stays as it is and the reply is sent whole after it. A failed or cancelled
+turn leaves the preview as it stood. On any other adapter the reply is sent once, as without the
+option. It reads the SDK's `onDelta` updates; an `onDelta` you pass in `sendOptions` still runs.
+
 Around the turn:
 
 - `decorateReply(reply, outcome)` returns the text to send, for example with a usage footer
