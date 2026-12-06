@@ -320,6 +320,14 @@ describe("live-test readiness", () => {
         "pure function, no I/O. The splitting it performs IS proven over the wire, by the five adapter suites that send past their platform's cap",
       chunkByGrapheme: "pure function, same reasoning as chunkText",
       splitFirstChunk: "pure function, same reasoning as chunkText; it is chunkText's first cut",
+      renderChecklist:
+        "pure function, steps -> text, no I/O. Covered by " +
+        "packages/gateway/tests/delivery/progress-checklist.test.ts; the text it renders reaches " +
+        "a real room through ProgressChecklist in tests/gateway-e2e.test.ts",
+      inboundMessageId:
+        "a pure read of the platform message id off an event, no I/O. Covered by " +
+        "packages/gateway/tests/runner/checklist.test.ts, which checks the list answers the " +
+        "message that started the task",
       StreamingReply:
         "it previews only on the adapters that declare streamingPreview (Telegram, Slack, " +
         "Discord), whose live suites need hosted credentials; on the Matrix server the e2e suite " +
