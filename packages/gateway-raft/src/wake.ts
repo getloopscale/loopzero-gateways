@@ -12,6 +12,8 @@
 
 import type { MessageEvent as GatewayMessageEvent } from "loopzero-gateway";
 
+import type { ResolvedMessage } from "./resolve.js";
+
 /** The fields that may name a wake, in the order they are read. */
 export const WAKE_ID_FIELDS = [
   "eventId",
@@ -50,6 +52,8 @@ export interface WakeHint {
   readonly eventId: string;
   /** The reply target of the pending message, when the hint carries a usable one. */
   readonly target?: string;
+  /** The Raft id of the pending message (`messageId`), when the hint names one. */
+  readonly messageId?: string;
   /** The payload as received; content-free by the time it is here. */
   readonly raw: Readonly<Record<string, unknown>>;
 }
@@ -94,10 +98,12 @@ export function parseWakeHint(payload: unknown): WakeHint | WakeRefusal {
     };
   }
   const target = raw.target;
+  const messageId = raw.messageId;
   return {
     eventId,
     raw,
     ...(typeof target === "string" && isRaftSendTarget(target) ? { target } : {}),
+    ...(typeof messageId === "string" && messageId !== "" ? { messageId } : {}),
   };
 }
 
@@ -137,6 +143,34 @@ export function wakeEvent(
     text: wakeText(context.command, context.profile, hint.target),
     receivedAt: context.receivedAt,
     raft: { messageId: hint.eventId, senderId: agent, raw: hint.raw },
+  } as GatewayMessageEvent;
+}
+
+/** The channel type of a send target: a direct message, a thread (`<conversation>:<8 hex>`) or a channel. */
+function channelTypeOf(target: string): "dm" | "group" | "thread" {
+  if (/:[0-9a-f]{8}$/.test(target)) return "thread";
+  return target.startsWith("dm:") ? "dm" : "group";
+}
+
+/**
+ * The gateway event for a hint whose message was resolved: its text, author and conversation as
+ * the Raft server reported them. Raft wakes an agent only for what is addressed to it (a direct
+ * message, a mention, a thread it follows), so the event is marked addressed.
+ */
+export function resolvedEvent(
+  hint: WakeHint,
+  message: ResolvedMessage,
+  receivedAt: number,
+): GatewayMessageEvent {
+  return {
+    id: hint.eventId,
+    platform: "raft",
+    sender: { id: message.author, username: message.author, displayName: message.author },
+    channel: { id: message.target, type: channelTypeOf(message.target) },
+    text: message.text,
+    addressed: true,
+    receivedAt,
+    raft: { messageId: hint.messageId ?? hint.eventId, senderId: message.author, raw: hint.raw },
   } as GatewayMessageEvent;
 }
 
