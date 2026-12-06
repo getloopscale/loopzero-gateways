@@ -24,6 +24,7 @@ import {
   type SendResult,
   type StreamingPreviewCapability,
 } from "loopzero-gateway";
+import { parseButtonPress, type TelegramButtonPress } from "./button-press.js";
 import { type PolicyInput, shouldRespond } from "./group-policy.js";
 import { inlineKeyboardOf, isRefusal, TELEGRAM_BUTTONS } from "./inline-keyboard.js";
 import { buildEvent } from "./parse-inbound.js";
@@ -105,6 +106,7 @@ export class TelegramAdapter extends BasePlatformAdapter {
   private readonly bot: Bot;
   private readonly allowedUsers: Set<string>;
   private handler?: (event: GatewayMessageEvent) => Promise<void>;
+  private pressHandler?: (press: TelegramButtonPress) => Promise<void>;
   private readonly inbound: "polling" | "webhook";
   private readonly requireMention: boolean;
   private readonly apiBase: string | undefined;
@@ -123,6 +125,10 @@ export class TelegramAdapter extends BasePlatformAdapter {
     this.inbound = opts.inbound ?? "polling";
     this.requireMention = opts.requireMention === true;
     this.bot.on("message", async (ctx) => this.handleInbound(ctx));
+    this.bot.on("callback_query:data", async (ctx) => {
+      const press = parseButtonPress(ctx.update);
+      if (press !== null) await this.deliverButtonPress(press);
+    });
     this.bot.catch((err) => {
       process.stderr.write(`[telegram] bot error: ${(err.error as Error)?.message ?? err}\n`);
     });
@@ -232,9 +238,9 @@ export class TelegramAdapter extends BasePlatformAdapter {
   override readonly fileUpload: FileUploadCapability = TELEGRAM_FILE_UPLOAD;
 
   /**
-   * Telegram shows rows of buttons under a message as an inline keyboard: URL buttons, and
-   * `web_app` buttons that open a Mini App in a private chat. A `callback` button is refused until
-   * the adapter receives `callback_query` updates.
+   * Telegram shows rows of buttons under a message as an inline keyboard: URL buttons, `web_app`
+   * buttons that open a Mini App in a private chat, and `callback` buttons, whose press reaches
+   * {@link onButtonPress}.
    */
   override readonly buttonSupport: ButtonCapability = TELEGRAM_BUTTONS;
 
@@ -486,6 +492,61 @@ export class TelegramAdapter extends BasePlatformAdapter {
     const gated = this.gateMention(event);
     if (gated === undefined) return "ok";
     return this.runHandler(this.handler, gated);
+  }
+
+  /**
+   * Register the handler for presses of `callback` buttons; a second call replaces the first, as
+   * `onInbound` does. In polling mode presses arrive by themselves; in webhook mode the app passes
+   * each one to {@link deliverButtonPress}. Returns the function that unregisters it.
+   */
+  onButtonPress(handler: (press: TelegramButtonPress) => Promise<void>): () => void {
+    this.pressHandler = handler;
+    return () => {
+      if (this.pressHandler === handler) this.pressHandler = undefined;
+    };
+  }
+
+  /**
+   * Hand a press to the `onButtonPress` handler, as a webhook app does with what
+   * `parseButtonPress` read. A press from someone outside `allowedUsers` is dropped (`"ok"`, with
+   * no handler call), as a message from them is. A throwing handler is reported as the handler's
+   * failure, and the caller still answers its webhook.
+   */
+  async deliverButtonPress(
+    press: TelegramButtonPress,
+  ): Promise<"ok" | "no_handler" | "handler_threw"> {
+    if (this.allowedUsers.size > 0 && !this.allowedUsers.has(press.from.id)) return "ok";
+    const handler = this.pressHandler;
+    if (handler === undefined) return "no_handler";
+    try {
+      await handler(press);
+    } catch (err) {
+      const m = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`[telegram] button press handler threw: ${m}\n`);
+      return "handler_threw";
+    }
+    return "ok";
+  }
+
+  /**
+   * Answer a button press, which stops the spinner on the person's button: with no options, in
+   * silence; with `text`, as a short notice at the top of their chat, or as an alert they close
+   * when `alert` is true. Returns a `SendResult` and never throws on platform errors (a press older
+   * than Telegram's limit is refused).
+   */
+  async answerButtonPress(
+    pressId: string,
+    opts: { readonly text?: string; readonly alert?: boolean } = {},
+  ): Promise<SendResult> {
+    try {
+      await this.bot.api.answerCallbackQuery(pressId, {
+        ...(opts.text !== undefined ? { text: opts.text } : {}),
+        ...(opts.alert === true ? { show_alert: true } : {}),
+      });
+    } catch (err) {
+      return mapSendError(err);
+    }
+    return { ok: true };
   }
 }
 

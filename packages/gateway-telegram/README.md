@@ -121,12 +121,14 @@ for the same reason as a voice note: only the polled path holds the token.
 ## Buttons and Mini Apps
 
 `OutboundMessage.buttons` goes out as `reply_markup.inline_keyboard`, one keyboard row per row, on
-the last message when a long text is split. Two action kinds are sent:
+the last message when a long text is split. Three action kinds are sent:
 
 - `url`: a URL button. The URL must be absolute.
 - `web_app`: a button that opens a Telegram Mini App, which receives the signed `initData` the app
   verifies. Telegram allows it only in a private chat, so in a group it is refused as
   `buttons_unsupported`; its URL must be HTTPS, or it is refused as `invalid_buttons`.
+- `callback`: a button whose `data` (1 to 64 bytes, Telegram's limit) comes back to the app when
+  someone presses it, in any chat. Data over 64 bytes is refused as `invalid_buttons`.
 
 ```ts
 await ctx.reply("Open the panel.", {
@@ -134,10 +136,36 @@ await ctx.reply("Open the panel.", {
 });
 ```
 
-A `callback` button is refused as `buttons_unsupported`: the adapter does not receive
-`callback_query` updates yet, so its press would reach nobody. Buttons together with attachments
-are refused the same way. An edit keeps its buttons through `editMessageText`'s `reply_markup`.
+Buttons together with attachments are refused as `buttons_unsupported`. An edit keeps its buttons through `editMessageText`'s `reply_markup`.
 Every refusal is made before any request. Buttons need `loopzero-gateway` 0.2.0.
+
+## Button presses
+
+A press of a `callback` button reaches the handler registered with `onButtonPress`, as a
+`TelegramButtonPress`: the callback query `id`, the button's `data`, who pressed it (`from`), and
+the `channel` (chat, `dm` or `group`, and forum `topicId`) and `messageId` of the message the button
+is on, when Telegram sent that message. Answer every press with `answerButtonPress`, which stops
+the spinner on the person's button; it can also show a short notice, or an alert with
+`alert: true`. It returns a `SendResult` and never throws on a platform refusal (a press too old to
+answer, say).
+
+```ts
+adapter.onButtonPress(async (press) => {
+  if (press.data.startsWith("stop:")) await stopTask(press.data.slice(5), press.from.id);
+  await adapter.answerButtonPress(press.id, { text: "Stopped" });
+});
+```
+
+In polling mode presses arrive by themselves. In webhook mode, read them from the update and hand
+them over, as you do with messages:
+
+```ts
+const press = parseButtonPress(update);
+if (press !== null) await adapter.deliverButtonPress(press);
+```
+
+A press from someone outside `allowedUsers` is dropped without calling the handler.
+`parseButtonPress` answers `null` for any other update and never throws.
 
 ## Group messages: `requireMention`
 

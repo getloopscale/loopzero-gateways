@@ -46,8 +46,11 @@ describe("TelegramAdapter buttons", () => {
     ...extra,
   });
 
-  it("declares URL and Mini App buttons, and no callback button, in its capabilities", () => {
-    expect(adapter.capabilities.buttons).toEqual({ actionKinds: ["url", "web_app"] });
+  it("declares URL, Mini App and callback buttons, with Telegram's 64-byte callback limit", () => {
+    expect(adapter.capabilities.buttons).toEqual({
+      actionKinds: ["url", "web_app", "callback"],
+      maxCallbackDataBytes: 64,
+    });
   });
 
   it("sends a web_app button as an inline keyboard button opening the Mini App", async () => {
@@ -124,13 +127,25 @@ describe("TelegramAdapter buttons", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("refuses a callback button on a direct send, since nothing receives its press yet", async () => {
+  it("sends a callback button with its data, in a group too", async () => {
     const result = await adapter.sendMessage(
-      out([[{ label: "Yes", action: { kind: "callback", data: "yes" } }]]),
+      out([[{ label: "Stop", action: { kind: "callback", data: "stop:42" } }]], {
+        channel: GROUP,
+      }),
+    );
+    expect(result.ok).toBe(true);
+    expect(send).toHaveBeenCalledWith(-100200, "Open the panel.", {
+      reply_markup: { inline_keyboard: [[{ text: "Stop", callback_data: "stop:42" }]] },
+    });
+  });
+
+  it("refuses callback data over 64 bytes, with no request", async () => {
+    const result = await adapter.sendMessage(
+      out([[{ label: "Yes", action: { kind: "callback", data: "é".repeat(33) } }]]),
     );
     expect(result.error).toEqual({
-      code: "buttons_unsupported",
-      message: "telegram adapter cannot send a callback button",
+      code: "invalid_buttons",
+      message: "the callback data of button 1 of row 1 is 66 bytes, over Telegram's 64",
     });
     expect(send).not.toHaveBeenCalled();
   });
