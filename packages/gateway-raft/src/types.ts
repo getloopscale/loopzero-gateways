@@ -46,6 +46,11 @@ export interface RaftAdapterOptions {
   readonly command?: string;
   /** Milliseconds one `raft message send` may take. Default 30000. */
   readonly replyTimeoutMs?: number;
+  /**
+   * Milliseconds between two sends of one reply when Raft held the first as `syncing_hold`.
+   * Default 2000; a reply is tried three times in all.
+   */
+  readonly holdRetryDelayMs?: number;
   /** Test seam; defaults to `node:child_process` `spawn`. */
   readonly spawn?: RaftSpawn;
   /** Clock for wake timestamps and the 24-hour replay window; test seam. Default `Date.now`. */
