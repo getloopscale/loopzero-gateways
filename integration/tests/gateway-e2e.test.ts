@@ -83,6 +83,45 @@ async function roomBodiesAsProbe(roomId: string): Promise<string[]> {
   return (body.chunk ?? []).map((e) => e.content?.body ?? "");
 }
 
+interface RoomEvent {
+  readonly eventId: string;
+  readonly body: string;
+  /** The text an edit puts in place, when the event is an `m.replace`. */
+  readonly newBody?: string;
+  /** The event an edit replaces. */
+  readonly replaces?: string;
+}
+
+/** Read the room's latest events as the probe, keeping what an edit replaces and with what. */
+async function roomEventsAsProbe(roomId: string): Promise<RoomEvent[]> {
+  const token = required("MATRIX_TEST_SENDER_TOKEN");
+  const url = `${required("MATRIX_HOMESERVER_URL")}/_matrix/client/v3/rooms/${encodeURIComponent(
+    roomId,
+  )}/messages?dir=b&limit=40`;
+  const res = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) return [];
+  const body = (await res.json()) as {
+    chunk?: Array<{
+      event_id?: string;
+      content?: {
+        body?: string;
+        "m.new_content"?: { body?: string };
+        "m.relates_to"?: { rel_type?: string; event_id?: string };
+      };
+    }>;
+  };
+  return (body.chunk ?? []).map((e) => {
+    const relates = e.content?.["m.relates_to"];
+    const isEdit = relates?.rel_type === "m.replace";
+    return {
+      eventId: e.event_id ?? "",
+      body: e.content?.body ?? "",
+      ...(isEdit ? { newBody: e.content?.["m.new_content"]?.body ?? "" } : {}),
+      ...(isEdit && relates?.event_id !== undefined ? { replaces: relates.event_id } : {}),
+    };
+  });
+}
+
 describeLive(MATRIX, "gateway end to end", () => {
   it("answers a real message through the runner, and the reply lands in the room", async () => {
     // THE test issue #20 asked for. Everything below the handler is real: a real
@@ -126,6 +165,58 @@ describeLive(MATRIX, "gateway end to end", () => {
         async () => (await roomBodiesAsProbe(roomId)).find((b) => b === `${marker} answered`),
         { timeoutMs: 60_000, intervalMs: 2_000, label: `the reply to ${marker} in the room` },
       );
+    } finally {
+      await runner.stop();
+    }
+  }, 180_000);
+
+  it("shows a long task's steps as one message, edited in place as they move", async () => {
+    // ctx.checklist against a real edit: the list is sent once, each step change is an
+    // m.replace of that one event, and the finish marks the running step done. Read back as
+    // the probe, so what is asserted is what a person in the room sees.
+    const roomId = required("MATRIX_TEST_ROOM_ID");
+    const marker = runMarker();
+    const finished = { done: false };
+
+    const runner = new GatewayRunner({
+      adapters: [makeAdapter()],
+      handler: async (event: GatewayMessageEvent, ctx: GatewayContext) => {
+        if (!event.text.includes(marker) || ctx.checklist === undefined) return;
+        const list = ctx.checklist({ title: `${marker} task` });
+        const read = list.add("Read the pricing pages", "running");
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        list.set(read, "done");
+        list.add("Write the summary", "running");
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        const result = await list.finish("done");
+        finished.done = result.ok;
+      },
+    });
+
+    try {
+      await runner.start();
+      await postAsProbe(roomId, `${marker} start`);
+      await waitFor(() => (finished.done ? true : undefined), {
+        timeoutMs: 60_000,
+        intervalMs: 1_000,
+        label: `the checklist for ${marker} to finish`,
+      });
+
+      const finalText = `${marker} task\n✅ Read the pricing pages\n✅ Write the summary`;
+      const events = await waitFor(
+        async () => {
+          const all = await roomEventsAsProbe(roomId);
+          return all.some((e) => e.newBody === finalText) ? all : undefined;
+        },
+        { timeoutMs: 60_000, intervalMs: 2_000, label: `the final list of ${marker} in the room` },
+      );
+
+      const originals = events.filter(
+        (e) => e.replaces === undefined && e.body.startsWith(`${marker} task`),
+      );
+      expect(originals).toHaveLength(1);
+      const edits = events.filter((e) => e.replaces === originals[0]?.eventId);
+      expect(edits.length).toBeGreaterThanOrEqual(1);
     } finally {
       await runner.stop();
     }
