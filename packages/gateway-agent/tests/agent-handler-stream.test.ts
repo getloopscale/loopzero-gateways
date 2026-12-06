@@ -24,6 +24,9 @@ class EditingAdapter extends BasePlatformAdapter {
   override onInbound(): () => void {
     return () => {};
   }
+  override async deliver(): Promise<"ok" | "no_handler" | "handler_threw"> {
+    return "no_handler";
+  }
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
     const id = `m${this.requests.filter((r) => r.kind === "send").length + 1}`;
     this.requests.push({ kind: "send", id, text: out.text });

@@ -86,6 +86,14 @@ export {
   refuseUnsupportedAttachments,
 } from "./delivery/attachments.js";
 export { refuseUnsupportedButtons } from "./delivery/buttons.js";
+export {
+  type ChecklistOutcome,
+  type ChecklistStep,
+  type ChecklistStepState,
+  ProgressChecklist,
+  type ProgressChecklistOptions,
+  renderChecklist,
+} from "./delivery/progress-checklist.js";
 // Delivery
 export {
   type DeliveryRequest,
@@ -201,6 +209,7 @@ export { toDialect } from "./text/dialect.js";
 export { type FenceRegion, scanFences } from "./text/fence.js";
 export { SeenIds } from "./text/seen-ids.js";
 export { type SplitKeepingRowsOptions, splitKeepingRows } from "./text/split-rows.js";
+export { inboundMessageId } from "./types/inbound-message-id.js";
 // Types
 export type {
   BaseMessageEvent,

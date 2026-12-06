@@ -1,8 +1,10 @@
 import type {
   BasePlatformAdapter,
+  ChecklistOutcome,
   GatewayContext,
   GatewayHandler,
   MessageEvent,
+  ProgressChecklist,
 } from "loopzero-gateway";
 import { type ChannelRendering, channelRendering, maskSecrets } from "loopzero-gateway";
 import {
@@ -90,6 +92,16 @@ export interface AgentHandlerOptions {
   adapters?: ReadonlyArray<BasePlatformAdapter>;
   /** Called with each progress line; return a line to send, or undefined to skip. Default: none sent. */
   progress?(output: AgentOutputEvent): string | undefined;
+  /**
+   * Show the turn's progress as one list edited in place (`ctx.checklist`) instead of a message
+   * per line: each line becomes a step, the one before it is marked done, and the list ends done,
+   * failed or cancelled with the turn, before the answer is sent as its own message. Lines come
+   * from `progress`; without it, each tool call is a step named after the tool. On an adapter
+   * that cannot edit, or a context without `checklist`, no progress is shown. `true` uses the
+   * defaults; an object sets the list's `title` and `showAfterMs` (how long a turn runs before the
+   * list appears, so a quick answer comes alone). Default: off.
+   */
+  progressChecklist?: boolean | { readonly title?: string; readonly showAfterMs?: number };
   /** Exact values masked out of every reply and progress line. */
   secrets?: ReadonlyArray<string>;
   /**
@@ -161,7 +173,14 @@ const REPLY_REFUSED = "reply_refused";
 const UNEXPECTED = "unexpected_error";
 const TURN_START_FAILED = "turn_start_failed";
 
+/** The list of a turn's progress, and the step now running in it. */
+interface ChecklistState {
+  readonly list: ProgressChecklist;
+  running: string | undefined;
+}
+
 interface TurnState {
+  checklist: ChecklistState | undefined;
   text: string;
   failed: boolean;
   cancelled: boolean;
@@ -183,11 +202,68 @@ async function bestEffort(task: () => Promise<unknown>): Promise<void> {
   }
 }
 
+/** The step a progress event adds to the checklist: the app's line, else the tool's name. */
+function stepLabel(options: AgentHandlerOptions, output: AgentOutputEvent): string | undefined {
+  if (options.progress !== undefined) return options.progress(output);
+  return output.type === "tool-call" ? output.name : undefined;
+}
+
+/** The checklist of this turn, started on its first step; undefined when there is none to show. */
+function checklistOf(
+  options: AgentHandlerOptions,
+  ctx: GatewayContext,
+  state: TurnState,
+): ChecklistState | undefined {
+  if (state.checklist !== undefined) return state.checklist;
+  const config = options.progressChecklist;
+  if (config === undefined || config === false || typeof ctx.checklist !== "function") {
+    return undefined;
+  }
+  const opts = config === true ? {} : config;
+  state.checklist = { list: ctx.checklist(opts), running: undefined };
+  return state.checklist;
+}
+
+/** Marks the running step done and adds the new one as running. */
+async function stepProgress(
+  options: AgentHandlerOptions,
+  ctx: GatewayContext,
+  output: AgentOutputEvent,
+  state: TurnState,
+): Promise<void> {
+  await bestEffort(async () => {
+    const label = stepLabel(options, output);
+    if (label === undefined || label.trim() === "") return;
+    const checklist = checklistOf(options, ctx, state);
+    if (checklist === undefined) return;
+    if (checklist.running !== undefined) checklist.list.set(checklist.running, "done");
+    checklist.running = checklist.list.add(maskSecrets(label, options.secrets ?? []), "running");
+  });
+}
+
+/** How the turn ended, for its checklist. */
+function checklistOutcome(state: TurnState): ChecklistOutcome {
+  if (state.cancelled) return "cancelled";
+  return state.failed ? "failed" : "done";
+}
+
+/** Ends the turn's checklist, when it has one, before the answer is sent. */
+async function endChecklist(state: TurnState, outcome: ChecklistOutcome): Promise<void> {
+  const list = state.checklist?.list;
+  if (list === undefined || list.isFinished) return;
+  await bestEffort(() => list.finish(outcome));
+}
+
 async function sendProgress(
   options: AgentHandlerOptions,
   ctx: GatewayContext,
   output: AgentOutputEvent,
+  state: TurnState,
 ): Promise<void> {
+  if (options.progressChecklist !== undefined && options.progressChecklist !== false) {
+    await stepProgress(options, ctx, output, state);
+    return;
+  }
   if (options.progress === undefined) return;
   await bestEffort(async () => {
     const line = options.progress?.(output);
@@ -209,7 +285,7 @@ async function consumeOutput(
     if (!state.failed) state.code = output.code;
     state.failed = true;
   } else {
-    await sendProgress(options, ctx, output);
+    await sendProgress(options, ctx, output, state);
   }
 }
 
@@ -281,6 +357,7 @@ async function runTurn(
   agent: TurnAgent,
 ): Promise<TurnState> {
   const state: TurnState = {
+    checklist: undefined,
     text: "",
     failed: false,
     cancelled: false,
@@ -474,6 +551,7 @@ async function answer(
   const state = await runTurn(options, event, ctx, agent);
   const { usage } = state;
   const base = usage !== undefined ? { usage } : {};
+  await endChecklist(state, checklistOutcome(state));
   if (state.cancelled || state.failed) await state.preview?.abandon();
   if (state.cancelled) return replyCancelled(options, event, ctx, base);
   if (state.failed) return { failure: state.code ?? NO_CODE, text: state.text, ...base };

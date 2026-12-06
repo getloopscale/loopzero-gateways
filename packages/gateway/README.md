@@ -409,6 +409,40 @@ it is ignored unless `supportsEdit` is `true`, and `adapter.capabilities.streami
 it. `splitFirstChunk(text, options)` returns the first cut `chunkText` makes and the text after it,
 or `undefined` when the text fits.
 
+
+## Showing the steps of a long task
+
+A handler that works for a while (reads three sources, writes a summary, posts it) shows its steps
+with `ctx.checklist()`: one message, sent as a reply to the triggering message and edited in place
+as each step moves from pending to running to done.
+
+```typescript
+const list = ctx.checklist({ title: "Weekly rival check", showAfterMs: 3000 });
+const read = list.add("Read the pricing pages", "running");
+await readPricing();
+list.set(read, "done");
+list.add("Write the summary", "running");
+const answer = await summarize();
+await list.finish("done");
+await ctx.reply(answer);
+```
+
+- Each step is shown as `▫️` pending, `⏳` running, `✅` done, `❌` failed or `➖` skipped.
+- Edits are paced like a streamed reply: one request in flight, spaced by the adapter's
+  `minUpdateIntervalMs`, with only the latest state sent. `rate_limit` delays the next edit by its
+  `retryAfterMs`; any other refusal stops the list (reported once on stderr) and the task goes on.
+- `showAfterMs` keeps a task that finishes sooner from showing a list, so a quick answer comes
+  alone. `buttons` (a Stop button, say) show while the task runs; `finish()` takes them off.
+- When the steps do not fit in one message (`maxChars`, default the adapter's preview size), the
+  oldest finished steps fold into one line such as `✅ 5 steps done`.
+- `finish("done" | "failed" | "cancelled")` marks the running steps done, failed or skipped. A
+  list the handler leaves unfinished is finished by the runner: `done` when the handler returned,
+  `failed` when it threw. `add`, `set` or `finish` after `finish()` throws `GatewayLifecycleError`
+  with code `checklist_finished`.
+- On an adapter that cannot edit nothing is sent: a new message per step would flood the chat.
+
+`ProgressChecklist` is exported for code that holds an adapter directly, as a job that answers a
+webhook does: `new ProgressChecklist(adapter, { channel, title, replyTo, buttons, showAfterMs, minUpdateIntervalMs, maxChars, maxRetryAfterMs })`.
 ## Adapter capabilities
 
 Every adapter has a `capabilities` getter, so an app reads what a channel can do instead of

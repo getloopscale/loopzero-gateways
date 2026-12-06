@@ -39,12 +39,17 @@ import {
 } from "../adapter/base.js";
 import { attachmentsOf, refuseUnsupportedAttachments } from "../delivery/attachments.js";
 import { buttonsOf, refuseUnsupportedButtons } from "../delivery/buttons.js";
+import {
+  ProgressChecklist,
+  type ProgressChecklistOptions,
+} from "../delivery/progress-checklist.js";
 import { StreamingReply, type StreamingReplyOptions } from "../delivery/streaming-reply.js";
 import { reportDiagnostic } from "../diagnostics.js";
 import { GatewayLifecycleError } from "../errors/lifecycle-error.js";
 import { HookExecutor } from "../hooks/executor.js";
 import type { GatewayHook, HookDecision } from "../hooks/types.js";
 import { maskSecrets, redactSecrets } from "../security/credential-patterns.js";
+import { inboundMessageId } from "../types/inbound-message-id.js";
 import type { MessageEvent as GatewayMessageEvent, PlatformName } from "../types/message-event.js";
 import { ReconnectBackoff } from "./reconnect-backoff.js";
 
@@ -73,6 +78,14 @@ export interface GatewayContext {
    * handler settles, whether it returned or threw, unless it holds no text.
    */
   stream(opts?: Pick<StreamingReplyOptions, "format" | "minInitialChars">): StreamingReply;
+  /**
+   * Start a list of the steps of a long task, shown as one message edited in place and sent as a
+   * reply to the triggering message. On an adapter that cannot edit nothing is shown. A list the
+   * handler leaves unfinished is finished by the runner when the handler settles: `done` when it
+   * returned, `failed` when it threw. Optional so that a context built outside `GatewayRunner`
+   * keeps compiling; the runner always provides it.
+   */
+  checklist?(opts?: Omit<ProgressChecklistOptions, "channel" | "replyTo">): ProgressChecklist;
   /** The triggering event. */
   readonly event: GatewayMessageEvent;
 }
@@ -760,7 +773,8 @@ export class GatewayRunner {
   /** @internal */
   private async dispatch(event: GatewayMessageEvent, adapter: BasePlatformAdapter): Promise<void> {
     const streams: StreamingReply[] = [];
-    const ctx = this.buildContext(event, adapter, streams);
+    const checklists: ProgressChecklist[] = [];
+    const ctx = this.buildContext(event, adapter, streams, checklists);
 
     // 1. pre_inbound hooks (EC-D auto-reply on block+message).
     const decision = await this.hookExecutor.firePreInbound({ event });
@@ -780,12 +794,15 @@ export class GatewayRunner {
     // not serialized — see D192 (2026-05-21 dogfood discovery).
     const work = (async () => {
       const stopTyping = keepTyping(adapter, event.channel.id);
+      let failed = false;
       try {
         await handler(event, ctx);
       } catch (err) {
+        failed = true;
         await this.hookExecutor.fireOnError({ event, error: err as Error });
         reportDiagnostic("gateway", `handler error: ${this.redact((err as Error).message)}`);
       } finally {
+        await this.finishOpenChecklists(event, checklists, failed);
         await this.finishOpenStreams(event, streams);
         await stopTyping();
       }
@@ -827,6 +844,7 @@ export class GatewayRunner {
     event: GatewayMessageEvent,
     adapter: BasePlatformAdapter,
     streams: StreamingReply[],
+    checklists: ProgressChecklist[] = [],
   ): GatewayContext {
     return {
       event,
@@ -851,7 +869,38 @@ export class GatewayRunner {
         streams.push(reply);
         return reply;
       },
+      checklist: (opts) => {
+        const target = adapter.platform === event.platform ? adapter : new UnroutableAdapter(event);
+        const list = new ProgressChecklist(target, {
+          ...opts,
+          channel: event.channel,
+          replyTo: inboundMessageId(event),
+        });
+        checklists.push(list);
+        return list;
+      },
     };
+  }
+
+  /**
+   * Finish the lists a handler left open, so no edit timer outlives the turn: `done` when the
+   * handler returned, `failed` when it threw.
+   */
+  private async finishOpenChecklists(
+    event: GatewayMessageEvent,
+    checklists: ReadonlyArray<ProgressChecklist>,
+    failed: boolean,
+  ): Promise<void> {
+    for (const list of checklists) {
+      if (list.isFinished) continue;
+      try {
+        await list.finish(failed ? "failed" : "done");
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        await this.hookExecutor.fireOnError({ event, error });
+        reportDiagnostic("gateway", `checklist finish error: ${this.redact(error.message)}`);
+      }
+    }
   }
 
   /**
