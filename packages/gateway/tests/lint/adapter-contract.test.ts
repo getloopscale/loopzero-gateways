@@ -365,18 +365,19 @@ function emptyTextGuardVerdict(source: string): string | undefined {
 async function adaptersIgnoringFormat(): Promise<{ ignoring: string[]; examined: number }> {
   const ignoring: string[] = [];
   let examined = 0;
+  // Every file of the package, not `adapter.ts` alone: `gateway-slack` reads the field in
+  // `web-calls.ts`, which both of its adapters post through, and a gate that read one file would
+  // report it for code it has one file over. Comments are removed, so prose cannot answer for code.
+  const sources = new Map((await adapterPackageSources()).map((s) => [s.pkg, s.source]));
   for (const pkg of await adapterPackages()) {
     if (NO_RICH_TEXT.has(pkg)) continue;
-    const raw = await readFile(join(PACKAGES_DIR, pkg, "src", "adapter.ts"), "utf8").catch(
-      () => undefined,
-    );
-    const source = raw === undefined ? undefined : await withSharedCore(raw);
+    const source = sources.get(pkg);
     if (source === undefined) {
-      ignoring.push(`${pkg}: no adapter.ts`);
+      ignoring.push(`${pkg}: no sources`);
       continue;
     }
     examined += 1;
-    if (!/\bout\.format\b/.test(source)) ignoring.push(pkg);
+    if (!/\bout\.format\b/.test(withoutComments(source))) ignoring.push(pkg);
   }
   return { ignoring, examined };
 }
@@ -450,7 +451,7 @@ describe("cross-adapter contract", () => {
     // comment used to carry — that adding an adapter makes someone look here — was false:
     // an eighteenth declaration slid past in silence. Exact is the friction, in both
     // directions, and updating one number is the whole cost of adding an adapter.
-    expect(declarations).toBe(35);
+    expect(declarations).toBe(36);
     expect(offenders).toEqual([]);
   });
 
@@ -542,7 +543,7 @@ describe("cross-adapter contract", () => {
     // WhatsApp's three backends. A floor only fires when the count DROPS, which catches the regex
     // breaking but not a new adapter slipping in unchecked — and this file has already shipped
     // both failure modes.
-    expect(bodies).toBe(34);
+    expect(bodies).toBe(35);
     expect(offenders).toEqual([]);
   });
 

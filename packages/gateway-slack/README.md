@@ -108,6 +108,53 @@ needs `files:read`, and only from `files.slack.com`; a read is bounded at 20 MiB
 100 MiB for another file. A Slack Connect file that arrives as `file_access: "check_file_info"`,
 with no URL, is left out. Files need `loopzero-gateway` 0.2.0.
 
+## An app installed in many workspaces
+
+`SlackAdapter` holds one Socket Mode connection with one bot token, which fits an app that lives
+in one workspace. An app people add to their own workspaces with "Add to Slack" has a bot token
+per workspace and receives events over HTTP. `loopzero-gateway-slack/workspace` covers that case
+and does not load `@slack/bolt`. Install `@slack/web-api` beside it.
+
+```typescript
+import { handleChannelWebhook } from "loopzero/server/agent";
+import { slack, slackChallenge } from "loopzero/server/webhook";
+import {
+  exchangeSlackOAuthCode,
+  readSlackEvent,
+  SlackWorkspaceAdapter,
+  slackInstallUrl,
+} from "loopzero-gateway-slack/workspace";
+
+// 1. Send people to Slack's consent screen. Check `state` when they come back.
+const url = slackInstallUrl({ clientId, scopes, redirectUri, state });
+
+// 2. On the redirect, trade the code for the workspace's bot token and store it as a secret.
+const installation = await exchangeSlackOAuthCode({ clientId, clientSecret, code, redirectUri });
+
+// 3. Events arrive on your route. The signature is checked, url_verification is answered.
+await handleChannelWebhook(request, { agent: "team", platform: "slack" }, {
+  validators: { slack: slack({ signingSecret }) },
+  challenge: { slack: slackChallenge() },
+  onMessage: async ({ payload }) => {
+    const event = readSlackEvent(payload, installation.botUserId);
+    if (event === undefined) return;
+    const adapter = new SlackWorkspaceAdapter({
+      botToken: installation.botToken,
+      botUserId: installation.botUserId,
+    });
+    await adapter.sendAs(
+      { username: "Quill", iconUrl: "https://example.com/quill.png" },
+      { channel: { id: event.channel.id, type: "thread", topicId: event.slack.threadTs ?? event.slack.ts }, text: "On it." },
+    );
+  },
+});
+```
+
+`readSlackEvent` keeps a thread reply that does not mention the bot, so a conversation can go on
+in its thread; in a channel it keeps only messages that mention the bot. Subscribe the app to the
+`message.channels`, `message.groups` and `message.im` bot events. `sendAs` needs the
+`chat:write.customize` scope to show the persona; without it Slack shows the app's own name.
+
 ## Channel descriptor
 
 `slackChannel` describes this channel as data, for `createChannels` and `configFromEnv` in

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway-slack:** `loopzero-gateway-slack/workspace` serves a Slack app installed in many workspaces over HTTP: `SlackWorkspaceAdapter` sends with one workspace's bot token, `sendAs` signs a message with a persona's name and picture, `readSlackEvent` reads an Events API delivery, and `slackInstallUrl` with `exchangeSlackOAuthCode` run the OAuth v2 install. It does not load `@slack/bolt`.
 - **gateway-raft:** a wake that names a message is resolved with `raft message resolve`, so the handler gets the message text, its author as the sender and its conversation (direct message, channel or thread) instead of a placeholder. A message repeated under two wake ids reaches the handler once, and a reply Raft holds with `syncing_hold` is sent again, up to three attempts (parity row OC-159).
 - **gateway:** an outbound message can carry a `video` attachment that the chat plays in place. The runner and the `DeliveryRouter` refuse it with `attachments_unsupported` before calling an adapter that does not list `"video"` in `capabilities.attachments` (parity row OC-64).
 - **gateway-telegram:** a `video/mp4` attachment up to 50 MiB goes out through `sendVideo`, playable while it loads (parity row OC-64).
