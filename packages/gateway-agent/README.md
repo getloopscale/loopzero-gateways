@@ -58,6 +58,14 @@ the answer, the preview stays as it is and the reply is sent whole after it. A f
 turn leaves the preview as it stood. On any other adapter the reply is sent once, as without the
 option. It reads the SDK's `onDelta` updates; an `onDelta` you pass in `sendOptions` still runs.
 
+`progressChecklist` shows the turn's progress as one list edited in place, through
+`ctx.checklist()`, instead of a message per progress line. Each line becomes a step, the step
+before it is marked done, and the list ends done, failed or cancelled with the turn, before the
+answer goes out as its own message. Without a `progress` function, each tool call is a step named
+after the tool. Pass `{ title, showAfterMs }` to put a line above the steps and to keep a quick
+turn from showing a list at all. On an adapter that cannot edit no progress is shown. Needs
+`loopzero-gateway` 0.3.0.
+
 Around the turn:
 
 - `decorateReply(reply, outcome)` returns the text to send, for example with a usage footer
