@@ -1,7 +1,9 @@
 /**
  * The refusal this adapter answers for an outbound that carries attachments (B-674).
  *
- * This adapter sends text only, so an outbound carrying attachments is refused rather than sent without its images.
+ * Used by `editMessage` only: Mattermost's post patch replaces the text and adds no file, so an
+ * edit carrying an attachment is refused rather than applied as text alone. `sendMessage` uploads
+ * attachments (`send-files.ts`).
  *
  * The check runs before any other, so a refusal makes no platform call. It lives in this package
  * rather than in `loopzero-gateway` so that the adapter calls nothing its declared core floor
@@ -23,7 +25,7 @@ export function refuseAttachments(out: OutboundMessage): SendResult | undefined 
     ok: false,
     error: {
       code: "attachments_unsupported",
-      message: "mattermost adapter cannot send attachments",
+      message: "mattermost adapter cannot attach to an edit",
     },
   };
 }

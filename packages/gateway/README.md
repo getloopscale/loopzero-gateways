@@ -97,6 +97,15 @@ presenter per turn; it keeps state between `present()` calls.
 - `loopzero-presenter` is your dependency, not this package's: `loopzero-gateway` does not depend
   on it.
 
+## Receiving an image
+
+An inbound event may carry `images`, a list of `InboundImage`: `mediaType`, optional `size` and
+`filename`, and `read()`, which fetches the bytes on its first call and returns the same bytes
+after. Nothing is downloaded until a hook or the handler calls `read()`, so a `pre_inbound` hook
+that refuses a sender costs no request. `read()` rejects when the platform cannot deliver the
+bytes, with a message that is safe to log. Mattermost, Slack, Discord and Matrix fill `images`; an adapter that
+does not read images leaves the field out.
+
 ## Sending an image
 
 `ctx.reply` takes an optional `attachments` list of images, each an `OutboundAttachment`: its
@@ -106,10 +115,11 @@ an empty list out. `post_outbound` hooks see the same outbound, image bytes incl
 the bytes or the list until the reply's promise settles: Telegram reads each image only when its
 turn comes. `DeliveryRouter.send` takes the same `attachments` field for a scheduled delivery.
 
-Only Telegram sends images today. Code that holds the adapter reads `supportsAttachments` before
+Discord, Matrix, Mattermost, Slack, Telegram and X send attachments today;
+`adapter.capabilities.attachments` lists the kinds each one sends. Code that holds the adapter reads `supportsAttachments` before
 attaching: every other adapter reports `false` and refuses an outbound carrying attachments with
 `attachments_unsupported`, making no platform call, so an image is never dropped in silence. An
-edit carrying attachments is refused the same way on every adapter, Telegram included.
+edit carrying attachments is refused the same way on every adapter, those two included.
 `BasePlatformAdapter`, `OutboundAttachment` and `SendResult` come from `loopzero-gateway`.
 
 ```typescript
@@ -141,10 +151,107 @@ if (sent.error?.code === "attachments_unsupported") {
 
 | Code | When |
 |---|---|
-| `attachments_unsupported` | the adapter cannot send attachments, the outbound is an edit, or (Telegram) an attachment's `kind` is neither `image` nor `audio` |
+| `attachments_unsupported` | the adapter cannot send attachments or this kind, the outbound is an edit, or a file's media type is outside `capabilities.files.mediaTypes` |
+| `attachment_too_large` | an attachment is over the platform's limit; for a file, `capabilities.files.maxBytes` |
 | `invalid_attachment` | Telegram only: `attachments` is not a list, holds more than 10 attachments, an entry has no bytes, an image is over 10 MiB, or an audio clip is over 50 MiB or its `mediaType` is not `audio/*` |
 
 An adapter that is called directly (not through `GatewayRunner` or `DeliveryRouter`) refuses attachments it cannot send with `this.refuseAttachments(out)`, a protected helper on `BasePlatformAdapter` that returns `attachments_unsupported` or `undefined`. The function behind it, `refuseUnsupportedAttachments(adapter, out)`, is exported from `loopzero-gateway`.
+
+## Sending and receiving files
+
+A `file` attachment hands a person a document: an exported transcript, a PDF, a CSV. It is an
+`OutboundFileAttachment` with a `filename` (required: the person sees it, and most clients open a
+file by its extension), a `mediaType`, and `data`, either the bytes or an `OutboundFileSource`
+(`size` plus `stream()`), which a `Blob`, a `File` and `fs.openAsBlob(path)` all satisfy, so a file
+on disk is sent without reading it first.
+
+```typescript
+import { openAsBlob } from "node:fs";
+
+const transcript = await openAsBlob("./transcript.md", { type: "text/markdown" });
+const sent = await ctx.reply("Here is our conversation.", {
+  attachments: [{ kind: "file", filename: "transcript.md", mediaType: "text/markdown", data: transcript }],
+});
+if (sent.error?.code === "attachments_unsupported") {
+  await ctx.reply("This channel cannot take files; ask me to paste it instead.");
+} else if (sent.error?.code === "attachment_too_large") {
+  await ctx.reply("The transcript is too large for this channel.");
+}
+```
+
+An adapter that sends files declares `fileUpload`, a `FileUploadCapability`: `maxBytes`, the
+largest file one send takes, and optionally `mediaTypes`, the types it takes (exact, or `type/*`).
+It is reported as `capabilities.files`, and `capabilities.attachments` lists `"file"` exactly when
+it is present. `ctx.reply` and `DeliveryRouter.send` check a file before the adapter is called:
+an adapter without `fileUpload` answers `attachments_unsupported`, a file over `maxBytes`
+`attachment_too_large`, a media type outside `mediaTypes` `attachments_unsupported`, and a file
+with no name or no bytes `invalid_attachment`, all with no platform call. An adapter written before
+files existed therefore never receives one. The same check is exported as
+`refuseFileAttachment(file, capability, platform)`, and `readFileAttachment(file, maxBytes)` reads a
+source once, stopping as soon as it passes `maxBytes`, whatever `size` it declared.
+
+| Adapter | How a file goes out | Limit |
+|---|---|---|
+| Telegram | `sendDocument` | 50 MiB |
+| Slack | `files.getUploadURLExternal`, upload, `files.completeUploadExternal` | 1 GB |
+| Discord | multipart attachment of a message | 20 MiB, 10 per message |
+| Mattermost | `uploadFile`, then a post naming the file id | 100 MiB (server default) |
+| Matrix | media upload, then `m.file`; encrypted per the spec in an encrypted room when `encryption` is set, refused with `encrypted_room_unsupported` otherwise | `maxFileBytes`, default 50 MiB |
+| X | chunked media upload; only `video/mp4` | 100 MiB |
+
+Every other adapter refuses a file with `attachments_unsupported`.
+
+An inbound event may carry `files`, a list of `InboundFile` shaped like `InboundImage`: what the
+platform sent as a document rather than as a photo or a voice note. Nothing is downloaded until
+`read()` is called. Telegram (polled messages), Slack, Discord, Mattermost and Matrix fill it.
+
+## Sending buttons
+
+`ctx.reply` and `DeliveryRouter.send` take an optional `buttons` field: rows of
+`OutboundButton`, top row first, each with a `label` and an `action`. An action is one of three
+kinds:
+
+| `action.kind` | What a press does | Telegram | How other platforms could map it |
+| --- | --- | --- | --- |
+| `url` | opens `url` in the browser | URL button | Discord link button, Slack button `url`, LINE URI action |
+| `callback` | sends `data` back to the app | not yet (see below) | Discord `custom_id`, Slack `action_id`, LINE postback |
+| `web_app` | opens `url` as an app inside the chat client | Mini App button, private chats only | LINE LIFF URL |
+
+```ts
+import type { OutboundButtonRows } from "loopzero-gateway";
+
+const panel: OutboundButtonRows = [
+  [{ label: "Open panel", action: { kind: "web_app", url: "https://panel.example/app" } }],
+];
+const sent = await ctx.reply("Open the panel.", { buttons: panel });
+if (sent.error?.code === "buttons_unsupported") {
+  await ctx.reply("Open the panel at https://panel.example/app");
+}
+```
+
+An adapter declares the buttons it renders as `capabilities.buttons`: the `actionKinds` it sends
+and, where its platform documents them, `maxRows`, `maxButtonsPerRow` and `maxCallbackDataBytes`.
+The runner and the router read it before `sendMessage`: buttons on an adapter that declares none,
+or of a kind it does not list, are refused as `buttons_unsupported`; an empty row, a blank label,
+an unknown kind or a row over a declared limit as `invalid_buttons`. Nothing is sent either way,
+so a button is never dropped in silence. Code that calls `sendMessage` directly reads
+`capabilities.buttons` first, or calls `refuseUnsupportedButtons(adapter, out)`.
+
+A chat command answers with buttons through `HookDecision.buttons`, next to its `message`:
+
+```ts
+commandHook([
+  {
+    name: "panel",
+    description: "open the panel",
+    run: () => ({ block: true, message: "Open the panel.", buttons: panel }),
+  },
+]);
+```
+
+A refused auto reply reaches `post_outbound` with its `SendResult` and is written to stderr as
+`auto-reply refused: <code>: <message>`. Today only Telegram declares buttons (`url` and
+`web_app`); every other adapter refuses them.
 
 ## Voice notes and spoken replies
 
@@ -253,6 +360,89 @@ reach the platform in either order, and the one that lands last stays on screen;
 edit is a separate event and clients show the newest. Await each edit before sending the next,
 or keep one in flight and send only the latest text when it settles.
 
+## Streaming a reply
+
+A handler that receives its answer a piece at a time (a model's token stream) writes it through
+`ctx.stream()`. On an adapter that declares `streamingPreview` (Telegram, Slack and Discord) the
+reply shows as one message that is edited while the text grows; `finish()` edits it into the
+final text. On every other adapter nothing is sent until `finish()`, which sends the whole text
+once, as `ctx.reply` would.
+
+```typescript
+const runner = new GatewayRunner({
+  adapters: [adapter],
+  handler: async (event, ctx) => {
+    const reply = ctx.stream({ format: "markdown" });
+    for await (const delta of model.stream(event.text)) reply.append(delta);
+    const sent = await reply.finish();
+    if (!sent.ok) console.error(sent.error);
+  },
+});
+```
+
+- The first preview waits until the text holds 30 non-blank characters (`minInitialChars`), so a
+  push notification shows more than a word. A reply shorter than that is sent once.
+- Requests never overlap and are spaced by the adapter's `minUpdateIntervalMs` (1 s on Telegram
+  and Discord, 1.5 s on Slack); text that arrives meanwhile is coalesced into the next edit.
+- Text longer than one message (`maxCharsPerMessage`) continues in a new message, cut where
+  `chunkText` would cut it: at a paragraph, line or word, with a fenced code block closed and
+  reopened and a table row kept whole. An open code fence is closed in the preview.
+- A preview the platform refuses in the reply's format (a half-written `**` that Telegram's
+  parser rejects) is retried in the adapter's default format. `rate_limit` delays the next
+  preview by its `retryAfterMs`. `edit_too_long` makes the parts smaller. Any other refusal stops
+  the preview (reported once on stderr) and `finish()` sends what it did not deliver as new
+  messages, so no text is lost; the stale preview stays above them.
+- `finish()` resolves `ok` with the id of the last message, or with the first error. A final
+  request answered `rate_limit` with a `retryAfterMs` of at most 10 s is retried once.
+- `post_outbound` fires once, on `finish()`, with the whole text. Previews do not fire it.
+- A stream the handler leaves unfinished is finished by the runner when the handler returns or
+  throws, unless it holds no text. `append` or `finish` after `finish()` throws
+  `GatewayLifecycleError` with code `stream_finished`.
+
+`StreamingReply` is exported for code that holds an adapter directly:
+`new StreamingReply(adapter, { channel, format, replyTo, minUpdateIntervalMs, minInitialChars, maxRetryAfterMs, onFinished })`.
+`minUpdateIntervalMs` can only raise the adapter's interval. A non-integer or non-positive option,
+or a `maxCharsPerMessage` of 32 or less, throws `GatewayConfigurationError` with code
+`invalid_streaming_option`. An adapter declares the capability with
+`override readonly streamingPreview: StreamingPreviewCapability = { minUpdateIntervalMs, maxCharsPerMessage(format) }`;
+it is ignored unless `supportsEdit` is `true`, and `adapter.capabilities.streamingPreview` reports
+it. `splitFirstChunk(text, options)` returns the first cut `chunkText` makes and the text after it,
+or `undefined` when the text fits.
+
+
+## Showing the steps of a long task
+
+A handler that works for a while (reads three sources, writes a summary, posts it) shows its steps
+with `ctx.checklist()`: one message, sent as a reply to the triggering message and edited in place
+as each step moves from pending to running to done.
+
+```typescript
+const list = ctx.checklist({ title: "Weekly rival check", showAfterMs: 3000 });
+const read = list.add("Read the pricing pages", "running");
+await readPricing();
+list.set(read, "done");
+list.add("Write the summary", "running");
+const answer = await summarize();
+await list.finish("done");
+await ctx.reply(answer);
+```
+
+- Each step is shown as `▫️` pending, `⏳` running, `✅` done, `❌` failed or `➖` skipped.
+- Edits are paced like a streamed reply: one request in flight, spaced by the adapter's
+  `minUpdateIntervalMs`, with only the latest state sent. `rate_limit` delays the next edit by its
+  `retryAfterMs`; any other refusal stops the list (reported once on stderr) and the task goes on.
+- `showAfterMs` keeps a task that finishes sooner from showing a list, so a quick answer comes
+  alone. `buttons` (a Stop button, say) show while the task runs; `finish()` takes them off.
+- When the steps do not fit in one message (`maxChars`, default the adapter's preview size), the
+  oldest finished steps fold into one line such as `✅ 5 steps done`.
+- `finish("done" | "failed" | "cancelled")` marks the running steps done, failed or skipped. A
+  list the handler leaves unfinished is finished by the runner: `done` when the handler returned,
+  `failed` when it threw. `add`, `set` or `finish` after `finish()` throws `GatewayLifecycleError`
+  with code `checklist_finished`.
+- On an adapter that cannot edit nothing is sent: a new message per step would flood the chat.
+
+`ProgressChecklist` is exported for code that holds an adapter directly, as a job that answers a
+webhook does: `new ProgressChecklist(adapter, { channel, title, replyTo, buttons, showAfterMs, minUpdateIntervalMs, maxChars, maxRetryAfterMs })`.
 ## Adapter capabilities
 
 Every adapter has a `capabilities` getter, so an app reads what a channel can do instead of
@@ -263,12 +453,15 @@ const { edit, attachments, typing, reactions, threads, maxMessageChars } = adapt
 ```
 
 - `edit` is `supportsEdit`.
-- `attachments` lists the kinds the adapter sends (`"image"`, `"audio"`); `[]` when none. An
-  adapter that sets only `supportsAttachments = true` reports `["image"]`; one that sends more
-  sets the protected `attachmentKinds`.
+- `attachments` lists the kinds the adapter sends (`"image"`, `"audio"`, `"file"`); `[]` when
+  none. An adapter that sets only `supportsAttachments = true` reports `["image"]`; one that sends
+  audio sets the protected `attachmentKinds`, and one that sends files declares `fileUpload`.
+- `files` is present when the adapter sends files: `maxBytes` and, when limited, `mediaTypes`.
+- `buttons` is present when the adapter renders buttons under a message (see "Sending buttons").
 - `typing` and `reactions` are `true` when the adapter overrides `startTyping` and `react`.
 - `threads` is `false` and `maxMessageChars` is `undefined` unless an adapter overrides the
-  getter; no adapter sets them yet.
+  getter, as Telegram, Slack and Discord do.
+- `streamingPreview` is present when the adapter edits and declares it (see "Streaming a reply").
 
 The type is exported as `AdapterCapabilities`.
 
@@ -282,7 +475,11 @@ A failed `SendResult` carries `error: { code, message, retryAfterMs?, platformCo
 | `empty_text` | core: the message has no text |
 | `not_connected` | core: the adapter is not connected |
 | `invalid_channel` | core: the channel is not valid for the adapter |
-| `attachments_unsupported` | core: attachments sent to an adapter that cannot send them |
+| `attachments_unsupported` | core: attachments sent to an adapter that cannot send them, or a file to one without `fileUpload` |
+| `invalid_attachment` | an attachment is malformed: no bytes, no file name, not an object |
+| `buttons_unsupported` | core: buttons sent to an adapter that does not render them, or not this kind; Telegram: a `web_app` button outside a private chat |
+| `invalid_buttons` | an empty row, a blank label, an unknown kind, a row over a declared limit, or a URL the platform would refuse |
+| `attachment_too_large` | an attachment is over the platform's limit; nothing was sent |
 | `rate_limit` | the platform throttled the send (HTTP 429); `retryAfterMs` holds the wait |
 | `permission_denied` | the credential may not post here (HTTP 403) |
 | `auth_failed` | the credential was rejected (HTTP 401) |

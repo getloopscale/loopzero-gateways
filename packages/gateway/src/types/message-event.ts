@@ -66,6 +66,44 @@ export interface InboundAudio {
   readonly durationSeconds: number;
 }
 
+/**
+ * An image an inbound message carries: read on demand, like {@link InboundAudio}, so an app whose
+ * `pre_inbound` hook refuses a sender never downloads the sender's media.
+ *
+ * Nothing is fetched until `read()` is called. The first call fetches; later calls return the
+ * same bytes. `read()` rejects when the platform cannot deliver them (the error message is safe
+ * to log: it never carries a credential).
+ */
+export interface InboundImage {
+  /** The image bytes, fetched on the first call and cached. */
+  read(): Promise<Uint8Array>;
+  /** The length in bytes the platform reported before any download; absent when it reported none. */
+  readonly size?: number;
+  /** The media type of the bytes, such as `image/png`. */
+  readonly mediaType: string;
+  /** The file name the sender's client gave; absent when the platform reported none. */
+  readonly filename?: string;
+}
+
+/**
+ * A document an inbound message carries, such as a PDF, a CSV or a text file: read on demand, like
+ * {@link InboundImage}, so an app whose `pre_inbound` hook refuses a sender never downloads it.
+ *
+ * Nothing is fetched until `read()` is called. The first call fetches; later calls return the
+ * same bytes. `read()` rejects when the platform cannot deliver them, or when the file is larger
+ * than the adapter reads (the error message is safe to log: it never carries a credential).
+ */
+export interface InboundFile {
+  /** The file's bytes, fetched on the first call and cached. */
+  read(): Promise<Uint8Array>;
+  /** The length in bytes the platform reported before any download; absent when it reported none. */
+  readonly size?: number;
+  /** The media type the platform reported, such as `application/pdf`; `application/octet-stream` when none. */
+  readonly mediaType: string;
+  /** The file name the sender's client gave; absent when the platform reported none. */
+  readonly filename?: string;
+}
+
 /** Fields common to every platform's inbound event. */
 export interface BaseMessageEvent {
   /** Stable id used as a session-key segment and for dedup. */
@@ -111,6 +149,18 @@ export interface BaseMessageEvent {
    * and for a voice the adapter could not read.
    */
   readonly audio?: InboundAudio;
+  /**
+   * The images the message carries, in the order the platform lists them. Absent for a message
+   * with none, and on an adapter that does not read them.
+   */
+  readonly images?: readonly InboundImage[];
+  /**
+   * The documents the message carries, in the order the platform lists them: what the platform
+   * sends as a file rather than as a photo or a voice note. An image sent as a document (Telegram's
+   * "send as file") is here, not in `images`. Absent for a message with none, and on an adapter
+   * that does not read them.
+   */
+  readonly files?: readonly InboundFile[];
 }
 
 /** Telegram-specific event variant. */
@@ -147,12 +197,29 @@ export interface SlackMessageEvent extends BaseMessageEvent {
     readonly channelId: string;
     /** Slack user id (Uxxxxxxxx) or `"anonymous"` if absent. */
     readonly userId: string;
-    /** Message timestamp = canonical Slack message id. */
+    /**
+     * Message timestamp = canonical Slack message id. A slash command is not a message and has
+     * no timestamp: there it is the command's `trigger_id`, which no message call accepts.
+     */
     readonly ts: string;
     /** Set only when the message belongs to a thread. */
     readonly threadTs?: string;
     /** Slack message subtype (e.g. `"thread_broadcast"`). */
     readonly subtype?: string;
+    /**
+     * Set only when the event is a slash command. The event's `text` is the command and its
+     * argument (`/ask what time is it`), as a typed command arrives on other platforms.
+     */
+    readonly command?: {
+      /** The command as configured, with its slash (`/ask`). */
+      readonly name: string;
+      /** What the user typed after the command; empty when nothing. */
+      readonly text: string;
+      /** Where a reply to this command can be posted for 30 minutes, at most 5 times. */
+      readonly responseUrl: string;
+      /** Slack's id for this invocation, valid for 3 seconds to open a modal. */
+      readonly triggerId: string;
+    };
     /** Raw Bolt event body — narrowed by the adapter package. */
     readonly raw: unknown;
   };

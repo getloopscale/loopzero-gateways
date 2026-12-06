@@ -30,18 +30,26 @@
  * @public
  */
 
-import type {
+import {
   BasePlatformAdapter,
-  OutboundAttachment,
-  OutboundMessage,
-  SendResult,
+  type OutboundAttachment,
+  type OutboundButtonRows,
+  type OutboundMessage,
+  type SendResult,
 } from "../adapter/base.js";
 import { attachmentsOf, refuseUnsupportedAttachments } from "../delivery/attachments.js";
+import { buttonsOf, refuseUnsupportedButtons } from "../delivery/buttons.js";
+import {
+  ProgressChecklist,
+  type ProgressChecklistOptions,
+} from "../delivery/progress-checklist.js";
+import { StreamingReply, type StreamingReplyOptions } from "../delivery/streaming-reply.js";
 import { reportDiagnostic } from "../diagnostics.js";
 import { GatewayLifecycleError } from "../errors/lifecycle-error.js";
 import { HookExecutor } from "../hooks/executor.js";
-import type { GatewayHook } from "../hooks/types.js";
+import type { GatewayHook, HookDecision } from "../hooks/types.js";
 import { maskSecrets, redactSecrets } from "../security/credential-patterns.js";
+import { inboundMessageId } from "../types/inbound-message-id.js";
 import type { MessageEvent as GatewayMessageEvent, PlatformName } from "../types/message-event.js";
 import { ReconnectBackoff } from "./reconnect-backoff.js";
 
@@ -54,8 +62,30 @@ export interface GatewayContext {
       format?: "plain" | "markdown" | "html";
       /** Images to send with the text; an empty list is left out (B-674). */
       attachments?: ReadonlyArray<OutboundAttachment>;
+      /**
+       * Rows of buttons under the text; an empty list is left out. Refused with
+       * `buttons_unsupported`, and not sent, when the adapter's `capabilities.buttons` does not
+       * cover them (issue #4).
+       */
+      buttons?: OutboundButtonRows;
     },
   ): Promise<SendResult>;
+  /**
+   * Start a reply that is written a piece at a time: `append` each piece, then `finish()`. On an
+   * adapter that declares `streamingPreview` the reply shows as a message edited while it grows;
+   * elsewhere `finish()` sends it once, as `reply` would. `post_outbound` fires once, on `finish()`,
+   * with the whole text. A stream the handler leaves unfinished is finished by the runner when the
+   * handler settles, whether it returned or threw, unless it holds no text.
+   */
+  stream(opts?: Pick<StreamingReplyOptions, "format" | "minInitialChars">): StreamingReply;
+  /**
+   * Start a list of the steps of a long task, shown as one message edited in place and sent as a
+   * reply to the triggering message. On an adapter that cannot edit nothing is shown. A list the
+   * handler leaves unfinished is finished by the runner when the handler settles: `done` when it
+   * returned, `failed` when it threw. Optional so that a context built outside `GatewayRunner`
+   * keeps compiling; the runner always provides it.
+   */
+  checklist?(opts?: Omit<ProgressChecklistOptions, "channel" | "replyTo">): ProgressChecklist;
   /** The triggering event. */
   readonly event: GatewayMessageEvent;
 }
@@ -195,6 +225,42 @@ function keepTyping(adapter: BasePlatformAdapter, channelId: string): () => Prom
   };
 }
 const DEFAULT_COMMAND_PREFIXES: ReadonlyArray<string> = ["/"];
+
+/**
+ * The target of a stream for an event whose platform no adapter here serves: it cannot edit, so
+ * the stream sends once at the end, and that send answers `no_adapter`, as `ctx.reply` does.
+ */
+class UnroutableAdapter extends BasePlatformAdapter {
+  readonly platform: PlatformName;
+
+  constructor(event: GatewayMessageEvent) {
+    super();
+    this.platform = event.platform;
+  }
+
+  override async connect(): Promise<boolean> {
+    return false;
+  }
+
+  override async disconnect(): Promise<void> {
+    /* nothing was connected */
+  }
+
+  override async sendMessage(_out: OutboundMessage): Promise<SendResult> {
+    return {
+      ok: false,
+      error: { code: "no_adapter", message: `no adapter for ${this.platform}` },
+    };
+  }
+
+  override onInbound(_handler: (event: GatewayMessageEvent) => Promise<void>): () => void {
+    return () => undefined;
+  }
+
+  override async deliver(_event: GatewayMessageEvent): Promise<"no_handler"> {
+    return "no_handler";
+  }
+}
 
 interface ConnectOutcome {
   readonly connected: BasePlatformAdapter[];
@@ -677,21 +743,43 @@ export class GatewayRunner {
     return this.inflight.size;
   }
 
+  /**
+   * EC-D: answer a blocking hook's `message`, with its `buttons`, before the short-circuit. A send
+   * that throws reaches `on_error` and a redacted log line (EC-F); a refused one (`ok: false`)
+   * already reached `post_outbound` and is also written to stderr, for an app with no such hook,
+   * which would otherwise never learn that its buttons were refused.
+   */
+  private async autoReply(
+    event: GatewayMessageEvent,
+    ctx: GatewayContext,
+    decision: HookDecision,
+  ): Promise<void> {
+    if (decision.message === undefined || decision.message.length === 0) return;
+    const options = decision.buttons === undefined ? undefined : { buttons: decision.buttons };
+    const sent = await ctx.reply(decision.message, options).catch(async (err) => {
+      const error = err as Error;
+      await this.hookExecutor.fireOnError({ event, error });
+      reportDiagnostic("gateway", `auto-reply error: ${this.redact(error.message)}`);
+      return undefined;
+    });
+    if (sent?.ok === false && sent.error !== undefined) {
+      reportDiagnostic(
+        "gateway",
+        `auto-reply refused: ${sent.error.code}: ${this.redact(sent.error.message)}`,
+      );
+    }
+  }
+
   /** @internal */
   private async dispatch(event: GatewayMessageEvent, adapter: BasePlatformAdapter): Promise<void> {
-    const ctx = this.buildContext(event, adapter);
+    const streams: StreamingReply[] = [];
+    const checklists: ProgressChecklist[] = [];
+    const ctx = this.buildContext(event, adapter, streams, checklists);
 
     // 1. pre_inbound hooks (EC-D auto-reply on block+message).
     const decision = await this.hookExecutor.firePreInbound({ event });
     if (decision.block === true) {
-      if (decision.message !== undefined && decision.message.length > 0) {
-        // Reported as a handler error is (EC-F): post_outbound never fires for a rejected send.
-        await ctx.reply(decision.message).catch(async (err) => {
-          const error = err as Error;
-          await this.hookExecutor.fireOnError({ event, error });
-          reportDiagnostic("gateway", `auto-reply error: ${this.redact(error.message)}`);
-        });
-      }
+      await this.autoReply(event, ctx, decision);
       return;
     }
 
@@ -706,12 +794,16 @@ export class GatewayRunner {
     // not serialized — see D192 (2026-05-21 dogfood discovery).
     const work = (async () => {
       const stopTyping = keepTyping(adapter, event.channel.id);
+      let failed = false;
       try {
         await handler(event, ctx);
       } catch (err) {
+        failed = true;
         await this.hookExecutor.fireOnError({ event, error: err as Error });
         reportDiagnostic("gateway", `handler error: ${this.redact((err as Error).message)}`);
       } finally {
+        await this.finishOpenChecklists(event, checklists, failed);
+        await this.finishOpenStreams(event, streams);
         await stopTyping();
       }
     })();
@@ -748,7 +840,12 @@ export class GatewayRunner {
   }
 
   /** EC-G: per-event ctx whose reply routes to the matching adapter. */
-  private buildContext(event: GatewayMessageEvent, adapter: BasePlatformAdapter): GatewayContext {
+  private buildContext(
+    event: GatewayMessageEvent,
+    adapter: BasePlatformAdapter,
+    streams: StreamingReply[],
+    checklists: ProgressChecklist[] = [],
+  ): GatewayContext {
     return {
       event,
       reply: async (text, opts) =>
@@ -757,8 +854,73 @@ export class GatewayRunner {
           text,
           ...(opts?.format !== undefined ? { format: opts.format } : {}),
           ...attachmentsOf(opts?.attachments),
+          ...buttonsOf(opts?.buttons),
         }),
+      stream: (opts) => {
+        // As for `reply`, the receiving adapter answers only for its own platform's events.
+        const target = adapter.platform === event.platform ? adapter : new UnroutableAdapter(event);
+        const reply = new StreamingReply(target, {
+          channel: event.channel,
+          ...(opts?.format !== undefined ? { format: opts.format } : {}),
+          ...(opts?.minInitialChars !== undefined ? { minInitialChars: opts.minInitialChars } : {}),
+          onFinished: (outbound, result) =>
+            this.hookExecutor.firePostOutbound({ event, outbound, result }),
+        });
+        streams.push(reply);
+        return reply;
+      },
+      checklist: (opts) => {
+        const target = adapter.platform === event.platform ? adapter : new UnroutableAdapter(event);
+        const list = new ProgressChecklist(target, {
+          ...opts,
+          channel: event.channel,
+          replyTo: inboundMessageId(event),
+        });
+        checklists.push(list);
+        return list;
+      },
     };
+  }
+
+  /**
+   * Finish the lists a handler left open, so no edit timer outlives the turn: `done` when the
+   * handler returned, `failed` when it threw.
+   */
+  private async finishOpenChecklists(
+    event: GatewayMessageEvent,
+    checklists: ReadonlyArray<ProgressChecklist>,
+    failed: boolean,
+  ): Promise<void> {
+    for (const list of checklists) {
+      if (list.isFinished) continue;
+      try {
+        await list.finish(failed ? "failed" : "done");
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        await this.hookExecutor.fireOnError({ event, error });
+        reportDiagnostic("gateway", `checklist finish error: ${this.redact(error.message)}`);
+      }
+    }
+  }
+
+  /**
+   * Finish the streams a handler left open, so the last text is delivered and no preview timer
+   * outlives the turn. A stream with no text is left alone: there is nothing to deliver.
+   */
+  private async finishOpenStreams(
+    event: GatewayMessageEvent,
+    streams: ReadonlyArray<StreamingReply>,
+  ): Promise<void> {
+    for (const stream of streams) {
+      if (stream.isFinished || stream.text.length === 0) continue;
+      try {
+        await stream.finish();
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error(String(err));
+        await this.hookExecutor.fireOnError({ event, error });
+        reportDiagnostic("gateway", `stream finish error: ${this.redact(error.message)}`);
+      }
+    }
   }
 
   /**
@@ -771,7 +933,9 @@ export class GatewayRunner {
    *
    * An outbound with attachments for an adapter that does not declare `supportsAttachments` is
    * refused here as `attachments_unsupported`, with no `sendMessage` call, so an adapter that
-   * ignores the field cannot drop the image and report success (B-674).
+   * ignores the field cannot drop the image and report success (B-674). Buttons the adapter's
+   * `capabilities.buttons` does not cover are refused the same way, as `buttons_unsupported` or
+   * `invalid_buttons` (issue #4).
    *
    * `post_outbound` observes; it does not intercept. The adapter's `SendResult`
    * is returned to the caller unchanged, and `HookExecutor` already contains a
@@ -790,7 +954,9 @@ export class GatewayRunner {
     const result: SendResult =
       target === undefined
         ? { ok: false, error: { code: "no_adapter", message: `no adapter for ${event.platform}` } }
-        : (refuseUnsupportedAttachments(target, outbound) ?? (await target.sendMessage(outbound)));
+        : (refuseUnsupportedAttachments(target, outbound) ??
+          refuseUnsupportedButtons(target, outbound) ??
+          (await target.sendMessage(outbound)));
     await this.hookExecutor.firePostOutbound({ event, outbound, result });
     return result;
   }

@@ -73,6 +73,28 @@ MM_BOT_TOKEN=<paste-the-token>
 
 Thread replies (`root_id` set on the Mattermost post) become `channel.type: "thread"` with `topicId` = root post id. Sending with `type: "thread"` + `topicId: <root>` posts as a thread reply.
 
+### Images, audio and files
+
+`sendMessage` uploads each `image`, `audio` and `file` attachment to the channel and names the files on
+the post that carries the text (`file_ids`). A text long enough to take several posts gets the
+files on the last one, and more than ten files continue on further posts with no text. Every
+attachment is checked before the first request and every upload is done before the first post, so a
+refusal or a failed upload leaves nothing in the channel. `editMessage` refuses an outbound that
+carries attachments with `attachments_unsupported`.
+
+A `file` attachment (a document with a `filename`, a `mediaType` and its bytes or a `Blob`) keeps
+its own name and media type. Any media type is taken up to 100 MiB, the server's default
+`MaxFileSize`, which `capabilities.files.maxBytes` reports; a larger file is refused as
+`attachment_too_large` before any request. A server configured lower answers the upload with HTTP
+413, which is also answered as `attachment_too_large`, with no post. A file's source is read before
+the first upload, so one that fails to read uploads nothing (`invalid_attachment`). Files need
+`loopzero-gateway` 0.2.0.
+
+An inbound post's image files arrive as `event.images`, and its other files as `event.files`, with
+their name, media type and size. The bytes are fetched from `/api/v4/files/<id>` with the bot's
+token only when `read()` is called. A read of more than 20 MiB is rejected for an image and of more
+than 100 MiB for another file; a file the server reports as larger is rejected without a request.
+
 ### Mention guard (EC-2)
 
 The default `requireMention: true` is enforced via:
@@ -87,7 +109,6 @@ Override with `requireMention: false` to make the bot respond to every message i
 | Feature | Status | Workaround |
 |---|---|---|
 | OAuth auth | Deferred (D401) | Use PAT |
-| File uploads | Deferred (D404) | `adapter.getClient().uploadFile(...)` (escape hatch) |
 | Slash command incoming webhooks | Not supported yet | — |
 | Ephemeral / hidden messages | Not supported yet | — |
 

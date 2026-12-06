@@ -43,7 +43,8 @@ export type WeChatWebhookAnswer = WeixinWebhookAnswer;
  * `connect()` fetches an access token from AppID and AppSecret and answers `true` or `false`,
  * never a throw. Inbound arrives by `handleWebhook(query, rawBody)`: `GET` (no body) answers the
  * server-URL check, `POST` verifies the signature, turns a text message into one event and
- * dispatches it. Replies go through the customer-service API (`message/custom/send`), which
+ * dispatches it. A voice message becomes an event with empty text and `event.audio`, read from
+ * `cgi-bin/media/get` with the access token only when `audio.read()` is called. Replies go through the customer-service API (`message/custom/send`), which
  * WeChat allows within 48 hours of the user's last message; a refusal comes back as
  * `wechat_send_failed` with WeChat's `errcode`. The token is refreshed before it expires.
  *
@@ -68,6 +69,7 @@ export class WeChatAdapter extends WeixinAdapterBase {
       defaultBase: DEFAULT_BASE,
       ...(opts.apiBase === undefined ? {} : { apiBase: opts.apiBase }),
       ...(opts.fetch === undefined ? {} : { fetch: opts.fetch }),
+      ...(opts.mediaFetch === undefined ? {} : { mediaFetch: opts.mediaFetch }),
     });
     for (const key of ["appId", "appSecret", "token"] as const) {
       if (typeof opts[key] !== "string" || opts[key] === "") {
@@ -130,8 +132,10 @@ export class WeChatAdapter extends WeixinAdapterBase {
   }
 
   protected toEvent(fields: Record<string, string>): GatewayMessageEvent | "skip" | undefined {
-    if (fields.MsgType !== "text") return "skip";
-    const { FromUserName: openId, Content: text, MsgId: msgId } = fields;
+    const audio = this.deferVoice(fields);
+    if (fields.MsgType !== "text" && audio === undefined) return "skip";
+    const { FromUserName: openId, MsgId: msgId } = fields;
+    const text = audio === undefined ? fields.Content : "";
     if (!openId || text === undefined || !msgId) return undefined;
     const ts = Number(fields.CreateTime) * 1000;
     return {
@@ -141,6 +145,7 @@ export class WeChatAdapter extends WeixinAdapterBase {
       channel: { id: openId, type: "dm" },
       text,
       receivedAt: Number.isFinite(ts) && ts > 0 ? ts : Date.now(),
+      ...(audio === undefined ? {} : { audio }),
       wechat: { messageId: msgId, openId, accountId: fields.ToUserName ?? "", raw: fields },
     } as GatewayMessageEvent;
   }

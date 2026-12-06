@@ -6,9 +6,9 @@ import { TelegramAdapter } from "../src/adapter.js";
 import { TELEGRAM_MAX_MESSAGE } from "../src/split.js";
 
 describe("TelegramAdapter.capabilities", () => {
-  it("reports image and audio, edit, typing and reactions", () => {
+  it("reports image, audio and file, edit, typing and reactions", () => {
     const c = new TelegramAdapter({ token: "fake:token" }).capabilities;
-    expect(c.attachments).toEqual(["image", "audio"]);
+    expect(c.attachments).toEqual(["image", "audio", "file"]);
     expect(c.edit).toBe(true);
     expect(c.typing).toBe(true);
     expect(c.reactions).toBe(true);

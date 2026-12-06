@@ -153,6 +153,8 @@ export class TlonUrbitAdapter extends BasePlatformAdapter {
     // only a DM from a ship carries an identity this adapter can stand behind.
     if (!SHIP.test(fact.whom) || fact.text === "") return;
     if (fact.author === this.ship || this.seen.has(fact.id)) return;
+    // The partner ship is what Ames authenticated; an essay naming any other author is not theirs.
+    if (fact.author !== "" && fact.author !== normalizeShip(fact.whom)) return;
     this.seen.add(fact.id);
     void this.runHandler(this.handler, toMessageEvent(fact, raw)).catch((err: unknown) => {
       process.stderr.write(`[${LABEL}] handler threw: ${messageOf(err)}\n`);

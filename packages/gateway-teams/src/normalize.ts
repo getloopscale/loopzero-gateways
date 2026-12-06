@@ -7,6 +7,8 @@
 
 import type { TeamsMessageEvent } from "loopzero-gateway";
 
+import { deferTeamsAudio, type TeamsFileSource } from "./read-audio.js";
+
 /**
  * Sentinel runtime export — workaround for rollup-plugin-dts deep type-only
  * re-export bug. The marker is INTENTIONALLY orphan: it forces rollup-plugin-dts
@@ -39,6 +41,7 @@ interface MessageActivityShape {
   id?: string;
   text?: string;
   timestamp?: string;
+  attachments?: unknown;
   from?: {
     id?: string;
     name?: string;
@@ -55,6 +58,7 @@ interface MessageActivityShape {
     team?: { id?: string };
     teamsChannelId?: string;
     teamsTeamId?: string;
+    tenant?: { id?: string };
   };
 }
 
@@ -87,11 +91,13 @@ function channelMapping(
  *
  * Accepts `unknown` and tolerates a malformed or partial activity: missing conversation data yields
  * an event with `"unknown"` in place of the id rather than a throw. Pass `botDisplayName` to have
- * the bot's own mention stripped from the text.
+ * the bot's own mention stripped from the text. Pass `fileSource` to have the first audio file the
+ * user sent carried as `audio`, read on demand (row H-2).
  */
 export function normalizeTeamsActivity(
   activity: unknown,
   botDisplayName?: string,
+  fileSource?: TeamsFileSource,
 ): TeamsMessageEvent {
   const act = (activity ?? {}) as MessageActivityShape;
   const convId = act.conversation?.id ?? "unknown";
@@ -99,16 +105,9 @@ export function normalizeTeamsActivity(
   // EC-4: sender fallback chain.
   const senderId = act.from?.id ?? act.from?.aadObjectId ?? "anonymous";
   const text = stripTeamsMentions(act.text ?? "", botDisplayName);
-  const receivedAt = (() => {
-    if (typeof act.timestamp !== "string") return Date.now();
-    const t = Date.parse(act.timestamp);
-    return Number.isFinite(t) ? t : Date.now();
-  })();
+  const receivedAt = receivedAtOf(act.timestamp);
 
-  const channel: TeamsMessageEvent["channel"] =
-    mapping.topicId !== undefined
-      ? { id: convId, type: mapping.type, topicId: mapping.topicId }
-      : { id: convId, type: mapping.type };
+  const channel = channelOf(convId, mapping);
 
   const teams: TeamsMessageEvent["teams"] = {
     activityId: act.id ?? "unknown",
@@ -120,6 +119,8 @@ export function normalizeTeamsActivity(
     raw: activity,
   };
 
+  const audio = audioOf(act, fileSource);
+
   return {
     id: act.id ?? "unknown",
     platform: "teams",
@@ -130,6 +131,35 @@ export function normalizeTeamsActivity(
     channel,
     text,
     receivedAt,
+    ...(audio === undefined ? {} : { audio }),
     teams,
   };
+}
+
+/** The event's channel: the conversation, with its topic when it is a channel post. */
+function channelOf(
+  convId: string,
+  mapping: { type: "dm" | "group"; topicId?: string },
+): TeamsMessageEvent["channel"] {
+  return mapping.topicId !== undefined
+    ? { id: convId, type: mapping.type, topicId: mapping.topicId }
+    : { id: convId, type: mapping.type };
+}
+
+/** The activity's timestamp in ms since the epoch, or now when it has none that parses. */
+function receivedAtOf(timestamp: string | undefined): number {
+  if (typeof timestamp !== "string") return Date.now();
+  const t = Date.parse(timestamp);
+  return Number.isFinite(t) ? t : Date.now();
+}
+
+/** The deferred audio of the activity's first audio file, read in the file's tenant. */
+function audioOf(act: MessageActivityShape, fileSource: TeamsFileSource | undefined) {
+  if (fileSource === undefined) return undefined;
+  const activityTenantId =
+    act.channelData?.tenant?.id ?? act.conversation?.tenantId ?? fileSource.activityTenantId;
+  return deferTeamsAudio(act.attachments, {
+    ...fileSource,
+    ...(activityTenantId === undefined ? {} : { activityTenantId }),
+  });
 }

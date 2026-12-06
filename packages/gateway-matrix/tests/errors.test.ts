@@ -37,7 +37,7 @@ describe("gateway-matrix EncryptedRoomError", () => {
     expect(e.code).toBe("encrypted_room_unsupported");
     expect(e.detail).toBe("!room:server");
     expect(e.message).toBe(
-      "gateway-matrix: room !room:server is end-to-end encrypted (E2EE deferred to v0.2)",
+      "gateway-matrix: room !room:server is end-to-end encrypted; set opts.encryption to talk in it",
     );
   });
 });

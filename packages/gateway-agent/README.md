@@ -39,7 +39,32 @@ once and then throws `AgentTurnError` (`platform` and SDK `code`, no prompt text
 hooks fire. The lease from `agentFor` is always released. Values in `secrets` are masked from the
 streamed text, including a value split across frames, and again from the final text. The handler
 starts no typing indicator: `GatewayRunner` already shows and renews one.
+
+When the event carries `images`, the handler reads them and sends the agent `{ text, images }`, the
+structured message `Agent.send` of `loopzero-sdk` takes, with each image as base64. It reads at most
+`MAX_INBOUND_IMAGES` (4) images of at most `MAX_INBOUND_IMAGE_BYTES` (5 MiB) each. An image past
+either bound, or one whose `read()` rejects, is left out and named in a bracketed line under the
+prompt, so the model can say what it did not see. Pass `readImages: false` for a model that takes
+no image input: the prompt goes alone and nothing is downloaded.
 `ackEmoji` reacts through `GatewayContext.react` when the context has one (a gateway release that adds it; the 0.20.x context has none). Otherwise pass `adapters` (the list you give `GatewayRunner`) and the reaction goes through the adapter for the event's platform. With neither path the reaction is skipped, a warning naming the gateway version is logged once, and the turn still runs and replies.
+
+`streamReply: true` shows the answer while the model writes it, on an adapter that declares
+`streamingPreview` (Telegram, Slack and Discord do). The first paragraphs go out as one message, and
+that message is edited as more paragraphs arrive, through `ctx.stream()`. It ends as the reply,
+`decorateReply` included, so the person never gets a second copy. Only whole paragraphs are shown,
+because a rendering such as Telegram's drops `**` markers and could not do that to half a word. When
+the final text does not continue what was shown, for example a `decorateReply` that writes above
+the answer, the preview stays as it is and the reply is sent whole after it. A failed or cancelled
+turn leaves the preview as it stood. On any other adapter the reply is sent once, as without the
+option. It reads the SDK's `onDelta` updates; an `onDelta` you pass in `sendOptions` still runs.
+
+`progressChecklist` shows the turn's progress as one list edited in place, through
+`ctx.checklist()`, instead of a message per progress line. Each line becomes a step, the step
+before it is marked done, and the list ends done, failed or cancelled with the turn, before the
+answer goes out as its own message. Without a `progress` function, each tool call is a step named
+after the tool. Pass `{ title, showAfterMs }` to put a line above the steps and to keep a quick
+turn from showing a list at all. On an adapter that cannot edit no progress is shown. Needs
+`loopzero-gateway` 0.3.0.
 
 Around the turn:
 
@@ -47,13 +72,18 @@ Around the turn:
   (`outcome.usage`). It goes out in the same single reply and is masked again. A throw sends the
   undecorated reply. It runs for successful turns only.
 - `onTurnEnd(event, outcome)` runs once per turn, after the reply attempt, with
-  `{ text, failed, code?, usage? }`. `failed` is true for an errored or cancelled run, an
-  unexpected error, or a refused reply. Errors it throws are ignored.
+  `{ text, failed, cancelled?, code?, usage? }`. `failed` is true for an errored run, an
+  unexpected error, or a refused reply. A run that was cancelled (a `/stop`) reports
+  `cancelled: true` and `failed: false`: the partial answer is dropped, no `errorText` is sent and
+  no `AgentTurnError` is thrown. `cancelledText` sets a reply for that case; there is none by
+  default. Errors `onTurnEnd` throws are ignored.
 - `onTurnStart(event, { agent, run })` runs once the run has started. Keep the turn in your own
   registry under the session key (`router.sessionKey(event)`) and a later message for the same
   session can call `run.cancel()` or your SDK's steering on `agent`. Return an unregister function;
   it runs when the turn ends. Delete only if the entry is still yours, since a newer turn on the
   same session may have replaced it.
+  If `onTurnStart` throws, the turn cannot be stopped later, so the handler cancels the run, replies
+  `errorText` and throws `AgentTurnError` with code `turn_start_failed` and the error as `cause`.
 
 ```ts
 const running = new Map<string, RunningTurn>();
@@ -133,6 +163,21 @@ const trigger = createTrigger({
 //   return trigger.handle(request);
 await trigger.idle(); // on shutdown
 ```
+
+### Mapping the payload
+
+By default the agent is given the raw body. `map` replaces it with a text of your own, so the agent reads the three fields that matter in place of a 40 KB payload. `payloadTemplate` builds one from a template: each `{{path.to.field}}` is filled from the JSON body, `.` steps into an object key or an array index, an object or array is written as JSON, and a missing field as nothing.
+
+```ts
+import { createTrigger, payloadTemplate } from "loopzero-gateway-agent";
+
+const trigger = createTrigger({
+  // ...
+  map: payloadTemplate("{{repository.full_name}}: {{head_commit.message}} by {{sender.login}}"),
+});
+```
+
+`map` can also be a function `(body, { headers }) => string | undefined`. Returning `undefined` skips the delivery: `handle` answers 204, no run starts and the delivery id is not remembered. A throw, such as `payloadTemplate` meeting a body that is not JSON, answers 400. The mapped text is still the sender's data and is framed as untrusted like the raw body.
 
 ### `createEventRun(options)`
 

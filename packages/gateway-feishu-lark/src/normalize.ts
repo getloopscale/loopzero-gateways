@@ -5,12 +5,14 @@
  * sits beside `sender` and `message`.
  */
 
-import type { FeishuLarkMessageEvent } from "loopzero-gateway";
+import type { FeishuLarkMessageEvent, InboundAudio } from "loopzero-gateway";
+
+import { deferLarkAudio, type LarkResourceDownload } from "./read-audio.js";
 
 /** What one dispatched event becomes. */
 export type NormalizeResult =
   | { readonly kind: "event"; readonly event: FeishuLarkMessageEvent }
-  /** Not a message for the bot: an app's own message, or one that is not text. */
+  /** Not a message for the bot: an app's own message, or one that is neither text nor audio. */
   | { readonly kind: "skip" }
   /** A message the adapter cannot read, with the reason to log. */
   | { readonly kind: "invalid"; readonly reason: string };
@@ -32,10 +34,18 @@ interface LarkReceive {
 /**
  * Read one dispatched event.
  *
+ * An `audio` message becomes an event with empty `text` and `audio` read on demand, when
+ * `download` says how to read it (row H-2); without it, audio is skipped as before.
+ *
  * @param data what the SDK's dispatcher handed over
  * @param receivedAt the receipt time, ms since epoch
+ * @param download sends the resource request an audio message is read with
  */
-export function normalizeLarkMessage(data: unknown, receivedAt: number): NormalizeResult {
+export function normalizeLarkMessage(
+  data: unknown,
+  receivedAt: number,
+  download?: LarkResourceDownload,
+): NormalizeResult {
   const receive = (typeof data === "object" && data !== null ? data : {}) as LarkReceive;
   const message = receive.message;
   const messageId = message?.message_id;
@@ -43,24 +53,24 @@ export function normalizeLarkMessage(data: unknown, receivedAt: number): Normali
   if (typeof messageId !== "string" || typeof chatId !== "string") {
     return { kind: "invalid", reason: "event has no message id or chat id" };
   }
-  if (receive.sender?.sender_type === "app" || message?.message_type !== "text") {
-    return { kind: "skip" };
-  }
-  const text = textOf(message.content);
-  if (text === undefined) {
+  if (receive.sender?.sender_type === "app") return { kind: "skip" };
+  const content = contentOf(message, messageId, download);
+  if (content === "skip") return { kind: "skip" };
+  if (content === undefined) {
     return { kind: "invalid", reason: `message ${messageId} has content that is not JSON` };
   }
-  const openId = receive.sender?.sender_id?.open_id;
-  const sender = typeof openId === "string" ? openId : "";
+  const { text, audio } = content;
+  const sender = senderOf(receive);
   return {
     kind: "event",
     event: {
       id: messageId,
       platform: "feishu_lark",
       sender: { id: sender },
-      channel: { id: chatId, type: message.chat_type === "p2p" ? "dm" : "group" },
+      channel: { id: chatId, type: message?.chat_type === "p2p" ? "dm" : "group" },
       text,
       receivedAt,
+      ...(audio !== undefined ? { audio } : {}),
       feishu_lark: {
         chatId,
         messageId,
@@ -70,6 +80,31 @@ export function normalizeLarkMessage(data: unknown, receivedAt: number): Normali
       },
     },
   };
+}
+
+/** The sender's `open_id`, or empty when the event names none. */
+function senderOf(receive: LarkReceive): string {
+  const openId = receive.sender?.sender_id?.open_id;
+  return typeof openId === "string" ? openId : "";
+}
+
+/**
+ * The text of a text message, or empty text and the audio of an audio message `download` can
+ * read; `"skip"` for any other message, `undefined` for content that is not JSON.
+ */
+function contentOf(
+  message: LarkMessage | undefined,
+  messageId: string,
+  download: LarkResourceDownload | undefined,
+): { text: string; audio?: InboundAudio } | "skip" | undefined {
+  if (message?.message_type === "text") {
+    const text = textOf(message.content);
+    return text === undefined ? undefined : { text };
+  }
+  if (message?.message_type !== "audio" || download === undefined) return "skip";
+  if (textOf(message.content) === undefined) return undefined;
+  const audio = deferLarkAudio(messageId, message.content, download);
+  return audio === undefined ? "skip" : { text: "", audio };
 }
 
 /** The `text` of a text message's JSON `content`, or `undefined` when it is not JSON. */

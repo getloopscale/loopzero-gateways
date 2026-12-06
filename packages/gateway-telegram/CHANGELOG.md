@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+### Minor Changes
+
+- 86c760f: Receive presses of `callback` buttons. `TelegramAdapter` now sends `callback` buttons (data up to Telegram's 64 bytes, in any chat) and declares them in `capabilities.buttons` with `maxCallbackDataBytes: 64`. A press reaches the handler registered with `onButtonPress`: by itself in polling mode, and through `deliverButtonPress(parseButtonPress(update))` in webhook mode. A press from someone outside `allowedUsers` is dropped. `answerButtonPress(id, { text, alert })` answers it, returning a `SendResult` instead of throwing. `parseButtonPress` reads who pressed, the data, and the chat, topic and message of the button.
+
+## 0.2.0
+
+### Minor Changes
+
+- 31c4c2d: Send `file` attachments through `sendDocument` (any media type, up to 50 MiB, from bytes or a `Blob`), in the same order and caption rule as photos and voice notes, and read a polled message's `document` as `event.files`, downloaded on demand through `getFile` (up to 20 MB). `capabilities.attachments` is now `["image", "audio", "file"]`.
+- 414ebff: Read a polled message's audio file (`message.audio`, a recording or music file sent as audio rather than as a voice note) as `event.audio`, the same field a voice note fills. It is downloaded only when `audio.read()` is called, through `getFile`, up to 20 MB and under the 30 s deadline voice notes use. A file with no media type is labelled `audio/mpeg`. A failed read rejects with an error naming the reason, never the download URL, which holds the bot token, and writes `[telegram] audio not read: <reason>` to stderr.
+- 414ebff: Send `OutboundMessage.buttons` as an inline keyboard: URL buttons, and `web_app` buttons that open a Telegram Mini App in a private chat. The keyboard goes on the last part of a split text and is kept by an edit. A `web_app` button in a group, a `callback` button (the adapter does not receive `callback_query` yet) and buttons with attachments are refused as `buttons_unsupported`; a blank label, a URL that is not absolute or a `web_app` URL that is not HTTPS as `invalid_buttons`, all before any request. `capabilities.buttons` is `{ actionKinds: ["url", "web_app"] }` (#4).
+- fd8af16: Declare `streamingPreview` (one edit a second, 4096 characters a message), so `ctx.stream()` edits a reply in place as it arrives (OC-49). The `loopzero-gateway` peer floor rises to 0.2.0.
+
 ## 0.15.0
 
 ### Minor Changes

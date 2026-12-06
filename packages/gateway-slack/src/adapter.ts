@@ -36,14 +36,35 @@ export type BoltApp = InstanceType<typeof App>;
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type FileUploadCapability,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
+  type SlackMessageEvent,
+  type StreamingPreviewCapability,
+  sendErrorFromHttp,
 } from "loopzero-gateway";
 
 import { mapSlackError } from "./errors.js";
-import { type BoltMessageBody, isMentioned, normalizeSlackEvent } from "./normalize.js";
+import {
+  type BoltMessageBody,
+  isMentioned,
+  normalizeSlackCommand,
+  normalizeSlackEvent,
+  type SlashCommandPayload,
+} from "./normalize.js";
+import { deferSlackFiles, type FileFetch } from "./read-files.js";
 import { refuseAttachments } from "./refuse-attachments.js";
+import {
+  hasAttachments,
+  SLACK_FILE_UPLOAD,
+  type SlackFileClient,
+  SlackUploadError,
+  shareFiles,
+  type UploadFetch,
+  uploadsOf,
+  validateAttachments,
+} from "./send-files.js";
 import { SLACK_MAX_TEXT, splitForSlack } from "./split.js";
 
 /** Construction options for {@link SlackAdapter}. */
@@ -72,6 +93,29 @@ export interface SlackAdapterOptions {
   readonly requireMention?: boolean;
   /** Bolt log level — passed straight to the underlying App. */
   readonly logLevel?: "debug" | "info" | "warn" | "error";
+  /**
+   * Receive the app's slash commands over the same Socket Mode connection. Each one is
+   * acknowledged at once (Slack shows an error after 3 seconds without it) and delivered as an
+   * inbound event whose `text` is the command and its argument (`/ask what time is it`), with
+   * `slack.command` set. Default `false`: an app that registers its own `getApp().command(...)`
+   * listeners keeps them as they were. Each command must also be created in the Slack app's
+   * settings (Slash Commands), with Socket Mode on.
+   */
+  readonly slashCommands?: boolean;
+  /**
+   * The `fetch` used to post a file's bytes to Slack's upload URL and to download an inbound
+   * file. Default: the global `fetch`. A seam for tests.
+   */
+  readonly fetch?: typeof fetch;
+}
+
+/** How {@link SlackAdapter.respondToCommand} shows its reply. */
+export interface CommandResponseOptions {
+  /**
+   * `"ephemeral"` (the default, as Slack's own) shows the reply only to the user who ran the
+   * command; `"in_channel"` shows it to everyone in the channel.
+   */
+  readonly responseType?: "ephemeral" | "in_channel";
 }
 
 /**
@@ -159,6 +203,11 @@ export class SlackAdapter extends BasePlatformAdapter {
           : {}),
       });
       this.app.event("message", async (args: { body: unknown }) => this.handleMessage(args));
+      if (this.opts.slashCommands === true) {
+        this.app.command(/.*/, async (args) =>
+          this.handleCommand(args as unknown as BoltCommandArgs),
+        );
+      }
       await this.app.start();
       // D277: cache botUserId via auth.test for loop guard.
       const auth = await this.app.client.auth.test();
@@ -223,7 +272,7 @@ export class SlackAdapter extends BasePlatformAdapter {
   }
 
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.sendText(out);
+    return hasAttachments(out) ? this.sendFiles(out) : this.sendText(out);
   }
 
   private async sendText(out: OutboundMessage): Promise<SendResult> {
@@ -250,8 +299,78 @@ export class SlackAdapter extends BasePlatformAdapter {
     return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
   }
 
+  /** Slack shares images, audio clips and files through its external upload flow. */
+  override readonly supportsAttachments = true;
+
+  protected override readonly attachmentKinds = ["image", "audio"] as const;
+
+  /** Any media type, up to 1 GB. */
+  override readonly fileUpload: FileUploadCapability = SLACK_FILE_UPLOAD;
+
+  /**
+   * Upload the attachments, then share them. Text that fits one message introduces them as the
+   * share's `initial_comment`; longer text is posted first, as a text send is, and the files follow
+   * with no comment. The share carries no message `ts`, so a send whose text rode as the comment
+   * answers no `messageId`; one whose text was posted first answers the last text part's `ts`.
+   */
+  private async sendFiles(out: OutboundMessage): Promise<SendResult> {
+    const refusal = this.refuseFileSend(out);
+    if (refusal !== undefined) return refusal;
+    const uploads = await uploadsOf(out.attachments ?? []);
+    if (!Array.isArray(uploads)) return uploads;
+    const parts = out.text.length === 0 ? [] : splitForSlack(out.text);
+    const posted = parts.length > 1 ? await this.sendText(out) : undefined;
+    if (posted !== undefined && !posted.ok) return posted;
+    const shared = await this.share(out, uploads, parts.length === 1 ? parts[0] : undefined);
+    if (shared !== undefined) return shared;
+    return {
+      ok: true,
+      ...(posted?.messageId !== undefined ? { messageId: posted.messageId } : {}),
+    };
+  }
+
+  /** The local refusal of an attachment send: a list Slack cannot take, then `not_connected`. */
+  private refuseFileSend(out: OutboundMessage): SendResult | undefined {
+    const refusal = validateAttachments(out.attachments);
+    if (refusal !== undefined) return refusal;
+    if (this.app === undefined || !this.connected) {
+      return { ok: false, error: { code: "not_connected", message: "adapter not connected" } };
+    }
+    return undefined;
+  }
+
+  /** Upload and share the files; the mapped failure, or `undefined` once they are shared. */
+  private async share(
+    out: OutboundMessage,
+    uploads: Exclude<Awaited<ReturnType<typeof uploadsOf>>, SendResult>,
+    comment: string | undefined,
+  ): Promise<SendResult | undefined> {
+    try {
+      await shareFiles(
+        this.app?.client as unknown as SlackFileClient,
+        out,
+        uploads,
+        comment,
+        (this.opts.fetch ?? fetch) as unknown as UploadFetch,
+      );
+      return undefined;
+    } catch (err) {
+      return err instanceof SlackUploadError ? err.result : mapSlackError(err);
+    }
+  }
+
   /** Slack edits a sent message's text through `chat.update`. */
   override readonly supportsEdit = true;
+
+  /**
+   * A streamed reply is previewed by editing one message with `chat.update`, a Tier 3 method
+   * (about 50 calls a minute), so previews are spaced 1.5 s apart. One edit carries up to
+   * `SLACK_MAX_TEXT` characters, the size `splitForSlack` keeps in one part.
+   */
+  override readonly streamingPreview: StreamingPreviewCapability = {
+    minUpdateIntervalMs: 1500,
+    maxCharsPerMessage: () => SLACK_MAX_TEXT,
+  };
 
   /**
    * Replace the text of a message this app sent, through `chat.update` with its `ts`.
@@ -365,6 +484,43 @@ export class SlackAdapter extends BasePlatformAdapter {
     });
     if (event === undefined) return;
     this.rememberThread(event);
+    const media = deferSlackFiles(
+      (args.body as BoltMessageBody).event?.files,
+      this.opts.botToken,
+      (this.opts.fetch ?? fetch) as unknown as FileFetch,
+    );
+    try {
+      await this.handler({ ...event, ...media });
+    } catch (err) {
+      process.stderr.write(
+        `[slack-adapter] handler threw: ${err instanceof Error ? err.message : String(err)}\n`,
+      );
+    }
+  }
+
+  /**
+   * Acknowledge a slash command, then hand it to the subscribed handler as an inbound event. The
+   * acknowledgement comes first and carries no text: the reply is whatever the handler sends.
+   */
+  private async handleCommand(args: BoltCommandArgs): Promise<void> {
+    try {
+      await args.ack();
+    } catch (err) {
+      process.stderr.write(
+        `[slack-adapter] slash command ack failed: ${err instanceof Error ? err.message : String(err)}\n`,
+      );
+      return;
+    }
+    if (this.handler === undefined) return;
+    let event: SlackMessageEvent;
+    try {
+      event = normalizeSlackCommand(args.command, Date.now());
+    } catch (err) {
+      process.stderr.write(
+        `[slack-adapter] slash command dropped: ${err instanceof Error ? err.message : String(err)}\n`,
+      );
+      return;
+    }
     try {
       await this.handler(event);
     } catch (err) {
@@ -372,6 +528,49 @@ export class SlackAdapter extends BasePlatformAdapter {
         `[slack-adapter] handler threw: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
+  }
+
+  /**
+   * Answer a slash command through its `response_url`, which works in every channel the command
+   * was run in, including one the bot is not a member of, where `sendMessage` is refused
+   * (`permission_denied`, Slack's `not_in_channel`). Slack accepts 5 responses per command, for 30
+   * minutes.
+   *
+   * Never throws on a platform error. Refuses with no request: `not_a_command` for an event that
+   * is not a slash command, `invalid_response_url` for a URL that is not `https://hooks.slack.com`,
+   * and `empty_text`. An HTTP refusal (Slack answers `expired_url` or `used_url` in the body) maps
+   * as `sendErrorFromHttp` maps its status; a request with no answer is `network_error`. The
+   * result carries no `messageId`: a response is not a message this adapter can edit.
+   */
+  async respondToCommand(
+    event: GatewayMessageEvent,
+    text: string,
+    opts: CommandResponseOptions = {},
+  ): Promise<SendResult> {
+    const target = commandResponseUrl(event, text);
+    if (typeof target !== "string") return target;
+    let response: Response;
+    try {
+      response = await fetch(target, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text, response_type: opts.responseType ?? "ephemeral" }),
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        error: {
+          code: "network_error",
+          message: `slash command response failed: ${err instanceof Error ? err.message : String(err)}`,
+        },
+      };
+    }
+    if (response.ok) return { ok: true };
+    const body = (await response.text().catch(() => "")).slice(0, 200);
+    return sendErrorFromHttp(response.status, `slash command response refused: ${body}`, {
+      retryAfter: response.headers.get("retry-after") ?? undefined,
+      platformCode: body.length > 0 ? body : undefined,
+    });
   }
 
   /**
@@ -384,7 +583,8 @@ export class SlackAdapter extends BasePlatformAdapter {
     event: GatewayMessageEvent,
   ): Promise<"ok" | "no_handler" | "handler_threw"> {
     if (!this.passesMentionGate(event)) return "ok";
-    this.rememberThread(event);
+    // A slash command has no message to set a typing status on.
+    if (event.platform !== "slack" || event.slack.command === undefined) this.rememberThread(event);
     return this.runHandler(this.handler, this.withAddressed(event));
   }
 
@@ -403,6 +603,8 @@ export class SlackAdapter extends BasePlatformAdapter {
   private passesMentionGate(event: GatewayMessageEvent): boolean {
     if (!(this.opts.requireMention ?? true)) return true;
     if (event.channel.type !== "group" || this.botUserId === undefined) return true;
+    // A slash command is addressed to the app by the user who typed it.
+    if (event.platform === "slack" && event.slack.command !== undefined) return true;
     const raw = event.platform === "slack" ? event.slack.raw : undefined;
     const channelType = (raw as BoltMessageBody | undefined)?.event?.channel_type;
     if (channelType !== undefined && channelType !== "channel") return true;
@@ -428,4 +630,47 @@ function editPartsRefusal(partCount: number): SendResult {
     };
   }
   return { ok: false, error: { code: "empty_text", message: "text reduced to zero parts" } };
+}
+
+/** What a Bolt `app.command` listener receives that this adapter uses. */
+interface BoltCommandArgs {
+  readonly command: SlashCommandPayload;
+  readonly ack: () => Promise<void>;
+}
+
+/** Whether `url` is a Slack response URL, the only place a command response may be posted. */
+function isSlackResponseUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.hostname === "hooks.slack.com";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The `response_url` a command response goes to, or the refusal that stops it before any request:
+ * `not_a_command`, `invalid_response_url` or `empty_text`.
+ */
+function commandResponseUrl(event: GatewayMessageEvent, text: string): string | SendResult {
+  const command = event.platform === "slack" ? event.slack.command : undefined;
+  if (command === undefined) {
+    return {
+      ok: false,
+      error: { code: "not_a_command", message: "the event is not a Slack slash command" },
+    };
+  }
+  if (!isSlackResponseUrl(command.responseUrl)) {
+    return {
+      ok: false,
+      error: {
+        code: "invalid_response_url",
+        message: "the command's response_url is not an https://hooks.slack.com URL",
+      },
+    };
+  }
+  if (text.length === 0) {
+    return { ok: false, error: { code: "empty_text", message: "text is empty" } };
+  }
+  return command.responseUrl;
 }

@@ -1,109 +1,177 @@
 /**
- * `RaftAdapter` — `BasePlatformAdapter` over the Raft CLI wake bridge.
+ * `RaftAdapter` — `BasePlatformAdapter` over `raft agent bridge`, the Raft CLI's wake-hint client.
  *
- * The adapter owns one long-running `raft wake --json` child: each JSON line it prints is a wake
- * of the agent from Raft and becomes one event. A reply runs `raft reply --to <conversation>`
- * with the text on stdin and succeeds on exit code 0. The CLI holds its own Raft login, so the
- * adapter carries no secret.
+ * `connect()` opens a wake endpoint on an ephemeral 127.0.0.1 port and starts
+ * `raft [--profile <p>] agent bridge [--expected-agent <id>] --wake-adapter wake-channel
+ * --wake-channel-endpoint <endpoint>` with a fresh per-process token in `RAFT_CHANNEL_TOKEN`. Each
+ * authenticated, content-free wake hint the bridge delivers becomes one event, once per wake id in
+ * 24 hours. A wake carries no message: the event's text tells the agent how to read what is
+ * pending with the CLI. A reply runs `raft [--profile <p>] message send --target <target> --json`
+ * with the text on stdin. The CLI holds its own Raft login, so the adapter carries no secret.
  *
  * @public
  */
 
 import { spawn as nodeSpawn } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import {
   BasePlatformAdapter,
+  channelConfigReaders,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
-  SeenIds,
   type SendResult,
 } from "loopzero-gateway";
 
 import { refuseAttachments } from "./refuse-attachments.js";
+import { runMessageSend } from "./send.js";
 import type { RaftAdapterOptions, RaftChild, RaftSpawn } from "./types.js";
-import { parseRaftWake } from "./wake.js";
+import { isRaftSendTarget, type WakeHint, WakeReplayGuard, wakeEvent } from "./wake.js";
+import { startWakeServer, type WakeOutcome, type WakeServer } from "./wake-server.js";
 
 const LABEL = "gateway-raft";
 const DEFAULT_REPLY_TIMEOUT_MS = 30_000;
+/** A Raft CLI profile slug; anything else could not have been created by `--profile-slug`. */
+const PROFILE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
-const defaultSpawn: RaftSpawn = (command, args) =>
-  nodeSpawn(command, [...args], { stdio: ["pipe", "pipe", "pipe"] });
+const { invalid } = channelConfigReaders("gateway-raft");
+
+const defaultSpawn: RaftSpawn = (command, args, options) =>
+  nodeSpawn(command, [...args], { env: options.env, stdio: ["pipe", "pipe", "pipe"] });
+
+function log(line: string): void {
+  process.stderr.write(`[${LABEL}] ${line}\n`);
+}
 
 /**
  * Raft External Agent adapter.
  *
- * `connect()` starts the wake child and answers `true` once the process has started, `false` when
- * the CLI cannot be run. If the child exits later the adapter is disconnected and `sendMessage`
- * answers `not_connected`; call `connect()` again to resume.
+ * `connect()` answers `true` once the wake endpoint listens and the bridge process has started,
+ * and `false` when either fails. If the bridge exits later the adapter is disconnected and
+ * `sendMessage` answers `not_connected`; call `connect()` again to resume.
  *
  * @public
  */
 export class RaftAdapter extends BasePlatformAdapter {
   readonly platform = "raft" as const;
   private readonly command: string;
+  private readonly profile: string | undefined;
   private readonly spawnFn: RaftSpawn;
   private readonly opts: RaftAdapterOptions;
+  private readonly now: () => number;
+  private readonly replay: WakeReplayGuard;
+  private readonly runtimeSession = randomUUID();
   private handler: ((event: GatewayMessageEvent) => Promise<void>) | undefined;
-  private wake: RaftChild | undefined;
+  private bridge: RaftChild | undefined;
+  private server: WakeServer | undefined;
   private connected = false;
-  /** Wakes run one after another, in the order Raft printed them. */
+  /** Wakes run one after another, in the order the bridge delivered them. */
   private queue: Promise<void> = Promise.resolve();
-  private readonly seen = new SeenIds();
 
   constructor(opts: RaftAdapterOptions = {}) {
     super();
+    if (opts.profile !== undefined && !PROFILE_SLUG.test(opts.profile)) {
+      throw invalid("profile", "a Raft profile slug (letters, digits, '.', '_' or '-')");
+    }
+    if (opts.expectedAgentId !== undefined && !/^\S+$/.test(opts.expectedAgentId)) {
+      throw invalid("expectedAgentId", "a Raft agent id with no whitespace");
+    }
     this.opts = opts;
     this.command = opts.command ?? "raft";
+    this.profile = opts.profile;
     this.spawnFn = opts.spawn ?? defaultSpawn;
+    this.now = opts.now ?? Date.now;
+    this.replay = new WakeReplayGuard(this.now);
+  }
+
+  /** `--profile <p>` when a profile is configured; otherwise the CLI reads `RAFT_PROFILE`. */
+  private profileArgs(): string[] {
+    return this.profile === undefined ? [] : ["--profile", this.profile];
   }
 
   async connect(): Promise<boolean> {
     if (this.connected) return true;
-    const child = this.spawnFn(this.command, this.opts.wakeArgs ?? ["wake", "--json"]);
-    const started = await new Promise<boolean>((resolve) => {
-      child.on("error", (err) => {
-        process.stderr.write(`[${LABEL}] ${this.command} failed: ${err.message}\n`);
-        if (this.wake === child) this.drop();
-        resolve(false);
+    const token = randomBytes(32).toString("hex");
+    let server: WakeServer;
+    try {
+      server = await startWakeServer({
+        token,
+        runtimeSession: this.runtimeSession,
+        sink: (hint) => this.accept(hint),
+        log,
       });
-      child.on("close", (code) => {
-        if (this.wake === child) this.drop();
-        process.stderr.write(`[${LABEL}] wake bridge exited with ${String(code)}\n`);
-        resolve(false);
-      });
-      // A process that spawned has no error within this tick; an absent binary reports ENOENT
-      // asynchronously, so give that event one macrotask before calling it started.
-      setTimeout(() => resolve(true), 50);
-    });
-    if (!started) return false;
-    this.wake = child;
+    } catch (err) {
+      log(`wake endpoint failed to listen: ${err instanceof Error ? err.message : String(err)}`);
+      return false;
+    }
+    const args = [
+      ...this.profileArgs(),
+      "agent",
+      "bridge",
+      ...(this.opts.expectedAgentId === undefined
+        ? []
+        : ["--expected-agent", this.opts.expectedAgentId]),
+      "--wake-adapter",
+      "wake-channel",
+      "--wake-channel-endpoint",
+      server.endpoint,
+    ];
+    const child = await this.startBridge(args, token);
+    if (child === undefined) {
+      server.close();
+      return false;
+    }
+    this.server = server;
+    this.bridge = child;
     this.connected = true;
-    child.stderr.on("data", () => undefined);
-    let buffer = "";
-    child.stdout.setEncoding("utf8");
-    child.stdout.on("data", (chunk: string) => {
-      buffer += chunk;
-      let nl = buffer.indexOf("\n");
-      while (nl >= 0) {
-        const line = buffer.slice(0, nl).trim();
-        buffer = buffer.slice(nl + 1);
-        if (line !== "") this.enqueue(line);
-        nl = buffer.indexOf("\n");
-      }
+    child.on("close", (code) => {
+      if (this.bridge !== child) return;
+      log(`agent bridge exited with ${String(code)}; call connect() again to resume`);
+      this.drop();
     });
     return true;
   }
 
+  /** The started bridge, or `undefined` when the CLI could not be run. */
+  private startBridge(args: readonly string[], token: string): Promise<RaftChild | undefined> {
+    let child: RaftChild;
+    try {
+      child = this.spawnFn(this.command, args, {
+        env: { ...process.env, RAFT_CHANNEL_TOKEN: token },
+      });
+    } catch (err) {
+      log(`${this.command} failed to start: ${err instanceof Error ? err.message : String(err)}`);
+      return Promise.resolve(undefined);
+    }
+    // The bridge's own diagnostics go to stderr; its stdout is drained so it never blocks.
+    child.stdout.resume();
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk: string) => {
+      const line = chunk.trim();
+      if (line !== "") log(`agent bridge: ${line.slice(0, 500)}`);
+    });
+    return new Promise((resolve) => {
+      child.on("spawn", () => resolve(child));
+      child.on("error", (err) => {
+        log(`${this.command} failed: ${err.message}`);
+        if (this.bridge === child) this.drop();
+        resolve(undefined);
+      });
+    });
+  }
+
   async disconnect(): Promise<void> {
-    const child = this.wake;
+    const child = this.bridge;
     this.drop();
     child?.kill("SIGTERM");
     await this.queue;
   }
 
   private drop(): void {
-    this.wake = undefined;
+    this.bridge = undefined;
     this.connected = false;
+    this.server?.close();
+    this.server = undefined;
   }
 
   onInbound(handler: (event: GatewayMessageEvent) => Promise<void>): () => void {
@@ -120,6 +188,29 @@ export class RaftAdapter extends BasePlatformAdapter {
     return this.runHandler(this.handler, event);
   }
 
+  /**
+   * Decide one authenticated hint. A replay inside 24 hours is acknowledged and not handled; with
+   * no handler, or while stopping, the hint is refused and not remembered, so the bridge's retry
+   * is handled. An accepted hint is queued and answered at once: the bridge does not wait for the
+   * agent's turn.
+   */
+  private accept(hint: WakeHint): WakeOutcome {
+    if (!this.connected) return "stopping";
+    const handler = this.handler;
+    if (handler === undefined) return "no_handler";
+    if (!this.replay.claim(hint.eventId)) return "duplicate";
+    const event = wakeEvent(hint, {
+      command: this.command,
+      ...(this.profile === undefined ? {} : { profile: this.profile }),
+      receivedAt: this.now(),
+    });
+    this.queue = this.queue.then(async () => {
+      const outcome = await this.runHandler(this.handler, event);
+      if (outcome === "handler_threw") log(`handler threw on wake ${hint.eventId}`);
+    });
+    return "accepted";
+  }
+
   async sendMessage(out: OutboundMessage): Promise<SendResult> {
     return refuseAttachments(out) ?? this.sendText(out);
   }
@@ -128,64 +219,19 @@ export class RaftAdapter extends BasePlatformAdapter {
     const refused = this.refuseUnsendable(out, {
       className: "RaftAdapter",
       connected: this.connected,
-      channel: { valid: (id) => id !== "", message: "channel.id must be a Raft conversation id" },
+      channel: {
+        valid: isRaftSendTarget,
+        message:
+          "channel.id must be a Raft send target: #channel, #channel:<thread>, dm:@peer or dm:@peer:<thread>",
+      },
     });
     if (refused !== undefined) return refused;
-    return this.reply(out.channel.id, this.outboundText(out));
-  }
-
-  private reply(conversation: string, text: string): Promise<SendResult> {
-    const args = this.opts.replyArgs?.(conversation) ?? ["reply", "--to", conversation];
-    const timeoutMs = this.opts.replyTimeoutMs ?? DEFAULT_REPLY_TIMEOUT_MS;
-    return new Promise<SendResult>((resolve) => {
-      let child: RaftChild;
-      let stderr = "";
-      let done = false;
-      const finish = (result: SendResult): void => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        resolve(result);
-      };
-      const fail = (message: string): void =>
-        finish({ ok: false, error: { code: "raft_send_failed", message } });
-      const timer = setTimeout(() => {
-        child?.kill("SIGTERM");
-        fail(`raft reply timed out after ${timeoutMs} ms`);
-      }, timeoutMs);
-      try {
-        child = this.spawnFn(this.command, args);
-      } catch (err) {
-        fail(err instanceof Error ? err.message : String(err));
-        return;
-      }
-      child.on("error", (err) => fail(err.message));
-      child.stderr.setEncoding("utf8");
-      child.stderr.on("data", (c: string) => {
-        if (stderr.length < 500) stderr += c;
-      });
-      child.on("close", (code) =>
-        code === 0
-          ? finish({ ok: true, messageId: "" }) // the CLI prints no message id
-          : fail(`raft reply exited with ${String(code)}${stderr ? `: ${stderr.trim()}` : ""}`),
-      );
-      child.stdin.on("error", (err) => fail(err.message));
-      child.stdin.end(text);
+    return runMessageSend({
+      spawn: this.spawnFn,
+      command: this.command,
+      args: [...this.profileArgs(), "message", "send", "--target", out.channel.id, "--json"],
+      text: this.outboundText(out),
+      timeoutMs: this.opts.replyTimeoutMs ?? DEFAULT_REPLY_TIMEOUT_MS,
     });
-  }
-
-  private enqueue(line: string): void {
-    this.queue = this.queue.then(() => this.handleLine(line));
-  }
-
-  private async handleLine(line: string): Promise<void> {
-    const event = parseRaftWake(line);
-    if (event === undefined) {
-      process.stderr.write(`[${LABEL}] dropped a wake line that is not a usable wake\n`);
-      return;
-    }
-    if (!this.seen.add(event.id)) return;
-    const outcome = await this.runHandler(this.handler, event);
-    if (outcome === "handler_threw") process.stderr.write(`[${LABEL}] handler threw\n`);
   }
 }

@@ -302,8 +302,21 @@ describe.each(ADAPTERS)("PlatformAdapter conformance — $platform", ({ platform
   }, 30_000);
 });
 
-/** Every adapter but Telegram, the one whose platform send takes images (B-674). */
-const REFUSING_ATTACHMENTS = ADAPTERS.filter(({ platform }) => platform !== "telegram");
+/**
+ * Every adapter but the six whose platform sends take attachments (B-674). Each of those tests its
+ * own refusals (a kind it does not send, a malformed list) in its package's suite.
+ */
+const SENDING_ATTACHMENTS: readonly string[] = [
+  "discord",
+  "matrix",
+  "mattermost",
+  "slack",
+  "telegram",
+  "x",
+];
+const REFUSING_ATTACHMENTS = ADAPTERS.filter(
+  ({ platform }) => !SENDING_ATTACHMENTS.includes(platform),
+);
 
 describe.each(REFUSING_ATTACHMENTS)("attachment refusal — $platform", ({ platform, make }) => {
   it("refuses an outbound with an image as attachments_unsupported with no platform call", async () => {

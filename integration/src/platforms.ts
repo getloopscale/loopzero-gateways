@@ -206,9 +206,9 @@ credential: WECHAT_TOKEN :: The server-URL verification token you chose, used fo
 target: WECHAT_TEST_OPENID :: The OpenID of a follower who messaged the account in the last 48 hours :: The \`FromUserName\` of one webhook delivery, or the follower list API
 caveat: Inbound needs a public HTTPS server URL, so the suite checks the token exchange and one send. WeChat refuses a customer-service send to a user outside the 48-hour window (wechat_send_failed). The account's IP allow-list must include the machine running the suite.`,
   `raft :: Raft :: connection
-credential: RAFT_CLI_PATH :: Path to the Raft CLI, logged in to a Raft account :: Install the CLI (openclaw plugins install @openclaw/raft documents the Raft side) and log in
-target: RAFT_TEST_CONVERSATION :: The conversation the suite replies to :: The \`conversation\` (or \`from\`) of one wake the CLI prints
-caveat: The wire contract of the CLI (wake lines, reply command) is an assumption. Receiving needs someone to wake the agent from Raft while the suite waits.`,
+credential: RAFT_CLI_PATH :: Path to the Raft CLI, logged in to a Raft External Agent (set RAFT_PROFILE to pick a profile) :: Install the CLI from docs.raft.build and sign in
+target: RAFT_TEST_CONVERSATION :: The Raft send target the suite replies to, such as \`#general\` or \`dm:@alice\` :: The channel or DM the External Agent is in
+caveat: The bridge's token header, routes and payloads come from OpenClaw's source, not Raft's docs. Receiving needs someone to wake the agent from Raft while the suite waits.`,
   `wecom :: WeCom :: webhook
 credential: WECOM_CORP_ID :: The WeCom corp id :: work.weixin.qq.com admin console → My Enterprise → Enterprise Info
 credential: WECOM_CORP_SECRET :: The self-built application's Secret, exchanged for an access token :: Application Management → the application's page

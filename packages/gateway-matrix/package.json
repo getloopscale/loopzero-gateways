@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-matrix",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Matrix protocol platform adapter for loopzero-gateway. ADRs D413-D421.",
   "license": "Apache-2.0",
   "repository": {
@@ -42,17 +42,22 @@
     "test:mutation": "stryker run"
   },
   "peerDependencies": {
-    "loopzero-gateway": ">=0.1.0 <1.0.0",
+    "indexeddbshim": "^19.0.0",
+    "loopzero-gateway": ">=0.2.0 <1.0.0",
     "matrix-js-sdk": "^32.0.0 || ^42.0.0"
   },
   "peerDependenciesMeta": {
     "matrix-js-sdk": {
+      "optional": true
+    },
+    "indexeddbshim": {
       "optional": true
     }
   },
   "devDependencies": {
     "@stryker-mutator/core": "10",
     "@stryker-mutator/vitest-runner": "10",
+    "indexeddbshim": "^19.0.8",
     "loopzero-gateway": "workspace:*",
     "loopzero-sdk": "^0.1.0",
     "matrix-js-sdk": "^42.2.0",

@@ -6,6 +6,10 @@
  * @internal
  */
 
+import type { InboundAudio } from "loopzero-gateway";
+
+import type { CloudMediaSource } from "./backend/cloud/read-media.js";
+
 /**
  * Sentinel runtime export — prevents rollup-plugin-dts from treating this
  * file as a pure-types module (workaround for a bundler quirk with deeply
@@ -42,8 +46,13 @@ export interface WhatsAppInboundEvent {
    * Optional because the Cloud backend has no JID to report; it addresses recipients by phone.
    */
   readonly channelJid?: string;
-  /** Plain-text body (already filtered by EC-4 — text-only in v1). */
+  /** Plain-text body; empty for an audio message. */
   readonly text: string;
+  /**
+   * The audio of a voice note or audio file, read on demand (row H-2). Absent on a text message,
+   * and on a backend that cannot read audio.
+   */
+  readonly audio?: InboundAudio;
   /** Receipt timestamp (ms since epoch). */
   readonly receivedAt: number;
   /**
@@ -181,6 +190,13 @@ export interface WhatsAppBackend {
    * than deliver every number's messages.
    */
   readonly phoneNumberId?: string;
+  /**
+   * Cloud only: where an inbound audio message's bytes are read from, with the access token held
+   * inside. `WhatsAppAdapter.toDeliverableEvents` reads it so an envelope a route hands over
+   * carries `event.audio` as the backend's own webhook path does. Absent on a backend that reads
+   * no Cloud media; audio messages are then skipped, as before.
+   */
+  readonly mediaSource?: CloudMediaSource;
   /**
    * Make the backend usable, and report whether it is.
    *
