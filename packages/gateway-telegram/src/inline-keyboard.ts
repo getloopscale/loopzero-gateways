@@ -13,17 +13,24 @@ import type {
   SendResult,
 } from "loopzero-gateway";
 
-/**
- * What this adapter renders: URL buttons and `web_app` buttons. `callback` is left out on purpose:
- * the adapter does not receive `callback_query` updates yet, so a pressed callback button would
- * reach nobody. Telegram documents no row or per-row limit, so none is declared.
- */
-export const TELEGRAM_BUTTONS: ButtonCapability = { actionKinds: ["url", "web_app"] };
+/** Telegram's limit on `callback_data`: 1 to 64 bytes. */
+export const TELEGRAM_MAX_CALLBACK_DATA_BYTES = 64;
 
-/** One Bot API `InlineKeyboardButton`, in the two shapes this adapter sends. */
+/**
+ * What this adapter renders: URL buttons, `web_app` buttons and `callback` buttons, whose press
+ * reaches the app's `onButtonPress` handler. Telegram documents no row or per-row limit, so none
+ * is declared.
+ */
+export const TELEGRAM_BUTTONS: ButtonCapability = {
+  actionKinds: ["url", "web_app", "callback"],
+  maxCallbackDataBytes: TELEGRAM_MAX_CALLBACK_DATA_BYTES,
+};
+
+/** One Bot API `InlineKeyboardButton`, in the three shapes this adapter sends. */
 type InlineKeyboardButton =
   | { readonly text: string; readonly url: string }
-  | { readonly text: string; readonly web_app: { readonly url: string } };
+  | { readonly text: string; readonly web_app: { readonly url: string } }
+  | { readonly text: string; readonly callback_data: string };
 
 /** The `reply_markup` option of a send or an edit. */
 export interface InlineKeyboardMarkup {
@@ -72,6 +79,25 @@ function webAppButton(
   return { text: label, web_app: { url } };
 }
 
+/** A callback button, or the refusal of data that is empty or over Telegram's limit. */
+function callbackButton(
+  label: string,
+  data: unknown,
+  at: string,
+): InlineKeyboardButton | SendResult {
+  if (typeof data !== "string" || data === "") {
+    return refusal("invalid_buttons", `the callback data of ${at} is empty`);
+  }
+  const bytes = new TextEncoder().encode(data).length;
+  if (bytes > TELEGRAM_MAX_CALLBACK_DATA_BYTES) {
+    return refusal(
+      "invalid_buttons",
+      `the callback data of ${at} is ${bytes} bytes, over Telegram's ${TELEGRAM_MAX_CALLBACK_DATA_BYTES}`,
+    );
+  }
+  return { text: label, callback_data: data };
+}
+
 /** The Bot API button for `button`, or the refusal that keeps it from being sent. */
 function toInlineButton(
   button: OutboundButton,
@@ -88,7 +114,7 @@ function toInlineButton(
     case "web_app":
       return webAppButton(button.label, action.url, at, channelType);
     case "callback":
-      return refusal("buttons_unsupported", "telegram adapter cannot send a callback button");
+      return callbackButton(button.label, action.data, at);
     default:
       return refusal("invalid_buttons", `${at} has no known action kind`);
   }
@@ -115,8 +141,8 @@ function keyboardRow(
 /**
  * The `reply_markup` for `out.buttons`, `{}` when it carries none, or the refusal of the first
  * button that cannot be sent: an empty row, a blank label, a URL that is not absolute, a `web_app`
- * URL that is not HTTPS or outside a private chat, a `callback` button, or buttons together with
- * attachments (a media group takes no keyboard).
+ * URL that is not HTTPS or outside a private chat, callback data that is empty or over 64 bytes,
+ * or buttons together with attachments (a media group takes no keyboard).
  */
 export function inlineKeyboardOf(
   out: OutboundMessage,
