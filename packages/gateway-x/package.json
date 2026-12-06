@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-x",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "X (Twitter) adapter for loopzero-gateway: mentions of the bot account in, public replies with images, GIFs and MP4 video out, over the X API v2.",
   "license": "Apache-2.0",
   "repository": {

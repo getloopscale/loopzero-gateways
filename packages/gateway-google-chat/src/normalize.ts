@@ -6,6 +6,12 @@
 
 import type { GoogleChatMessageEvent } from "loopzero-gateway";
 
+import {
+  deferChatAudio,
+  type GoogleChatAttachment,
+  type GoogleChatMediaRequest,
+} from "./read-audio.js";
+
 /** The fields of a Chat interaction event this package reads. Everything else stays in `raw`. */
 export interface GoogleChatEventBody {
   readonly type?: string;
@@ -16,21 +22,26 @@ export interface GoogleChatEventBody {
     readonly text?: string;
     readonly argumentText?: string;
     readonly thread?: { readonly name?: string };
+    /** User-uploaded attachments. */
+    readonly attachment?: ReadonlyArray<GoogleChatAttachment>;
   };
 }
 
 /**
- * Build the event for one Chat interaction, or `undefined` when it is not a message with text.
+ * Build the event for one Chat interaction, or `undefined` when it is not a message with text,
+ * nor one with uploaded audio that `mediaRequest` can read.
  *
  * `argumentText` (the text without the app's @mention) wins over `text` when it holds anything
- * after trimming.
+ * after trimming. The first uploaded `audio/*` attachment becomes `audio`, read on demand (row H-2).
  *
  * @param body - the parsed request body Chat posted
  * @param receivedAt - when the adapter read it, in ms since the epoch
+ * @param mediaRequest - sends a media download with the app's access token
  */
 export function chatEventToMessageEvent(
   body: GoogleChatEventBody,
   receivedAt: number,
+  mediaRequest?: GoogleChatMediaRequest,
 ): GoogleChatMessageEvent | undefined {
   if (body.type !== "MESSAGE") return undefined;
   const { message, space, user } = body;
@@ -41,7 +52,9 @@ export function chatEventToMessageEvent(
   if (messageName === undefined || spaceName === undefined || senderId === undefined) {
     return undefined;
   }
-  if (text === "") return undefined;
+  const audio =
+    mediaRequest === undefined ? undefined : deferChatAudio(message?.attachment, mediaRequest);
+  if (text === "" && audio === undefined) return undefined;
   return {
     id: messageName,
     platform: "google_chat",
@@ -49,6 +62,7 @@ export function chatEventToMessageEvent(
     channel: { id: spaceName, type: isDirectMessage(space) ? "dm" : "group" },
     text,
     receivedAt,
+    ...(audio === undefined ? {} : { audio }),
     google_chat: chatFields(body, messageName, spaceName),
   };
 }

@@ -34,6 +34,12 @@ export interface MailboxStatus {
 }
 
 export interface IImapClient {
+  /**
+   * Called once when an open connection ends without `disconnect()` having been called: a reset,
+   * a timeout, the server closing it. `cause` is the last error the connection reported, if any.
+   * Registered before `connect()`.
+   */
+  onConnectionLost(listener: (cause: Error | undefined) => void): void;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   /** Capability check — does the server advertise IDLE? */
@@ -71,19 +77,39 @@ export interface IImapClient {
 export class ImapClient implements IImapClient {
   private client: ImapFlow | undefined;
   private idleAbort: AbortController | undefined;
+  private lostListener: ((cause: Error | undefined) => void) | undefined;
+  /** Set by `disconnect()`, so the close it causes is not reported as a loss. */
+  private closing = false;
 
   constructor(private readonly config: ImapClientConfig) {}
 
+  onConnectionLost(listener: (cause: Error | undefined) => void): void {
+    this.lostListener = listener;
+  }
+
   async connect(): Promise<void> {
-    this.client = new ImapFlow({
+    const client = new ImapFlow({
       host: this.config.host,
       port: this.config.port,
       secure: this.config.secure,
       auth: this.config.auth,
       logger: false,
     });
-    await this.client.connect();
-    await this.client.mailboxOpen("INBOX");
+    this.client = client;
+    let lastError: Error | undefined;
+    // ImapFlow emits `error` for a failure on an open connection and then closes it. Without a
+    // listener, Node throws the event and the process ends; the error is kept as the loss's cause.
+    client.on("error", (err: Error) => {
+      lastError = err;
+    });
+    let opened = false;
+    client.on("close", () => {
+      if (!opened || this.closing) return;
+      this.lostListener?.(lastError);
+    });
+    await client.connect();
+    await client.mailboxOpen("INBOX");
+    opened = true;
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -167,6 +193,7 @@ export class ImapClient implements IImapClient {
   }
 
   async disconnect(): Promise<void> {
+    this.closing = true;
     await this.stopIdle();
     if (this.client !== undefined) {
       try {

@@ -1,8 +1,10 @@
 import type {
   BasePlatformAdapter,
+  ChecklistOutcome,
   GatewayContext,
   GatewayHandler,
   MessageEvent,
+  ProgressChecklist,
 } from "loopzero-gateway";
 import { type ChannelRendering, channelRendering, maskSecrets } from "loopzero-gateway";
 import {
@@ -14,6 +16,7 @@ import {
 
 import { AgentTurnError } from "./errors.js";
 import { messageFor } from "./inbound-images.js";
+import { createReplyPreview, type ReplyPreview } from "./reply-preview.js";
 import type { TurnAgent, TurnRun, TurnUsage } from "./run-agent-text.js";
 import { createStreamMasker } from "./stream-mask.js";
 import { ackReaction } from "./typing.js";
@@ -36,8 +39,18 @@ export interface AgentLease {
 export interface TurnOutcome {
   /** The masked reply text; for `onTurnEnd` it is what was sent (decorated, or the fallback text). */
   readonly text: string;
-  /** True when the turn errored, was cancelled, or its reply could not be delivered. */
+  /**
+   * True when the turn errored or its reply could not be delivered. A cancelled turn is not a
+   * failed one: it reports `cancelled: true` with `failed: false`, unless its `cancelledText`
+   * reply was refused.
+   */
   readonly failed: boolean;
+  /**
+   * Present, and true, only in `onTurnEnd` for a turn whose run reported `status: "cancelled"`
+   * (for example after `run.cancel()` from a `/stop` command). Such a turn sends no answer and
+   * no `errorText`, and throws no `AgentTurnError`.
+   */
+  readonly cancelled?: true;
   /** The SDK error code of a failed turn, when there is one. */
   readonly code?: string;
   /** Token usage reported by the run; undefined when the run reports none or never started. */
@@ -79,6 +92,16 @@ export interface AgentHandlerOptions {
   adapters?: ReadonlyArray<BasePlatformAdapter>;
   /** Called with each progress line; return a line to send, or undefined to skip. Default: none sent. */
   progress?(output: AgentOutputEvent): string | undefined;
+  /**
+   * Show the turn's progress as one list edited in place (`ctx.checklist`) instead of a message
+   * per line: each line becomes a step, the one before it is marked done, and the list ends done,
+   * failed or cancelled with the turn, before the answer is sent as its own message. Lines come
+   * from `progress`; without it, each tool call is a step named after the tool. On an adapter
+   * that cannot edit, or a context without `checklist`, no progress is shown. `true` uses the
+   * defaults; an object sets the list's `title` and `showAfterMs` (how long a turn runs before the
+   * list appears, so a quick answer comes alone). Default: off.
+   */
+  progressChecklist?: boolean | { readonly title?: string; readonly showAfterMs?: number };
   /** Exact values masked out of every reply and progress line. */
   secrets?: ReadonlyArray<string>;
   /**
@@ -96,11 +119,31 @@ export interface AgentHandlerOptions {
    * (e.g. `router.sessionKey(event)`) and steer or cancel it from a later message. The returned
    * function, if any, runs when the turn ends: unregister there, comparing identity, because a
    * later turn on the same session may have replaced your entry.
+   *
+   * A throw here fails the turn: the run is cancelled (the app could not register it, so nothing
+   * could stop it), `errorText` is sent, and `AgentTurnError` with code `turn_start_failed` is
+   * thrown with the hook's error as its `cause`.
    */
   onTurnStart?(event: MessageEvent, turn: RunningTurn): (() => void) | undefined;
   noAnswerText?: string;
   errorText?: string;
+  /**
+   * The reply for a turn whose run was cancelled. Default: none, so a stopped turn sends nothing
+   * and the command that stopped it confirms the stop. An empty or blank value also sends nothing.
+   */
+  cancelledText?: string;
   sendOptions?: Record<string, unknown>;
+  /**
+   * Show the answer while the model writes it: the first paragraphs are sent as one message, which
+   * is edited as more arrive and ends as the reply, `decorateReply` included. Needs the SDK's
+   * `onDelta` updates and an adapter that declares `streamingPreview` (Telegram, Slack, Discord);
+   * elsewhere the reply is sent once, as without it. Only whole paragraphs are shown, so a
+   * rendering's `translate` never sees half a marker. When the final text does not continue what
+   * was shown (a `decorateReply` that rewrites the start, say), the preview stays as it is and the
+   * reply is sent whole after it. A failed or cancelled turn leaves its preview as it stood.
+   * Default: `false`.
+   */
+  streamReply?: boolean;
   /**
    * How a reply is rendered on a platform `loopzero-gateway` does not know, keyed by platform
    * name: an adapter registered through `PlatformEventRegistry`, for example. A platform that is
@@ -128,12 +171,22 @@ const NO_CODE = "no error code";
 /** Fixed codes: an exception's own name or message may carry the prompt, so it is never copied. */
 const REPLY_REFUSED = "reply_refused";
 const UNEXPECTED = "unexpected_error";
+const TURN_START_FAILED = "turn_start_failed";
+
+/** The list of a turn's progress, and the step now running in it. */
+interface ChecklistState {
+  readonly list: ProgressChecklist;
+  running: string | undefined;
+}
 
 interface TurnState {
+  checklist: ChecklistState | undefined;
   text: string;
   failed: boolean;
+  cancelled: boolean;
   code: string | undefined;
   usage: TurnUsage | undefined;
+  preview: ReplyPreview | undefined;
 }
 
 /** A configured fallback that renders to nothing would send no reply, so it yields the default. */
@@ -149,11 +202,68 @@ async function bestEffort(task: () => Promise<unknown>): Promise<void> {
   }
 }
 
+/** The step a progress event adds to the checklist: the app's line, else the tool's name. */
+function stepLabel(options: AgentHandlerOptions, output: AgentOutputEvent): string | undefined {
+  if (options.progress !== undefined) return options.progress(output);
+  return output.type === "tool-call" ? output.name : undefined;
+}
+
+/** The checklist of this turn, started on its first step; undefined when there is none to show. */
+function checklistOf(
+  options: AgentHandlerOptions,
+  ctx: GatewayContext,
+  state: TurnState,
+): ChecklistState | undefined {
+  if (state.checklist !== undefined) return state.checklist;
+  const config = options.progressChecklist;
+  if (config === undefined || config === false || typeof ctx.checklist !== "function") {
+    return undefined;
+  }
+  const opts = config === true ? {} : config;
+  state.checklist = { list: ctx.checklist(opts), running: undefined };
+  return state.checklist;
+}
+
+/** Marks the running step done and adds the new one as running. */
+async function stepProgress(
+  options: AgentHandlerOptions,
+  ctx: GatewayContext,
+  output: AgentOutputEvent,
+  state: TurnState,
+): Promise<void> {
+  await bestEffort(async () => {
+    const label = stepLabel(options, output);
+    if (label === undefined || label.trim() === "") return;
+    const checklist = checklistOf(options, ctx, state);
+    if (checklist === undefined) return;
+    if (checklist.running !== undefined) checklist.list.set(checklist.running, "done");
+    checklist.running = checklist.list.add(maskSecrets(label, options.secrets ?? []), "running");
+  });
+}
+
+/** How the turn ended, for its checklist. */
+function checklistOutcome(state: TurnState): ChecklistOutcome {
+  if (state.cancelled) return "cancelled";
+  return state.failed ? "failed" : "done";
+}
+
+/** Ends the turn's checklist, when it has one, before the answer is sent. */
+async function endChecklist(state: TurnState, outcome: ChecklistOutcome): Promise<void> {
+  const list = state.checklist?.list;
+  if (list === undefined || list.isFinished) return;
+  await bestEffort(() => list.finish(outcome));
+}
+
 async function sendProgress(
   options: AgentHandlerOptions,
   ctx: GatewayContext,
   output: AgentOutputEvent,
+  state: TurnState,
 ): Promise<void> {
+  if (options.progressChecklist !== undefined && options.progressChecklist !== false) {
+    await stepProgress(options, ctx, output, state);
+    return;
+  }
   if (options.progress === undefined) return;
   await bestEffort(async () => {
     const line = options.progress?.(output);
@@ -175,7 +285,7 @@ async function consumeOutput(
     if (!state.failed) state.code = output.code;
     state.failed = true;
   } else {
-    await sendProgress(options, ctx, output);
+    await sendProgress(options, ctx, output, state);
   }
 }
 
@@ -214,30 +324,64 @@ async function replyOnce(
   }
 }
 
+/**
+ * Hands the running turn to `onTurnStart`. A throw there means the app could not keep the run, so
+ * no later message could stop it: the run is cancelled and the turn fails with the hook's error
+ * as the cause (with the cancel's own error too, when cancelling also threw).
+ */
+async function startTurn(
+  options: AgentHandlerOptions,
+  event: MessageEvent,
+  turn: RunningTurn,
+): Promise<(() => void) | undefined> {
+  try {
+    return options.onTurnStart?.(event, turn);
+  } catch (hookError) {
+    let cause: unknown = hookError;
+    try {
+      await turn.run.cancel?.();
+    } catch (cancelError) {
+      cause = new AggregateError(
+        [hookError, cancelError],
+        "onTurnStart threw, and cancelling the run it was handed threw too",
+      );
+    }
+    throw new AgentTurnError(event.platform, TURN_START_FAILED, { cause });
+  }
+}
+
 async function runTurn(
   options: AgentHandlerOptions,
   event: MessageEvent,
   ctx: GatewayContext,
   agent: TurnAgent,
 ): Promise<TurnState> {
-  const state: TurnState = { text: "", failed: false, code: undefined, usage: undefined };
+  const state: TurnState = {
+    checklist: undefined,
+    text: "",
+    failed: false,
+    cancelled: false,
+    code: undefined,
+    usage: undefined,
+    preview: previewFor(options, event, ctx),
+  };
   const prompt = options.prompt?.(event) ?? event.text;
   const message = options.readImages === false ? prompt : await messageFor(prompt, event);
   const run = await agent.send(message, {
     ...options.sendOptions,
+    ...(state.preview === undefined
+      ? {}
+      : { onDelta: chainDelta(options.sendOptions, state.preview) }),
     toolResultGuard: { delimit: true },
   });
-  let unregister: (() => void) | undefined;
-  try {
-    unregister = options.onTurnStart?.(event, { agent, run });
-  } catch {
-    unregister = undefined;
-  }
+  const unregister = await startTurn(options, event, { agent, run });
   try {
     await consume(options, ctx, run.stream(), state);
     const outcome = await run.wait();
     state.usage = outcome.usage;
-    if (outcome.status === "error" || outcome.status === "cancelled" || state.failed) {
+    if (outcome.status === "cancelled") {
+      state.cancelled = true;
+    } else if (outcome.status === "error" || state.failed) {
       state.code = outcome.error?.code ?? state.code;
       state.failed = true;
     }
@@ -247,17 +391,61 @@ async function runTurn(
   return state;
 }
 
+/** The preview of this turn's answer, when the app asked for one and the context can stream. */
+function previewFor(
+  options: AgentHandlerOptions,
+  event: MessageEvent,
+  ctx: GatewayContext,
+): ReplyPreview | undefined {
+  if (options.streamReply !== true || typeof ctx.stream !== "function") return undefined;
+  try {
+    return createReplyPreview(
+      ctx,
+      renderingFor(event.platform, options.renderings),
+      options.secrets ?? [],
+    );
+  } catch {
+    // A platform with no rendering: the reply path reports it, as it does without a preview.
+    return undefined;
+  }
+}
+
+/** The preview's `onDelta`, after the app's own when `sendOptions` carries one. */
+function chainDelta(
+  sendOptions: Record<string, unknown> | undefined,
+  preview: ReplyPreview,
+): ReplyPreview["onDelta"] {
+  const own = sendOptions?.onDelta;
+  if (typeof own !== "function") return (args) => preview.onDelta(args);
+  return (args) => {
+    preview.onDelta(args);
+    return (own as (value: typeof args) => unknown)(args);
+  };
+}
+
 interface HandlerResult {
   failure?: string;
+  /** The app's own error behind `failure`, passed on as the `AgentTurnError` cause. */
+  cause?: unknown;
   fatal?: unknown;
+  cancelled?: true;
   text?: string;
   usage?: TurnUsage;
+}
+
+/** A turn-start failure keeps its code and the app's error; anything else is unexpected. */
+function failureOf(error: unknown): HandlerResult {
+  if (error instanceof AgentTurnError && error.code === TURN_START_FAILED) {
+    return { failure: TURN_START_FAILED, cause: error.cause };
+  }
+  return { failure: UNEXPECTED };
 }
 
 /**
  * Turns an SDK agent into a `GatewayHandler`: one agent turn per message, exactly one reply
  * (the answer, `noAnswerText` when empty, or `errorText` when the turn failed), after which a
- * failed turn throws `AgentTurnError` so the runner fires `on_error`. The lease is always
+ * failed turn throws `AgentTurnError` so the runner fires `on_error`. A cancelled turn is not a
+ * failure: it replies only `cancelledText`, when set, and throws nothing. The lease is always
  * released. The handler starts no typing indicator; `GatewayRunner` does.
  *
  * @public
@@ -270,8 +458,8 @@ export function createAgentHandler(options: AgentHandlerOptions): GatewayHandler
     try {
       lease = await options.agentFor(event);
       outcome = await answer(options, event, ctx, lease.agent);
-    } catch (_error) {
-      outcome = { failure: UNEXPECTED };
+    } catch (error) {
+      outcome = failureOf(error);
     } finally {
       await bestEffort(async () => lease?.release());
     }
@@ -282,10 +470,17 @@ export function createAgentHandler(options: AgentHandlerOptions): GatewayHandler
       await bestEffort(() => replyOnce(ctx, event, text, secrets, options.renderings));
     }
     await endTurn(options, event, outcome, errorSent);
-    if ("fatal" in outcome) throw outcome.fatal;
-    if (outcome.failure === undefined) return;
-    throw new AgentTurnError(event.platform, outcome.failure);
+    const thrown = errorOf(event, outcome);
+    if (thrown !== undefined) throw thrown.error;
   };
+}
+
+/** What the handler throws for a turn's result: the delivery error, or the turn's failure. */
+function errorOf(event: MessageEvent, result: HandlerResult): { error: unknown } | undefined {
+  if ("fatal" in result) return { error: result.fatal };
+  if (result.failure === undefined) return undefined;
+  const options = "cause" in result ? { cause: result.cause } : undefined;
+  return { error: new AgentTurnError(event.platform, result.failure, options) };
 }
 
 /** Reports the turn once; a throwing hook never changes the reply or the error. */
@@ -299,6 +494,7 @@ async function endTurn(
   const outcome: TurnOutcome = {
     text: maskSecrets(errorSent ?? result.text ?? "", options.secrets ?? []),
     failed: "fatal" in result || failure !== undefined,
+    ...(result.cancelled === true ? { cancelled: true } : {}),
     ...(failure !== undefined && failure !== UNEXPECTED ? { code: failure } : {}),
     ...(usage !== undefined ? { usage } : {}),
   };
@@ -324,6 +520,26 @@ async function decorate(
   }
 }
 
+/**
+ * A cancelled turn drops its partial answer and sends `cancelledText` when the app set one. A
+ * refused `cancelledText` is returned as `fatal`, like a refused answer.
+ */
+async function replyCancelled(
+  options: AgentHandlerOptions,
+  event: MessageEvent,
+  ctx: GatewayContext,
+  base: { usage?: TurnUsage },
+): Promise<HandlerResult> {
+  const text = options.cancelledText;
+  if (text === undefined || text.trim() === "") return { cancelled: true, text: "", ...base };
+  try {
+    await replyOnce(ctx, event, text, options.secrets ?? [], options.renderings);
+  } catch (error) {
+    return { cancelled: true, fatal: error, text, ...base };
+  }
+  return { cancelled: true, text, ...base };
+}
+
 /** Runs the turn and sends the answer. A failed turn is returned as a `failure` code, unsent. */
 async function answer(
   options: AgentHandlerOptions,
@@ -335,14 +551,42 @@ async function answer(
   const state = await runTurn(options, event, ctx, agent);
   const { usage } = state;
   const base = usage !== undefined ? { usage } : {};
+  await endChecklist(state, checklistOutcome(state));
+  if (state.cancelled || state.failed) await state.preview?.abandon();
+  if (state.cancelled) return replyCancelled(options, event, ctx, base);
   if (state.failed) return { failure: state.code ?? NO_CODE, text: state.text, ...base };
   const answered =
     state.text.trim() === "" ? nonEmpty(options.noAnswerText, DEFAULT_NO_ANSWER) : state.text;
   const reply = await decorate(options, answered, usage);
   try {
-    await replyOnce(ctx, event, reply, options.secrets ?? [], options.renderings);
+    await deliver(options, event, ctx, state.preview, reply);
   } catch (error) {
     return { fatal: error, text: reply, ...base };
   }
   return { text: reply, ...base };
+}
+
+/** Sends the answer: into the streamed message when it continues the preview, else as one reply. */
+async function deliver(
+  options: AgentHandlerOptions,
+  event: MessageEvent,
+  ctx: GatewayContext,
+  preview: ReplyPreview | undefined,
+  reply: string,
+): Promise<void> {
+  if (preview !== undefined && (await finishPreview(preview, reply, event))) return;
+  await replyOnce(ctx, event, reply, options.secrets ?? [], options.renderings);
+}
+
+/** Ends the preview on `reply`; a refused final request is the same failure as a refused reply. */
+async function finishPreview(
+  preview: ReplyPreview,
+  reply: string,
+  event: MessageEvent,
+): Promise<boolean> {
+  try {
+    return await preview.finishWith(reply);
+  } catch {
+    throw new AgentTurnError(event.platform, REPLY_REFUSED);
+  }
 }

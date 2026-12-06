@@ -21,7 +21,13 @@ import {
 } from "loopzero-gateway";
 
 import { ConfigurationError } from "./errors.js";
-import { GROUP_PREFIX, type SignalEnvelope, signalEnvelopeToMessageEvent } from "./normalize.js";
+import {
+  GROUP_PREFIX,
+  type SignalAudioReader,
+  type SignalEnvelope,
+  signalEnvelopeToMessageEvent,
+} from "./normalize.js";
+import { type AttachmentRequest, deferSignalAudio } from "./read-audio.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { toTextStyle } from "./text-style.js";
 import type { ChildLike, SignalAdapterOptions, SpawnLike } from "./types.js";
@@ -47,7 +53,8 @@ function assertSenderKey(senderKey: unknown): void {
  * Signal adapter over one `signal-cli jsonRpc` child.
  *
  * `connect()` starts signal-cli for `account` and answers `true` once it replies to
- * `listGroups`. Each `receive` notification with message text becomes a `SignalMessageEvent`;
+ * `listGroups`. Each `receive` notification with message text or an audio attachment becomes a
+ * `SignalMessageEvent`, the audio as `event.audio`, read with `getAttachment` on demand;
  * `sendMessage` writes one `send` request and maps its answer to a `SendResult`.
  *
  * @public
@@ -228,11 +235,34 @@ export class SignalAdapter extends BasePlatformAdapter {
     this.connected = false;
   }
 
+  /**
+   * One `getAttachment` request on the child running when the audio is read, which may not be
+   * the one that delivered the message: a read after `disconnect()` answers `disconnected`.
+   */
+  private readonly requestAttachment: AttachmentRequest = async (params) => {
+    const rpc = this.rpc;
+    if (rpc === undefined) return { kind: "disconnected" };
+    return rpc.request(
+      "getAttachment",
+      params,
+      this.opts.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
+    );
+  };
+
+  /** Builds `event.audio` for an inbound audio attachment (row H-2). */
+  private readonly readAudio: SignalAudioReader = (attachment, origin) =>
+    deferSignalAudio(attachment, origin, this.requestAttachment);
+
   private onNotification(notification: RpcNotification): void {
     if (notification.method !== "receive") return;
     const envelope = (notification.params as { envelope?: SignalEnvelope } | undefined)?.envelope;
     if (envelope === undefined) return;
-    const event = signalEnvelopeToMessageEvent(envelope, Date.now(), this.opts.senderKey ?? "uuid");
+    const event = signalEnvelopeToMessageEvent(
+      envelope,
+      Date.now(),
+      this.opts.senderKey ?? "uuid",
+      this.readAudio,
+    );
     if (event === undefined) return;
     void this.runHandler(this.handler, event).catch((err: unknown) => {
       process.stderr.write(`[${LABEL}] handler threw: ${message(err)}\n`);

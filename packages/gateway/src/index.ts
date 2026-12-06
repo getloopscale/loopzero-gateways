@@ -4,8 +4,12 @@
 export {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type ButtonCapability,
   type FileUploadCapability,
   type OutboundAttachment,
+  type OutboundButton,
+  type OutboundButtonAction,
+  type OutboundButtonRows,
   type OutboundFileAttachment,
   type OutboundFileSource,
   type OutboundMessage,
@@ -28,6 +32,7 @@ export {
   type WeixinSendRequest,
   type WeixinWebhookAnswer,
 } from "./adapter/weixin-base.js";
+export type { WeixinMediaFetch } from "./adapter/weixin-voice.js";
 export { parseFlatXml } from "./adapter/weixin-xml.js";
 // A JWKS key-set cache and RS256 JWT signature verification (claims stay with the caller).
 export {
@@ -80,6 +85,15 @@ export {
   refuseFileAttachment,
   refuseUnsupportedAttachments,
 } from "./delivery/attachments.js";
+export { refuseUnsupportedButtons } from "./delivery/buttons.js";
+export {
+  type ChecklistOutcome,
+  type ChecklistStep,
+  type ChecklistStepState,
+  ProgressChecklist,
+  type ProgressChecklistOptions,
+  renderChecklist,
+} from "./delivery/progress-checklist.js";
 // Delivery
 export {
   type DeliveryRequest,
@@ -195,6 +209,7 @@ export { toDialect } from "./text/dialect.js";
 export { type FenceRegion, scanFences } from "./text/fence.js";
 export { SeenIds } from "./text/seen-ids.js";
 export { type SplitKeepingRowsOptions, splitKeepingRows } from "./text/split-rows.js";
+export { inboundMessageId } from "./types/inbound-message-id.js";
 // Types
 export type {
   BaseMessageEvent,

@@ -19,5 +19,6 @@ export { teamsChannel } from "./channel.js";
 
 export { mapTeamsError } from "./errors.js";
 export { normalizeTeamsActivity, stripTeamsMentions } from "./normalize.js";
+export type { TeamsFileAccessToken } from "./read-audio.js";
 export { splitForTeams } from "./split.js";
 export type { TeamsAdapterOptions } from "./types.js";

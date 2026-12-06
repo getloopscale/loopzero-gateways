@@ -8,7 +8,14 @@ import {
 } from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
-import { AgentTurnError, createAgentHandler, type TurnAgent } from "../src/index.js";
+import {
+  type AgentHandlerOptions,
+  AgentTurnError,
+  createAgentHandler,
+  type TurnAgent,
+  type TurnOutcome,
+  type TurnRun,
+} from "../src/index.js";
 
 /** `ctx.stream` for a hand-built context: createAgentHandler replies through `ctx.reply` only. */
 const streamNotUsed: GatewayContext["stream"] = () => {
@@ -416,6 +423,190 @@ describe("createAgentHandler turn hooks", () => {
     await runner.stop();
     expect(running.size).toBe(0);
     expect(texts(adapter)).toEqual(["done"]);
+  });
+});
+
+describe("createAgentHandler with a turn the user cancels", () => {
+  /**
+   * A run that streams `partial`, then holds until `cancel()`, which settles it `cancelled` as the
+   * SDK's `run.cancel()` does. `midStream` resolves once the handler has consumed `partial`.
+   */
+  function cancellableAgent(): { agent: TurnAgent; midStream: Promise<void> } {
+    let reachedMidStream: () => void = () => {};
+    const midStream = new Promise<void>((resolve) => (reachedMidStream = resolve));
+    const agent: TurnAgent = {
+      async send(): Promise<TurnRun> {
+        let cancelled = false;
+        let wake: () => void = () => {};
+        const held = new Promise<void>((resolve) => (wake = resolve));
+        return {
+          stream: () =>
+            (async function* () {
+              yield text("partial") as { type: string };
+              reachedMidStream();
+              await held;
+              if (!cancelled) yield text(" answer") as { type: string };
+            })(),
+          wait: async () => {
+            await held;
+            return { status: cancelled ? "cancelled" : "finished" };
+          },
+          cancel: () => {
+            cancelled = true;
+            wake();
+          },
+        };
+      },
+    };
+    return { agent, midStream };
+  }
+
+  async function cancelMidStream(extra: Partial<AgentHandlerOptions> = {}) {
+    const adapter = new FakeAdapter();
+    const errors: Error[] = [];
+    const ends: TurnOutcome[] = [];
+    const { agent, midStream } = cancellableAgent();
+    const runner = new GatewayRunner({
+      adapters: [adapter],
+      handler: createAgentHandler({
+        agentFor: async () => ({ agent, release: () => {} }),
+        // What a `/stop` does: the app cancels the run it kept from onTurnStart.
+        onTurnStart: (_event, turn) => {
+          midStream.then(() => turn.run.cancel?.()).catch((e: unknown) => errors.push(e as Error));
+          return undefined;
+        },
+        onTurnEnd: (_event, outcome) => {
+          ends.push(outcome);
+        },
+        ...extra,
+      }),
+      hooks: [
+        { name: "e", on_error: async (c: { error: Error }) => void errors.push(c.error) },
+      ] as never,
+    });
+    await runner.start();
+    await adapter.emit(EVENT);
+    await runner.stop();
+    return { adapter, errors, ends };
+  }
+
+  it("sends no reply for a turn cancelled mid-stream", async () => {
+    const { adapter } = await cancelMidStream();
+    expect(texts(adapter)).toEqual([]);
+  });
+
+  it("tells onTurnEnd the turn was cancelled, not failed", async () => {
+    const { ends } = await cancelMidStream();
+    expect(ends).toEqual([{ text: "", failed: false, cancelled: true }]);
+  });
+
+  it("raises no AgentTurnError for a cancelled turn", async () => {
+    const { errors } = await cancelMidStream({ errorText: "oops" });
+    expect(errors).toEqual([]);
+  });
+
+  it("sends cancelledText as the one reply when the app sets it", async () => {
+    const { adapter, ends, errors } = await cancelMidStream({ cancelledText: "Stopped." });
+    expect(texts(adapter)).toEqual(["Stopped."]);
+    expect(ends).toEqual([{ text: "Stopped.", failed: false, cancelled: true }]);
+    expect(errors).toEqual([]);
+  });
+
+  it("still fails a cancelled turn whose cancelledText reply is refused", async () => {
+    const adapter = new FakeAdapter();
+    adapter.refuse = true;
+    const errors: Error[] = [];
+    const ends: TurnOutcome[] = [];
+    const { agent, midStream } = cancellableAgent();
+    const runner = new GatewayRunner({
+      adapters: [adapter],
+      handler: createAgentHandler({
+        agentFor: async () => ({ agent, release: () => {} }),
+        cancelledText: "Stopped.",
+        onTurnStart: (_event, turn) => {
+          midStream.then(() => turn.run.cancel?.()).catch((e: unknown) => errors.push(e as Error));
+          return undefined;
+        },
+        onTurnEnd: (_event, outcome) => {
+          ends.push(outcome);
+        },
+      }),
+      hooks: [
+        { name: "e", on_error: async (c: { error: Error }) => void errors.push(c.error) },
+      ] as never,
+    });
+    await runner.start();
+    await adapter.emit(EVENT);
+    await runner.stop();
+    expect((errors[0] as AgentTurnError).code).toBe("reply_refused");
+    expect(ends).toEqual([{ text: "Stopped.", failed: true, cancelled: true }]);
+  });
+});
+
+describe("createAgentHandler when onTurnStart throws", () => {
+  async function throwingTurnStart() {
+    const adapter = new FakeAdapter();
+    const errors: Error[] = [];
+    const ends: TurnOutcome[] = [];
+    const hookError = new Error("registry is full");
+    let cancels = 0;
+    const agent: TurnAgent = {
+      async send(): Promise<TurnRun> {
+        return {
+          stream: () =>
+            (async function* () {
+              yield text("answer") as { type: string };
+            })(),
+          wait: async () => ({ status: "finished" }),
+          cancel: () => {
+            cancels += 1;
+          },
+        };
+      },
+    };
+    const runner = new GatewayRunner({
+      adapters: [adapter],
+      handler: createAgentHandler({
+        agentFor: async () => ({ agent, release: () => {} }),
+        errorText: "oops",
+        onTurnStart: () => {
+          throw hookError;
+        },
+        onTurnEnd: (_event, outcome) => {
+          ends.push(outcome);
+        },
+      }),
+      hooks: [
+        { name: "e", on_error: async (c: { error: Error }) => void errors.push(c.error) },
+      ] as never,
+    });
+    await runner.start();
+    await adapter.emit(EVENT);
+    await runner.stop();
+    return { adapter, errors, ends, hookError, cancels: () => cancels };
+  }
+
+  it("fails the turn with turn_start_failed carrying the hook's error as cause", async () => {
+    const { errors, hookError } = await throwingTurnStart();
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(AgentTurnError);
+    expect((errors[0] as AgentTurnError).code).toBe("turn_start_failed");
+    expect((errors[0] as AgentTurnError).cause).toBe(hookError);
+  });
+
+  it("cancels the run the hook could not register", async () => {
+    const { cancels } = await throwingTurnStart();
+    expect(cancels()).toBe(1);
+  });
+
+  it("replies errorText instead of the answer", async () => {
+    const { adapter } = await throwingTurnStart();
+    expect(texts(adapter)).toEqual(["oops"]);
+  });
+
+  it("reports the failure to onTurnEnd with its code", async () => {
+    const { ends } = await throwingTurnStart();
+    expect(ends).toEqual([{ text: "oops", failed: true, code: "turn_start_failed" }]);
   });
 });
 

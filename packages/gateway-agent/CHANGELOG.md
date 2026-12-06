@@ -1,5 +1,25 @@
 # loopzero-gateway-agent
 
+## 0.4.0
+
+### Minor Changes
+
+- 02084a8: `createAgentHandler` takes `progressChecklist`: the turn's progress lines become the steps of one list edited in place (`ctx.checklist`), instead of a message per line. Each step marks the one before it done, and the list ends done, failed or cancelled with the turn, before the answer is sent as its own message. Without a `progress` function each tool call is a step named after the tool. The peer floor on `loopzero-gateway` is now 0.3.0, the first version with `ProgressChecklist`.
+
+## 0.3.0
+
+### Minor Changes
+
+- f5d43b2: `createAgentHandler` takes `streamReply`. With it, on an adapter that declares `streamingPreview` (Telegram, Slack, Discord), the answer is shown while the model writes it: the first paragraphs are sent as one message, which is edited as more arrive and ends as the reply, `decorateReply` included. Only whole paragraphs are shown, so a rendering's `translate` never sees half a marker. When the final text does not continue the preview, the preview stays as it is and the reply is sent whole after it. Default off, so nothing changes for an app that does not ask for it.
+
+## 0.2.0
+
+### Minor Changes
+
+- 414ebff: `createAgentHandler` treats a cancelled run as its own outcome. When the run reports `status: "cancelled"` (a `/stop` that called `run.cancel()`), the handler drops the partial answer, sends no `errorText`, throws no `AgentTurnError`, and reports `{ failed: false, cancelled: true }` to `onTurnEnd`. The new `cancelledText` option sets a reply for a stopped turn; by default it sends none, so the command that stopped the turn confirms the stop. Before, the user who stopped a turn was told it failed and the runner's `on_error` fired (getloopscale/loopzero-gateways#3).
+- b5eb6d0: `createAgentHandler` takes `renderings`, the reply rendering for a platform `loopzero-gateway` does not know, such as one registered through `PlatformEventRegistry`. Before, the agent could not answer on such a platform at all. `deliverText` takes the rendering as an optional last argument.
+- 414ebff: An `onTurnStart` that throws now fails the turn. The handler cancels the run the hook could not keep, replies `errorText`, and throws `AgentTurnError` with code `turn_start_failed` and the hook's error as its `cause` (an `AggregateError` with both errors when the cancel throws too). Before, the throw was dropped and the turn ran on with nothing able to stop it. `AgentTurnError` takes an optional `{ cause }`.
+
 ## 0.1.2
 
 ### Minor Changes

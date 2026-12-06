@@ -194,7 +194,9 @@ export class GoogleChatAdapter extends BasePlatformAdapter implements GoogleChat
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
       return { status: 400, body: { error: "the body is not a JSON object" } };
     }
-    const event = chatEventToMessageEvent(body, this.now());
+    const event = chatEventToMessageEvent(body, this.now(), (url, signal) =>
+      this.mediaRequest(url, signal),
+    );
     if (event === undefined) return { status: 200, body: {} };
     // No handler means nobody would see the message: a 503 makes Chat report the failure rather
     // than count the message as delivered.
@@ -203,6 +205,27 @@ export class GoogleChatAdapter extends BasePlatformAdapter implements GoogleChat
       process.stderr.write(`[${LABEL}] handler threw: ${message(err)}\n`);
     });
     return { status: 200, body: {} };
+  }
+
+  /**
+   * `GET <url>` on Chat's media endpoint with the app's access token (row H-2), or the reason it
+   * was not sent: `not_connected` with no token client, `access_token_failed` when the exchange
+   * fails. The token comes from the same cache every send uses.
+   */
+  private async mediaRequest(
+    url: string,
+    signal: AbortSignal,
+  ): Promise<Response | { reason: string }> {
+    const tokens = this.tokens;
+    if (tokens === undefined) return { reason: "not_connected" };
+    let token: string;
+    try {
+      token = await tokens.token(signal);
+    } catch {
+      // AccessTokenError names the endpoint's answer; the read reports only its reason code.
+      return { reason: signal.aborted ? "timeout" : "access_token_failed" };
+    }
+    return this.fetchFn(url, { headers: { authorization: `Bearer ${token}` }, signal });
   }
 
   /** The text to send: markdown loses its markers, html goes as is with one warning. */

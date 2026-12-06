@@ -24,6 +24,7 @@ import type {
 } from "../../backend-types.js";
 import { isForAnotherNumber } from "../../foreign-number.js";
 import { WhatsAppCloudClient } from "./client.js";
+import { type CloudMediaSource, cloudMediaSource } from "./read-media.js";
 import type { MetaTemplateComponent, MetaWebhookEnvelope } from "./types.js";
 import {
   normalizeInboundMessages,
@@ -85,6 +86,11 @@ export class WhatsAppCloudBackend implements WhatsAppBackend {
   private readonly reportedForeignNumbers = new Set<string>();
   private inboundHandler?: (event: WhatsAppInboundEvent) => Promise<void>;
   private statusHandler?: (receipt: WhatsAppStatusReceipt) => Promise<void>;
+  /**
+   * Where an inbound audio message is read from: the Graph API with this backend's access token
+   * and API version (row H-2). Declared through `WhatsAppBackend.mediaSource`.
+   */
+  readonly mediaSource: CloudMediaSource;
 
   constructor(opts: WhatsAppCloudBackendOptions) {
     this.client = new WhatsAppCloudClient({
@@ -95,6 +101,11 @@ export class WhatsAppCloudBackend implements WhatsAppBackend {
     });
     this.appSecret = opts.appSecret;
     this.phoneNumberId = opts.phoneNumberId;
+    this.mediaSource = cloudMediaSource({
+      accessToken: opts.accessToken,
+      apiVersion: opts.apiVersion ?? "v18.0",
+      fetch: opts.fetch ?? ((input, init) => fetch(input, init)),
+    });
   }
 
   // Cloud has no persistent connection — webhook is push, send is HTTP.
@@ -271,7 +282,7 @@ export class WhatsAppCloudBackend implements WhatsAppBackend {
       );
       return "unreadable_body";
     }
-    const messages = normalizeInboundMessages(envelope).filter(
+    const messages = normalizeInboundMessages(envelope, this.mediaSource).filter(
       (event) => !isForAnotherNumber(event, this.phoneNumberId, this.reportedForeignNumbers),
     );
     const inboundHandler = this.inboundHandler;

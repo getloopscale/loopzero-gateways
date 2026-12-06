@@ -402,8 +402,10 @@ export class WhatsAppAdapter extends BasePlatformAdapter {
 
   /**
    * The events of one Meta Cloud webhook envelope that may reach the agent, in envelope order, with
-   * the sender allowlist and the group rule applied. Status receipts and non-text messages yield no
-   * event, so a status-only envelope returns `[]`. Each refused or dropped message writes the
+   * the sender allowlist and the group rule applied. An audio message yields an event with empty
+   * text and `event.audio` when the backend declares a `mediaSource` (a `WhatsAppCloudBackend`
+   * does). Status receipts and other non-text messages yield no event, so a status-only envelope
+   * returns `[]`. Each refused or dropped message writes the
    * same stderr line `onInbound` writes. Messages addressed to another `phone_number_id` are
    * dropped (see `toDeliverableEvent`).
    *
@@ -424,7 +426,7 @@ export class WhatsAppAdapter extends BasePlatformAdapter {
   toDeliverableEvents(envelope: MetaWebhookEnvelope): WhatsAppMessageEvent[] {
     requireOwnPhoneNumberId(this.ownPhoneNumberId, "toDeliverableEvents");
     const events: WhatsAppMessageEvent[] = [];
-    for (const inbound of normalizeInboundMessages(envelope)) {
+    for (const inbound of normalizeInboundMessages(envelope, this.backendImpl.mediaSource)) {
       const event = this.toDeliverableEvent(inbound);
       if (event !== undefined) events.push(event);
     }

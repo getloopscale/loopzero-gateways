@@ -25,6 +25,7 @@ import { activityFormat } from "./activity-format.js";
 import { mapTeamsError } from "./errors.js";
 import { NO_RECIPIENT_WARNING, readBotMention } from "./mention-gate.js";
 import { normalizeTeamsActivity } from "./normalize.js";
+import type { TeamsFileSource } from "./read-audio.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { splitForTeams, TEAMS_MAX_TEXT } from "./split.js";
 import type { TeamsAdapterOptions } from "./types.js";
@@ -439,7 +440,7 @@ export class TeamsAdapter extends BasePlatformAdapter {
       | undefined;
     if (activity === undefined || activity.type !== "message") return;
 
-    const event = normalizeTeamsActivity(activity, this.opts.botDisplayName);
+    const event = normalizeTeamsActivity(activity, this.opts.botDisplayName, this.fileSource());
     if (!this.passesMentionGate(event)) return;
     this.trackConversation(activity.conversation?.id);
     try {
@@ -450,6 +451,17 @@ export class TeamsAdapter extends BasePlatformAdapter {
       const m = err instanceof Error ? err.message : String(err);
       process.stderr.write(`[teams] handler threw: ${m}\n`);
     }
+  }
+
+  /** Where an inbound audio file is read from: the app's file token and the adapter's tenant. */
+  private fileSource(): TeamsFileSource {
+    return {
+      fetch: this.opts.__fetch ?? ((url, init) => fetch(url, init)),
+      activityTenantId: this.opts.tenantId,
+      ...(this.opts.fileAccessToken === undefined
+        ? {}
+        : { fileAccessToken: this.opts.fileAccessToken }),
+    };
   }
 
   /** A DM, or `requireMention` off, passes; else the activity must mention its recipient. */

@@ -3,8 +3,8 @@
  * whatsapp-web.js subprocess bridge.
  *
  * Spawned by `WhatsAppWebBackend.connect()`. Speaks JSON-lines over stdio:
- *  - stdin  ← commands (`{ cmd: "send" | "shutdown", ... }`)
- *  - stdout → events (`{ event: "ready" | "message" | "send_ack" | "status" | "error", ... }`)
+ *  - stdin  ← commands (`{ cmd: "send" | "download_media" | "shutdown", ... }`)
+ *  - stdout → events (`{ event: "ready" | "message" | "media" | "send_ack" | "status" | "error", ... }`)
  *
  * The user MUST have `whatsapp-web.js` installed in their app (peer dep).
  *
@@ -125,8 +125,31 @@ client.on("ready", () => {
   emit({ event: "ready", botPhone: phone });
 });
 
+/**
+ * The audio fields of a voice note (`ptt`) or audio file (`audio`) with media, or undefined.
+ *
+ * whatsapp-web.js names both types in `MessageTypes` (`AUDIO: 'audio'`, `VOICE: 'ptt'`), sets
+ * `hasMedia` when the message has media to download, and `duration` in seconds
+ * (https://docs.wwebjs.dev/Message.html). The media type and size are the ones `downloadMedia()`
+ * reports as `mimetype` and `filesize` (https://docs.wwebjs.dev/MessageMedia.html), read here from
+ * the raw message so nothing is downloaded until the parent asks.
+ */
+function audioOf(msg) {
+  if ((msg.type !== "ptt" && msg.type !== "audio") || msg.hasMedia !== true) return undefined;
+  const mimetype = msg._data?.mimetype;
+  const size = Number(msg._data?.size);
+  const seconds = Number(msg.duration);
+  return {
+    ...(typeof mimetype === "string" && mimetype.length > 0 ? { mimetype } : {}),
+    ...(Number.isFinite(size) && size > 0 ? { size } : {}),
+    ...(Number.isFinite(seconds) && seconds > 0 ? { seconds } : {}),
+    voice: msg.type === "ptt",
+  };
+}
+
 client.on("message", (msg) => {
   try {
+    const audio = audioOf(msg);
     emit({
       event: "message",
       msgId: msg.id?._serialized ?? `wa-${Date.now()}`,
@@ -136,6 +159,7 @@ client.on("message", (msg) => {
       chatId: msg.from ?? "",
       contactName: msg._data?.notifyName,
       timestamp: (msg.timestamp ?? Math.floor(Date.now() / 1000)) * 1000,
+      ...(audio !== undefined ? { audio } : {}),
     });
   } catch (err) {
     emitError(`message handler failed: ${err?.message ?? err}`);
@@ -200,6 +224,35 @@ for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) {
   });
 }
 
+/**
+ * The media of message `cmd.wamid`, as `{ ok: true, data }` with the bytes in base64, or
+ * `{ ok: false, code }` (row H-2).
+ *
+ * The message is looked up again with `client.getMessageById` (https://docs.wwebjs.dev/Client.html)
+ * and downloaded with `downloadMedia()`, which answers a `MessageMedia` or undefined when the media
+ * cannot be downloaded (https://docs.wwebjs.dev/Message.html). Media over `cmd.maxBytes` is refused
+ * with `too_large` before it is written to stdout. A thrown error is reported as
+ * `download_failed` and its text on stderr, never on the protocol, so the parent sees a code only.
+ */
+async function downloadMedia(cmd) {
+  try {
+    const msg = await client.getMessageById(cmd.wamid);
+    if (!msg) return { ok: false, code: "message_not_found" };
+    const media = await msg.downloadMedia();
+    if (!media || typeof media.data !== "string") return { ok: false, code: "media_unavailable" };
+    // Base64 holds 3 bytes in every 4 characters, less the padding.
+    const padding = media.data.endsWith("==") ? 2 : media.data.endsWith("=") ? 1 : 0;
+    const bytes = (media.data.length / 4) * 3 - padding;
+    if (typeof cmd.maxBytes === "number" && bytes > cmd.maxBytes) {
+      return { ok: false, code: "too_large" };
+    }
+    return { ok: true, data: media.data };
+  } catch (err) {
+    process.stderr.write(`[whatsapp-web bridge] media download failed: ${err?.message ?? err}\n`);
+    return { ok: false, code: "download_failed" };
+  }
+}
+
 const rl = createInterface({ input: process.stdin });
 rl.on("line", async (line) => {
   let cmd;
@@ -210,6 +263,9 @@ rl.on("line", async (line) => {
   }
   if (cmd?.cmd === "shutdown") {
     await shutdown(0);
+  }
+  if (cmd?.cmd === "download_media") {
+    emit({ event: "media", requestId: cmd.requestId, ...(await downloadMedia(cmd)) });
   }
   if (cmd?.cmd === "send") {
     const msgId = cmd.msgId;

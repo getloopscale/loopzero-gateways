@@ -8,6 +8,7 @@ import {
   type AdapterCapabilities,
   BasePlatformAdapter,
   type MessageEvent as GatewayMessageEvent,
+  type InboundAudio,
   type OutboundMessage,
   SeenIds,
   type SendResult,
@@ -21,10 +22,11 @@ import {
   fetchText,
   messageOf,
 } from "../../../shared/http-send-failure.js";
+import { deferZaloAudio } from "./read-audio.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { verifyZaloSignature } from "./signature.js";
 import { splitForZalo, ZALO_MESSAGE_LIMIT } from "./split.js";
-import type { ZaloAdapterOptions, ZaloFetch, ZaloWebhookEvent } from "./types.js";
+import type { ZaloAdapterOptions, ZaloFetch, ZaloMediaFetch, ZaloWebhookEvent } from "./types.js";
 
 const LABEL = "gateway-zalo";
 const DEFAULT_BASE = "https://openapi.zalo.me";
@@ -43,7 +45,9 @@ const defaultFetch: ZaloFetch = async (url, init) => {
  *
  * `connect()` checks the access token with `getoa` and answers `true` or `false`, never a throw.
  * Inbound arrives by `handleWebhook(rawBody, signatureHeader)`, which verifies the signature,
- * turns a `user_send_text` event into one event and dispatches it. A reply over 2000 characters
+ * turns a `user_send_text` event into one event and dispatches it. A `user_send_audio` event
+ * becomes an event with empty text and `event.audio`, downloaded from Zalo's media host only when
+ * `audio.read()` is called. A reply over 2000 characters
  * goes as several messages. A Zalo OA may message a user only within Zalo's customer-service
  * window; a refusal comes back as `platform_error` with Zalo's error code in `platformCode`;
  * an HTTP failure maps by status (429 is `rate_limit`) and a rejected fetch is
@@ -60,6 +64,7 @@ export class ZaloAdapter extends BasePlatformAdapter {
   }
   private readonly opts: ZaloAdapterOptions;
   private readonly doFetch: ZaloFetch;
+  private readonly mediaFetch: ZaloMediaFetch;
   private connected = false;
   private readonly seen = new SeenIds();
 
@@ -73,6 +78,7 @@ export class ZaloAdapter extends BasePlatformAdapter {
     }
     this.opts = opts;
     this.doFetch = opts.fetch ?? defaultFetch;
+    this.mediaFetch = opts.mediaFetch ?? ((url, init) => fetch(url, init));
   }
 
   async connect(): Promise<boolean> {
@@ -173,7 +179,7 @@ export class ZaloAdapter extends BasePlatformAdapter {
     const payload = parsed as ZaloWebhookEvent;
     const skipped = this.skipReason(payload);
     if (skipped !== undefined) return { status: 200, reason: skipped };
-    const event = toMessageEvent(payload) as GatewayMessageEvent;
+    const event = toMessageEvent(payload, this.mediaFetch) as GatewayMessageEvent;
     const outcome = await this.dispatchOnce(this.seen, event, LABEL);
     if (outcome === "no_handler") return { status: 503, reason: "no handler subscribed" };
     return { status: 200, reason: outcome };
@@ -184,7 +190,9 @@ export class ZaloAdapter extends BasePlatformAdapter {
     if (payload.app_id !== undefined && payload.app_id !== this.opts.appId) {
       return "event is for another app";
     }
-    return toMessageEvent(payload) === undefined ? "not a text message" : undefined;
+    return toMessageEvent(payload, this.mediaFetch) === undefined
+      ? "not a text message"
+      : undefined;
   }
 
   private async call(method: "GET" | "POST", path: string, payload?: unknown) {
@@ -208,20 +216,40 @@ export class ZaloAdapter extends BasePlatformAdapter {
   }
 }
 
-function toMessageEvent(payload: ZaloWebhookEvent): GatewayMessageEvent | undefined {
-  if (payload.event_name !== "user_send_text") return undefined;
+/**
+ * One verified webhook payload as an event: a `user_send_text` with its text, or a
+ * `user_send_audio` with empty text and `audio`; `undefined` for anything else.
+ */
+function toMessageEvent(
+  payload: ZaloWebhookEvent,
+  fetchMedia: ZaloMediaFetch,
+): GatewayMessageEvent | undefined {
+  const content = contentOf(payload, fetchMedia);
   const userId = payload.sender?.id;
-  const text = payload.message?.text;
   const msgId = payload.message?.msg_id;
-  if (!userId || typeof text !== "string" || !msgId) return undefined;
+  if (content === undefined || !userId || !msgId) return undefined;
   const ts = Number(payload.timestamp);
   return {
     id: msgId,
     platform: "zalo",
     sender: { id: userId },
     channel: { id: userId, type: "dm" },
-    text,
+    text: content.text,
     receivedAt: Number.isFinite(ts) && ts > 0 ? ts : Date.now(),
+    ...(content.audio !== undefined ? { audio: content.audio } : {}),
     zalo: { messageId: msgId, userId, oaId: payload.recipient?.id ?? "", raw: payload },
   };
+}
+
+/** The text of a text event, or empty text and the audio of an audio event. */
+function contentOf(
+  payload: ZaloWebhookEvent,
+  fetchMedia: ZaloMediaFetch,
+): { text: string; audio?: InboundAudio } | undefined {
+  if (payload.event_name === "user_send_text") {
+    const text = payload.message?.text;
+    return typeof text === "string" ? { text } : undefined;
+  }
+  const audio = deferZaloAudio(payload, fetchMedia);
+  return audio === undefined ? undefined : { text: "", audio };
 }

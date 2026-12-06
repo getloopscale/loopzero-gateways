@@ -80,6 +80,31 @@ export type OutboundAttachment =
   | OutboundAudioAttachment
   | OutboundFileAttachment;
 
+/**
+ * What pressing an outbound button does, told apart by `kind`.
+ *
+ * - `url`: opens `url` in the person's browser. Telegram URL buttons, Discord link buttons, Slack
+ *   button `url`, LINE URI actions.
+ * - `callback`: sends `data` back to the app, which never shows it to the person. Telegram
+ *   `callback_data`, Discord `custom_id`, Slack `action_id`/`value`, LINE postback `data`.
+ * - `web_app`: opens `url` as an app inside the chat client, which hands it a signed proof of who
+ *   opened it. Telegram Mini Apps (`web_app`, private chats only); LINE would map its LIFF URL here.
+ */
+export type OutboundButtonAction =
+  | { readonly kind: "url"; readonly url: string }
+  | { readonly kind: "callback"; readonly data: string }
+  | { readonly kind: "web_app"; readonly url: string };
+
+/** One button of an outbound message: the text on it and what pressing it does. */
+export interface OutboundButton {
+  /** The text the button shows. Must not be blank. */
+  readonly label: string;
+  readonly action: OutboundButtonAction;
+}
+
+/** Rows of buttons shown under an outbound message, top row first, each row left to right. */
+export type OutboundButtonRows = ReadonlyArray<ReadonlyArray<OutboundButton>>;
+
 /** Outbound message shape — what `sendMessage` accepts. */
 export interface OutboundMessage {
   readonly channel: {
@@ -99,6 +124,13 @@ export interface OutboundMessage {
    * `capabilities.attachments` is refused the same way.
    */
   readonly attachments?: ReadonlyArray<OutboundAttachment>;
+  /**
+   * Rows of buttons to show under the text. Rendered only by an adapter whose
+   * `capabilities.buttons` lists every action kind used; `GatewayRunner` and `DeliveryRouter`
+   * refuse anything else with `buttons_unsupported` before `sendMessage`, so a button is never
+   * dropped in silence. A direct `sendMessage` caller checks `capabilities.buttons` first.
+   */
+  readonly buttons?: OutboundButtonRows;
 }
 
 /**
@@ -107,6 +139,10 @@ export interface OutboundMessage {
  * - `empty_text`, `not_connected`, `invalid_channel`, `attachments_unsupported`: core refused the send.
  *   `attachments_unsupported` also answers an attachment kind, or a file's media type, the adapter
  *   does not send.
+ * - `buttons_unsupported`: the adapter does not render buttons, or not one of the action kinds
+ *   used, or not in this kind of channel. Nothing was sent.
+ * - `invalid_buttons`: the rows are malformed (an empty row, a blank label, an unknown kind) or
+ *   over a limit the adapter declares. Nothing was sent.
  * - `invalid_attachment`: an attachment is malformed (no bytes, no file name, not an object).
  * - `attachment_too_large`: an attachment is over the platform's limit; for a file, the limit is
  *   `capabilities.files.maxBytes`. Nothing was sent.
@@ -123,6 +159,8 @@ export type SendErrorCode =
   | "not_connected"
   | "invalid_channel"
   | "attachments_unsupported"
+  | "buttons_unsupported"
+  | "invalid_buttons"
   | "invalid_attachment"
   | "attachment_too_large"
   | "rate_limit"
@@ -192,6 +230,22 @@ export interface FileUploadCapability {
   readonly mediaTypes?: ReadonlyArray<string>;
 }
 
+/**
+ * Which buttons an adapter renders under a message, and how many. An adapter declares it only
+ * when its platform shows buttons, and sets each limit from the platform's documentation; a limit
+ * left out is one the platform does not document, and the platform's own refusal answers it.
+ */
+export interface ButtonCapability {
+  /** The action kinds the adapter renders. A button of any other kind is `buttons_unsupported`. */
+  readonly actionKinds: ReadonlyArray<OutboundButtonAction["kind"]>;
+  /** The most rows one message holds. */
+  readonly maxRows?: number;
+  /** The most buttons one row holds. */
+  readonly maxButtonsPerRow?: number;
+  /** The longest `callback` data, in UTF-8 bytes. */
+  readonly maxCallbackDataBytes?: number;
+}
+
 /** The facts about an adapter that an app picks its rendering from. */
 export interface AdapterCapabilities {
   readonly edit: boolean;
@@ -202,6 +256,8 @@ export interface AdapterCapabilities {
   readonly attachments: ReadonlyArray<OutboundAttachment["kind"]>;
   /** Present when the adapter sends files: how large, and of which media types. */
   readonly files?: FileUploadCapability;
+  /** Present when the adapter renders buttons under a message: which kinds, and how many. */
+  readonly buttons?: ButtonCapability;
   readonly typing: boolean;
   readonly reactions: boolean;
   readonly threads: boolean;
@@ -441,6 +497,7 @@ export abstract class BasePlatformAdapter {
       reactions: this.react !== proto.react,
       threads: false,
       ...(files !== undefined ? { files } : {}),
+      ...(this.buttonSupport !== undefined ? { buttons: this.buttonSupport } : {}),
       ...(preview !== undefined ? { streamingPreview: preview } : {}),
     };
   }
@@ -452,6 +509,12 @@ export abstract class BasePlatformAdapter {
    * never changed by `connect()`.
    */
   readonly fileUpload: FileUploadCapability | undefined = undefined;
+
+  /**
+   * Which buttons {@link sendMessage} renders under a message, or `undefined` when it renders
+   * none; reported as `capabilities.buttons`. Set at construction, never changed by `connect()`.
+   */
+  readonly buttonSupport: ButtonCapability | undefined = undefined;
 
   /**
    * How this adapter previews a streamed reply, or `undefined` when it does not. Only an adapter

@@ -9,8 +9,9 @@
 import { createTokenCache, type FetchedToken, type TokenCache } from "../auth/token-cache.js";
 import { reportDiagnostic } from "../diagnostics.js";
 import { SeenIds } from "../text/seen-ids.js";
-import type { MessageEvent as GatewayMessageEvent } from "../types/message-event.js";
+import type { MessageEvent as GatewayMessageEvent, InboundAudio } from "../types/message-event.js";
 import { BasePlatformAdapter, type OutboundMessage, type SendResult } from "./base.js";
+import { deferWeixinVoice, type WeixinMediaFetch } from "./weixin-voice.js";
 import { parseFlatXml } from "./weixin-xml.js";
 
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -47,6 +48,8 @@ export interface WeixinAdapterConfig {
   readonly defaultBase: string;
   readonly apiBase?: string;
   readonly fetch?: WeixinFetch;
+  /** The `fetch` a voice message's bytes are read with (row H-2); the global `fetch` when absent. */
+  readonly mediaFetch?: WeixinMediaFetch;
 }
 
 /** One send call: a path (with its access token) and a JSON payload. @public */
@@ -100,7 +103,10 @@ export abstract class WeixinAdapterBase extends BasePlatformAdapter {
   protected abstract sendRequest(token: string, userId: string, content: string): WeixinSendRequest;
   /** Cut a reply into parts the platform accepts. */
   protected abstract split(text: string): string[];
-  /** The event for a text message, `"skip"` for another type, `undefined` for a text with gaps. */
+  /**
+   * The event for a message it handles (a text, or a voice message read through
+   * {@link deferVoice}), `"skip"` for another type, `undefined` for one with gaps.
+   */
   protected abstract toEvent(
     fields: Record<string, string>,
   ): GatewayMessageEvent | "skip" | undefined;
@@ -190,6 +196,21 @@ export abstract class WeixinAdapterBase extends BasePlatformAdapter {
     const outcome = await this.dispatchOnce(this.seen, event, this.cfg.label);
     if (outcome === "no_handler") return { status: 503, body: "", reason: "no handler subscribed" };
     return weixinAck(outcome);
+  }
+
+  /**
+   * The audio of a voice message (`MsgType` `voice`) as `event.audio`, or `undefined` for any
+   * other message or one with no `MediaId` (row H-2). Nothing is requested until `read()`; the
+   * read then asks the platform's `cgi-bin/media/get` with a current access token. See
+   * `weixin-voice.ts` for the contract and its documentation.
+   */
+  protected deferVoice(fields: Readonly<Record<string, string>>): InboundAudio | undefined {
+    return deferWeixinVoice(fields, {
+      platform: this.platform,
+      apiBase: this.cfg.apiBase ?? this.cfg.defaultBase,
+      accessToken: () => this.token(false),
+      fetch: this.cfg.mediaFetch ?? ((url, init) => fetch(url, init)),
+    });
   }
 
   private token(force: boolean): Promise<string> {

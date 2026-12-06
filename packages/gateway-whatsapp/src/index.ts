@@ -35,6 +35,7 @@ export {
   WhatsAppCloudBackend,
   type WhatsAppCloudBackendOptions,
 } from "./backend/cloud/index.js";
+export type { CloudMediaSource } from "./backend/cloud/read-media.js";
 export type { MetaTemplateComponent, MetaWebhookEnvelope } from "./backend/cloud/types.js";
 // Webhook helpers (caller wires into their HTTP route).
 export {
