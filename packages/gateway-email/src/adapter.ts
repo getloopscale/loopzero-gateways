@@ -13,6 +13,7 @@ import {
   BasePlatformAdapter,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
+  ReconnectBackoff,
   type SendResult,
 } from "loopzero-gateway";
 
@@ -27,6 +28,8 @@ import { type ThreadContext, ThreadStore } from "./thread-store.js";
 import type { EmailAdapterOptions, EmailCursor } from "./types.js";
 
 const DEFAULT_POLL_INTERVAL_MS = 15_000;
+/** The longest wait between two attempts to reopen a lost IMAP connection. */
+const MAX_RECONNECT_DELAY_MS = 60_000;
 
 /**
  * Last-resort report for a drain that rejected.
@@ -77,6 +80,13 @@ export class EmailAdapter extends BasePlatformAdapter {
   // EC-4: serialize concurrent _dispatchInbound calls.
   private dispatchQueue: Promise<void> = Promise.resolve();
   private pollTimer: NodeJS.Timeout | undefined;
+  /** Set by `disconnect()`: a lost connection is then not reopened. */
+  private stopping = false;
+  private reconnectTimer: NodeJS.Timeout | undefined;
+  private readonly reconnectBackoff = new ReconnectBackoff({
+    initialDelayMs: 1000,
+    maxDelayMs: MAX_RECONNECT_DELAY_MS,
+  });
   /** In-memory cursor (#348); mirrored to `options.cursorStore` when one is given. */
   private cursor: EmailCursor | undefined;
 
@@ -92,61 +102,22 @@ export class EmailAdapter extends BasePlatformAdapter {
     this.options = opts;
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: connect orchestrates factory-vs-real, verify(), connect(), IDLE-vs-poll choice, and rollback-on-throw — a linear single-transaction sequence; splitting hurts the disconnect-on-failure invariant.
   async connect(): Promise<boolean> {
     if (this.connected) return true;
+    this.stopping = false;
     try {
       // Construct clients (test seams allow injection).
-      const imapFactory = this.options.__imapFactory as ((cfg: unknown) => IImapClient) | undefined;
       const smtpFactory = this.options.__smtpFactory as ((cfg: unknown) => ISmtpClient) | undefined;
-      this.imap =
-        imapFactory !== undefined
-          ? imapFactory({
-              host: this.options.imapHost,
-              port: this.options.imapPort ?? 993,
-              secure: true,
-              auth: { user: this.options.address, pass: this.options.password },
-            })
-          : new ImapClient({
-              host: this.options.imapHost,
-              port: this.options.imapPort ?? 993,
-              secure: true,
-              auth: { user: this.options.address, pass: this.options.password },
-            });
-      this.smtp =
-        smtpFactory !== undefined
-          ? smtpFactory({
-              host: this.options.smtpHost,
-              port: this.options.smtpPort ?? 587,
-              secure: (this.options.smtpPort ?? 587) === 465,
-              auth: { user: this.options.address, pass: this.options.password },
-            })
-          : new SmtpClient({
-              host: this.options.smtpHost,
-              port: this.options.smtpPort ?? 587,
-              secure: (this.options.smtpPort ?? 587) === 465,
-              auth: { user: this.options.address, pass: this.options.password },
-            });
+      const smtpConfig = {
+        host: this.options.smtpHost,
+        port: this.options.smtpPort ?? 587,
+        secure: (this.options.smtpPort ?? 587) === 465,
+        auth: { user: this.options.address, pass: this.options.password },
+      };
+      this.smtp = smtpFactory !== undefined ? smtpFactory(smtpConfig) : new SmtpClient(smtpConfig);
       await this.smtp.verify();
-      await this.imap.connect();
-      await this._establishCursor(this.imap);
-
-      // Start inbound dispatch loop — IDLE if supported, poll otherwise. `connect()` resolves
-      // once the baseline is set; nothing is dispatched from inside it (#348).
-      if (this.imap.supportsIdle()) {
-        await this.imap.startIdle(() => {
-          void this._drainUnseen().catch(reportDrainFailure);
-        });
-        // Mail that arrived between the baseline and IDLE starting.
-        void this._drainUnseen().catch(reportDrainFailure);
-      } else {
-        // Polling fallback.
-        const intervalMs = this.options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
-        this.pollTimer = setInterval(() => {
-          void this._drainUnseen().catch(reportDrainFailure);
-        }, intervalMs);
-      }
-
+      // `connect()` resolves once the baseline is set; nothing is dispatched from inside it (#348).
+      await this._openImap();
       this.connected = true;
       return true;
     } catch (err) {
@@ -156,11 +127,116 @@ export class EmailAdapter extends BasePlatformAdapter {
     }
   }
 
-  async disconnect(): Promise<void> {
+  /** A fresh IMAP client, watched for loss of its connection. */
+  private _newImapClient(): IImapClient {
+    const imapFactory = this.options.__imapFactory as ((cfg: unknown) => IImapClient) | undefined;
+    const config = {
+      host: this.options.imapHost,
+      port: this.options.imapPort ?? 993,
+      secure: true,
+      auth: { user: this.options.address, pass: this.options.password },
+    };
+    const client = imapFactory !== undefined ? imapFactory(config) : new ImapClient(config);
+    client.onConnectionLost((cause) => this._imapLost(client, cause));
+    return client;
+  }
+
+  /**
+   * Open IMAP, keep or take the cursor, and start watching: IDLE when the server has it, a poll
+   * otherwise. Used by `connect()` and by every reconnect, so a reconnect resumes from the cursor
+   * and dispatches what arrived while the connection was down.
+   */
+  private async _openImap(): Promise<void> {
+    const imap = this._newImapClient();
+    this.imap = imap;
+    try {
+      await imap.connect();
+      await this._establishCursor(imap);
+      if (imap.supportsIdle()) {
+        await imap.startIdle(() => {
+          void this._drainUnseen().catch(reportDrainFailure);
+        });
+        // Mail that arrived between the baseline and IDLE starting.
+        void this._drainUnseen().catch(reportDrainFailure);
+      } else {
+        const intervalMs = this.options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
+        this.pollTimer = setInterval(() => {
+          void this._drainUnseen().catch(reportDrainFailure);
+        }, intervalMs);
+      }
+      this.reconnectBackoff.opened();
+    } catch (err) {
+      if (this.imap === imap) this.imap = undefined;
+      await imap.disconnect().catch(() => {});
+      throw err;
+    }
+  }
+
+  /**
+   * The IMAP connection dropped (a reset, a timeout, the server going away). The adapter stays
+   * connected from its caller's view and opens a new IMAP connection with growing delays until
+   * one succeeds or `disconnect()` is called. Without this a dropped link ended inbound mail for
+   * the life of the process while `connect()` had answered true.
+   */
+  private _imapLost(client: IImapClient, cause: Error | undefined): void {
+    if (this.stopping || this.imap !== client) return;
+    console.error(
+      `[email] IMAP connection lost (${cause?.message ?? "closed by the server"}); reconnecting`,
+    );
+    this.imap = undefined;
+    this._stopPolling();
+    void client.disconnect().catch(() => {});
+    this._scheduleReconnect();
+  }
+
+  private _scheduleReconnect(): void {
+    if (this.stopping || this.reconnectTimer !== undefined) return;
+    const delay = this.reconnectBackoff.nextDelayMs() ?? MAX_RECONNECT_DELAY_MS;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      // `_reconnectImap` handles a failed attempt itself; this catches anything thrown outside its
+      // try (a logger that throws), so a reconnect bug is logged and retried, not an unhandled rejection.
+      this._reconnectImap().catch((err: unknown) => {
+        console.error(
+          "[email] IMAP reconnect crashed (will retry):",
+          err instanceof Error ? err.message : err,
+        );
+        this._scheduleReconnect();
+      });
+    }, delay);
+  }
+
+  private async _reconnectImap(): Promise<void> {
+    if (this.stopping) return;
+    try {
+      await this._openImap();
+      if (this.stopping) {
+        await this.imap?.disconnect().catch(() => {});
+        this.imap = undefined;
+      }
+    } catch (err) {
+      console.error(
+        "[email] IMAP reconnect failed (will retry):",
+        err instanceof Error ? err.message : err,
+      );
+      this._scheduleReconnect();
+    }
+  }
+
+  private _stopPolling(): void {
     if (this.pollTimer !== undefined) {
       clearInterval(this.pollTimer);
       this.pollTimer = undefined;
     }
+  }
+
+  async disconnect(): Promise<void> {
+    this.stopping = true;
+    if (this.reconnectTimer !== undefined) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = undefined;
+    }
+    this._stopPolling();
     if (this.imap !== undefined) {
       await this.imap.disconnect().catch(() => {});
       this.imap = undefined;

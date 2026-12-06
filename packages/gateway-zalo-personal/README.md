@@ -34,8 +34,10 @@ await runner.start();
 
 ## Behaviour
 
-- Inbound: direct (`channel.type` `dm`) and group text messages from others; the account's own
-  messages, repeats and non-text messages are dropped.
+- Inbound: direct (`channel.type` `dm`) and group text messages from others. A voice message
+  arrives with empty text and `event.audio` (`audio/mp4`), downloaded from its URL over HTTPS
+  only when `audio.read()` is called, up to 20 MiB. The account's own messages, repeats and
+  other non-text messages are dropped.
 - Outbound: text only, in a direct chat or group by `channel.type`; markdown loses its markers; a
   reply over 2000 characters goes as several messages. Attachments are refused with
   `attachments_unsupported`.

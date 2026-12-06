@@ -25,9 +25,11 @@ const ENV = {
 };
 
 describe("raftChannel", () => {
-  it("does not claim an authenticated sender until a maintainer confirms it", () => {
-    expect("senderIdentity" in raftChannel).toBe(false);
+  it("declares an unauthenticated sender, since a wake names this agent and not its author", () => {
     expect(isAuthenticatedSender(raftChannel)).toBe(false);
+    expect(raftChannel.senderIdentity).toEqual({
+      unauthenticated: "the sender id of a Raft wake, which is this agent's own profile",
+    });
   });
 
   it("declares a socket transport and env names", () => {

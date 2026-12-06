@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-teams",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Microsoft Teams platform adapter for loopzero-gateway. Built on @microsoft/teams.apps v2 SDK. ADRs D315-D326.",
   "license": "Apache-2.0",
   "repository": {
@@ -43,7 +43,7 @@
   },
   "peerDependencies": {
     "@microsoft/teams.apps": "^2.0.0",
-    "loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.2.0 <1.0.0"
   },
   "devDependencies": {
     "@microsoft/teams.apps": "^2.0.15",

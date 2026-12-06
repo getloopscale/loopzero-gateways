@@ -8,8 +8,12 @@ export class AgentTurnError extends Error {
   readonly platform: string;
   readonly code: string;
 
-  constructor(platform: string, code: string) {
-    super(`agent turn failed on ${platform}: ${code}`);
+  /**
+   * @param options - `cause` is set only for an error the app's own code raised (an
+   *   `onTurnStart` that threw), never for an error from the model or the SDK.
+   */
+  constructor(platform: string, code: string, options?: { readonly cause?: unknown }) {
+    super(`agent turn failed on ${platform}: ${code}`, options);
     this.name = "AgentTurnError";
     this.platform = platform;
     this.code = code;

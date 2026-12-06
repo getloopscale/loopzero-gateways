@@ -13,7 +13,7 @@
  * @public
  */
 
-import type { OutboundMessage, SendResult } from "../adapter/base.js";
+import type { OutboundButtonRows, OutboundMessage, SendResult } from "../adapter/base.js";
 import type { MessageEvent as GatewayMessageEvent } from "../types/message-event.js";
 
 /** Closed enum of hook fire points. */
@@ -24,11 +24,16 @@ export type HookName = "pre_inbound" | "post_outbound" | "on_error";
  *
  * - `block: true` short-circuits the chain — handler does NOT run.
  * - `message` set → runner calls `ctx.reply(message)` BEFORE short-circuit (EC-D).
+ * - `buttons` set with `message` → the reply carries them, so a chat command can answer with a
+ *   button. An adapter that does not render them refuses the reply with `buttons_unsupported`,
+ *   which the runner reports on stderr and to `post_outbound`.
  * - `block: false` or `undefined` → continue.
  */
 export interface HookDecision {
   readonly block?: boolean;
   readonly message?: string;
+  /** Rows of buttons under `message`; ignored without a `message`, since no reply is sent. */
+  readonly buttons?: OutboundButtonRows;
 }
 
 /** Context passed to `pre_inbound` hooks. */

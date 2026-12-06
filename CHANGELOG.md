@@ -11,12 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway-agent:** `createAgentHandler` takes `streamReply`, which shows the answer while the model writes it on an adapter that declares `streamingPreview` (Telegram, Slack, Discord): one message, sent with the first paragraphs and edited until it holds the reply, `decorateReply` included. Default off.
+- **gateway:** a message can carry rows of buttons (`OutboundMessage.buttons`, `ctx.reply(text, { buttons })`, `HookDecision.buttons`), each a `url`, `callback` or `web_app` action. An adapter declares what it renders in `capabilities.buttons`, and the runner and the `DeliveryRouter` refuse undeclared buttons with `buttons_unsupported`, or malformed ones with `invalid_buttons`, before the adapter is called (#4).
+- **gateway-telegram:** buttons are sent as an inline keyboard, including `web_app` buttons that open a Mini App in a private chat; it declares `url` and `web_app` (#4).
 - **gateway:** `deferInboundAudio` and `InboundAudioReadError` read inbound audio on demand, bounded to 20 MiB and 30 seconds, with errors that never carry the download URL.
 - **gateway-mattermost:** a post's first `audio/*` file reaches the handler as `event.audio`, read from the files API with the bot token only when read.
 - **gateway-discord:** a voice message, or the first `audio/*` attachment, reaches the handler as `event.audio` with its duration, read from Discord's CDN only when read.
 - **gateway-slack:** a message's first `audio/*` file reaches the handler as `event.audio` with its duration, instead of among `files`.
 - **gateway-telegram:** an audio file a person sends (`message.audio`) reaches the handler as `event.audio`, like a voice note, and is downloaded only when it is read.
 - **gateway-agent:** `createAgentHandler` takes `renderings`, the reply rendering for a platform `loopzero-gateway` does not know, such as one registered through `PlatformEventRegistry`; `deliverText` takes one as an optional last argument. Before, the agent could not answer on such a platform: every reply failed with `channelRendering`'s RangeError.
+- **gateway-imessage, gateway-raft, gateway-tlon-urbit:** the channel descriptors declare `senderIdentity`. Tlon declares `authenticated` (1:1 DMs only, from the Ames-authenticated partner ship, and an essay by any other author is dropped); iMessage declares it unauthenticated because a Messages row may be an SMS forwarded from an iPhone, and Raft because a wake names no author.
 - **gateway:** file attachments. `OutboundFileAttachment` (`kind: "file"`, from bytes or a `Blob`
   or `fs.openAsBlob` source), the optional `fileUpload` adapter capability reported as
   `capabilities.files`, and `InboundFile` on `event.files`, read on demand. `ctx.reply` and
@@ -82,11 +86,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **discovery:** B-019's measurement falsified the architecture review's proposed presenter mechanism before any code was written — all 8 splitters already split inside `sendMessage`, so consuming them would have shipped a silent double split (#B-019)
 - **tools:** `measure-app-joinery.mjs` counts the channel joinery a consuming app carries, under one stated metric, so a later run can subtract from it rather than re-measure (#B-018)
 - **gateway-whatsapp:** the unofficial (Baileys) backend answers a note the account owner writes to themselves. It used to discard every message the paired account sent, which foreclosed the one pattern a paired personal account is for (#84)
+- **gateway-whatsapp:** an inbound voice note or audio file reaches the handler as `event.audio` on the Cloud, Baileys and WhatsApp Web backends, read only when the handler reads it; the access token goes only to Meta's hosts over HTTPS.
+- **gateway-matrix:** an inbound `m.audio` message, Element voice messages included, reaches the handler as `event.audio`, decrypted and hash-checked in an encrypted room.
+- **gateway-signal:** an inbound voice note or audio attachment reaches the handler as `event.audio`, read with signal-cli's `getAttachment`, even when the message has no text.
+- **gateway-line:** an inbound audio message reaches the handler as `event.audio`, read from the Get content endpoint; external audio is read over HTTPS with no credential.
+- **gateway-zalo:** an inbound `user_send_audio` message reaches the handler as `event.audio` (`audio/amr`), downloaded with no credential and only from Zalo's `zdn.vn` media hosts, only when it is read.
+- **gateway-zalo-personal:** an inbound voice message reaches the handler as `event.audio` (`audio/mp4`), downloaded from its URL over HTTPS with no credential only when it is read.
+- **gateway-feishu-lark:** an inbound audio message reaches the handler as `event.audio` with its duration, read from the message resource endpoint with the tenant access token only when read.
+- **gateway-google-chat:** a message's first uploaded `audio/*` attachment reaches the handler as `event.audio`, read from `media.download` with the app's access token only when read, even when the message has no text.
+- **gateway-teams:** an audio file a user sends the bot in a personal chat reaches the handler as `event.audio`, downloaded from SharePoint with the token the new `fileAccessToken` option supplies, or through its `tempauth` URL until Microsoft retires it on March 1, 2027.
+- **gateway:** `WeixinAdapterBase.deferVoice` turns a WeChat or WeCom voice message into `event.audio`, read from `cgi-bin/media/get` with the access token only when read; a JSON error answer rejects with `media_error_<errcode>` instead of being read as audio.
+- **gateway-wechat:** an inbound voice message reaches the handler as `event.audio`, read from "Get Temporary Media" with the access token only when read; WeChat's error body rejects with `media_error_<errcode>`, never naming the token.
+- **gateway-wecom:** an inbound voice message reaches the handler as `event.audio`, read from "get temporary media" with the access token only when read; WeCom's error body rejects with `media_error_<errcode>`, never naming the token.
+- **gateway-qq:** a C2C voice message reaches the handler as `event.audio`, even without text, read from its WAV conversion (or its SILK original) over HTTPS with no credential, only when read.
 
 ### Changed
+- **gateway:** a hook's automatic reply that the runner refuses is also written to stderr as `auto-reply refused: <code>: <message>`; before, only `post_outbound` hooks saw the refusal (#4).
 - **BREAKING (behaviour):** all ten adapters now read `OutboundMessage.format`, where two did. A consumer passing `format: "markdown"` received plain text; it is now acted on wherever the platform can act on it — Telegram `parse_mode`, Slack `mrkdwn`, Teams `textFormat`. Matrix and Email cannot: `formatted_body` promises HTML, so markdown there would render literal asterisks and drop any `<tag>` in the text, and Email escapes markdown into a `<pre>` part rather than parsing it. Both say so once instead of faking it. Discord and Mattermost escape `*_`~` when `plain` is declared, so a user's literal asterisks stay literal. LINE, SMS and WhatsApp carry no formatting on their message type and now log once that the declared format was dropped, instead of discarding it in silence (#B-020)
 
 ### Fixed
+- **gateway-nextcloud-talk:** a voice message or shared file no longer reaches the handler as the literal text `{file}`; it names the file and its media type and says the bot cannot download it, and a mention placeholder becomes the mentioned name.
+- **gateway-email:** a lost IMAP connection is reopened with delays growing from 1 to 60 seconds, the mail that arrived meanwhile is dispatched, and an error on an open connection no longer goes unhandled.
+- **gateway-agent:** a cancelled run (a `/stop` that called `run.cancel()`) is no longer reported as a failure: `createAgentHandler` sends no error reply and throws no `AgentTurnError`, and `onTurnEnd` gets `cancelled: true` with `failed: false`. `cancelledText` sets an optional reply for a stopped turn (#3).
+- **gateway-agent:** an `onTurnStart` that throws fails the turn instead of being ignored: the run is cancelled, `errorText` is sent, and `AgentTurnError` carries code `turn_start_failed` with the hook's error as `cause`.
 - **ci:** the release workflow published nothing while the only pending changesets named ignored
   packages. `changesets/action` takes the version path whenever any file sits in `.changeset/` and
   never reads `ignore`, so run 39953987046 found nothing to version, opened a Version Packages pull

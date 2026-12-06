@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- 31c4c2d: Send `file` attachments as uploaded files on a post, under their own name and media type, up to 100 MiB (the server's default `MaxFileSize`); a server's HTTP 413 now answers `attachment_too_large`. An inbound post's files that are not images arrive as `event.files`, read on demand. `capabilities.attachments` is now `["image", "audio", "file"]`. The `loopzero-gateway` peer floor rises to 0.2.0.
+- 414ebff: Fill `event.audio` from the first `audio/*` file of an inbound post. It is read on demand from `GET /api/v4/files/<id>` with the bot token, up to 20 MiB and within 30 s, and a failed read rejects with `InboundAudioReadError`, never naming the token. That file no longer appears in `event.files`; a second audio file in the same post still does.
+
 ## 0.1.1
 
 ### Minor Changes

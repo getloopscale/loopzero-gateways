@@ -10,11 +10,13 @@ import {
   BasePlatformAdapter,
   channelRendering,
   type MessageEvent as GatewayMessageEvent,
+  type InboundAudio,
   type OutboundMessage,
   SeenIds,
   type SendResult,
 } from "loopzero-gateway";
 
+import { deferZaloVoice, type ZaloMediaFetch } from "./read-audio.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { splitForZaloPersonal, ZALO_PERSONAL_MESSAGE_LIMIT } from "./split.js";
 import type {
@@ -49,7 +51,8 @@ const defaultLogin: ZaloLogin = async (credentials) => {
  * `connect()` logs in and starts the listener; it answers `true` once the listener is started and
  * `false`, never a throw, on a refused login, a missing `zca-js` or after 30000 ms. A direct or
  * group message from someone else becomes one `ZaloPersonalMessageEvent` (repeats by message id
- * are dropped). A reply longer than 2000 characters goes as several messages, in order.
+ * are dropped): a text message with its text, a voice message with empty text and `event.audio`,
+ * read from the recording's URL only when `audio.read()` is called. A reply longer than 2000 characters goes as several messages, in order.
  *
  * This is an unofficial client of a personal account: Zalo may restrict an account that automates.
  *
@@ -219,7 +222,7 @@ export class ZaloPersonalAdapter extends BasePlatformAdapter {
 
   private onMessage(message: ZaloListenerMessage): void {
     if (message.isSelf === true) return;
-    const event = toMessageEvent(message);
+    const event = toMessageEvent(message, this.opts.__fetch ?? fetch);
     if (event === undefined) return;
     if (!this.seen.add(event.id)) return;
     void this.runHandler(this.handler, event).catch((err: unknown) => {
@@ -228,7 +231,10 @@ export class ZaloPersonalAdapter extends BasePlatformAdapter {
   }
 }
 
-function toMessageEvent(message: ZaloListenerMessage): GatewayMessageEvent | undefined {
+function toMessageEvent(
+  message: ZaloListenerMessage,
+  fetchMedia: ZaloMediaFetch,
+): GatewayMessageEvent | undefined {
   const data = message.data;
   const msgId = data?.msgId;
   const from = data?.uidFrom;
@@ -239,8 +245,8 @@ function toMessageEvent(message: ZaloListenerMessage): GatewayMessageEvent | und
   ) {
     return undefined;
   }
-  // Only plain text: a sticker, an image or a card has an object for content.
-  if (typeof data.content !== "string") return undefined;
+  const content = contentOf(data, fetchMedia);
+  if (content === undefined) return undefined;
   const group = message.type === THREAD_GROUP;
   const name = typeof data.dName === "string" ? data.dName : "";
   return {
@@ -248,8 +254,9 @@ function toMessageEvent(message: ZaloListenerMessage): GatewayMessageEvent | und
     platform: "zalo_personal",
     sender: { id: String(from), username: name },
     channel: { id: message.threadId, type: group ? "group" : "dm" },
-    text: data.content,
+    text: content.text,
     receivedAt: Date.now(),
+    ...(content.audio !== undefined ? { audio: content.audio } : {}),
     zalo_personal: {
       messageId: String(msgId),
       threadId: message.threadId,
@@ -258,6 +265,19 @@ function toMessageEvent(message: ZaloListenerMessage): GatewayMessageEvent | und
       raw: message,
     },
   };
+}
+
+/**
+ * The text of a plain-text message, or empty text and the audio of a voice message (row H-2);
+ * `undefined` for a sticker, an image, a card or anything else whose content is an object.
+ */
+function contentOf(
+  data: ZaloListenerMessage["data"],
+  fetchMedia: ZaloMediaFetch,
+): { text: string; audio?: InboundAudio } | undefined {
+  if (typeof data.content === "string") return { text: data.content };
+  const audio = deferZaloVoice(data.msgType, data.content, fetchMedia);
+  return audio === undefined ? undefined : { text: "", audio };
 }
 
 /** Run `work`; `"timeout"` once `ms` passes first. */

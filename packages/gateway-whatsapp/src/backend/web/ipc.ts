@@ -16,7 +16,33 @@ export const __ipcMarker: unique symbol = Symbol("ipc");
 /** Commands the adapter sends to the bridge. */
 export type IpcCommand =
   | { readonly cmd: "send"; readonly msgId: string; readonly to: string; readonly text: string }
+  | {
+      /**
+       * Download the media of the inbound message `wamid` and answer with a `media` event naming
+       * `requestId` (row H-2). Sent only when `audio.read()` is called. The bridge refuses media
+       * larger than `maxBytes` with `too_large` instead of writing it to stdout.
+       */
+      readonly cmd: "download_media";
+      readonly requestId: string;
+      readonly wamid: string;
+      readonly maxBytes: number;
+    }
   | { readonly cmd: "shutdown" };
+
+/**
+ * What the bridge reports about the audio of an inbound voice note (`ptt`) or audio file
+ * (`audio`), before anything is downloaded. Each field is left out when whatsapp-web.js has none.
+ */
+export interface IpcAudioFields {
+  /** The media type WhatsApp recorded, such as `audio/ogg; codecs=opus`. */
+  readonly mimetype?: string;
+  /** The size in bytes. */
+  readonly size?: number;
+  /** The length in seconds. */
+  readonly seconds?: number;
+  /** Whether it is a voice note (`ptt`) rather than an audio file. */
+  readonly voice?: boolean;
+}
 
 /** Events the bridge emits to the adapter. */
 export type IpcEvent =
@@ -30,6 +56,22 @@ export type IpcEvent =
       readonly chatId: string;
       readonly contactName?: string;
       readonly timestamp: number;
+      /** Present when the message is a voice note or an audio file with media to download. */
+      readonly audio?: IpcAudioFields;
+    }
+  | {
+      /** The answer to a `download_media` command: the bytes in base64, or a reason code. */
+      readonly event: "media";
+      readonly requestId: string;
+      readonly ok: true;
+      readonly data: string;
+    }
+  | {
+      readonly event: "media";
+      readonly requestId: string;
+      readonly ok: false;
+      /** A reason code such as `message_not_found`, `media_unavailable` or `too_large`. */
+      readonly code: string;
     }
   | {
       readonly event: "send_ack";
