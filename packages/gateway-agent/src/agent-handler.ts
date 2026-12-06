@@ -14,6 +14,7 @@ import {
 
 import { AgentTurnError } from "./errors.js";
 import { messageFor } from "./inbound-images.js";
+import { createReplyPreview, type ReplyPreview } from "./reply-preview.js";
 import type { TurnAgent, TurnRun, TurnUsage } from "./run-agent-text.js";
 import { createStreamMasker } from "./stream-mask.js";
 import { ackReaction } from "./typing.js";
@@ -121,6 +122,17 @@ export interface AgentHandlerOptions {
   cancelledText?: string;
   sendOptions?: Record<string, unknown>;
   /**
+   * Show the answer while the model writes it: the first paragraphs are sent as one message, which
+   * is edited as more arrive and ends as the reply, `decorateReply` included. Needs the SDK's
+   * `onDelta` updates and an adapter that declares `streamingPreview` (Telegram, Slack, Discord);
+   * elsewhere the reply is sent once, as without it. Only whole paragraphs are shown, so a
+   * rendering's `translate` never sees half a marker. When the final text does not continue what
+   * was shown (a `decorateReply` that rewrites the start, say), the preview stays as it is and the
+   * reply is sent whole after it. A failed or cancelled turn leaves its preview as it stood.
+   * Default: `false`.
+   */
+  streamReply?: boolean;
+  /**
    * How a reply is rendered on a platform `loopzero-gateway` does not know, keyed by platform
    * name: an adapter registered through `PlatformEventRegistry`, for example. A platform that is
    * neither built in nor named here fails the turn with `channelRendering`'s RangeError, so a
@@ -155,6 +167,7 @@ interface TurnState {
   cancelled: boolean;
   code: string | undefined;
   usage: TurnUsage | undefined;
+  preview: ReplyPreview | undefined;
 }
 
 /** A configured fallback that renders to nothing would send no reply, so it yields the default. */
@@ -273,11 +286,15 @@ async function runTurn(
     cancelled: false,
     code: undefined,
     usage: undefined,
+    preview: previewFor(options, event, ctx),
   };
   const prompt = options.prompt?.(event) ?? event.text;
   const message = options.readImages === false ? prompt : await messageFor(prompt, event);
   const run = await agent.send(message, {
     ...options.sendOptions,
+    ...(state.preview === undefined
+      ? {}
+      : { onDelta: chainDelta(options.sendOptions, state.preview) }),
     toolResultGuard: { delimit: true },
   });
   const unregister = await startTurn(options, event, { agent, run });
@@ -295,6 +312,38 @@ async function runTurn(
     await bestEffort(async () => unregister?.());
   }
   return state;
+}
+
+/** The preview of this turn's answer, when the app asked for one and the context can stream. */
+function previewFor(
+  options: AgentHandlerOptions,
+  event: MessageEvent,
+  ctx: GatewayContext,
+): ReplyPreview | undefined {
+  if (options.streamReply !== true || typeof ctx.stream !== "function") return undefined;
+  try {
+    return createReplyPreview(
+      ctx,
+      renderingFor(event.platform, options.renderings),
+      options.secrets ?? [],
+    );
+  } catch {
+    // A platform with no rendering: the reply path reports it, as it does without a preview.
+    return undefined;
+  }
+}
+
+/** The preview's `onDelta`, after the app's own when `sendOptions` carries one. */
+function chainDelta(
+  sendOptions: Record<string, unknown> | undefined,
+  preview: ReplyPreview,
+): ReplyPreview["onDelta"] {
+  const own = sendOptions?.onDelta;
+  if (typeof own !== "function") return (args) => preview.onDelta(args);
+  return (args) => {
+    preview.onDelta(args);
+    return (own as (value: typeof args) => unknown)(args);
+  };
 }
 
 interface HandlerResult {
@@ -425,15 +474,41 @@ async function answer(
   const state = await runTurn(options, event, ctx, agent);
   const { usage } = state;
   const base = usage !== undefined ? { usage } : {};
+  if (state.cancelled || state.failed) await state.preview?.abandon();
   if (state.cancelled) return replyCancelled(options, event, ctx, base);
   if (state.failed) return { failure: state.code ?? NO_CODE, text: state.text, ...base };
   const answered =
     state.text.trim() === "" ? nonEmpty(options.noAnswerText, DEFAULT_NO_ANSWER) : state.text;
   const reply = await decorate(options, answered, usage);
   try {
-    await replyOnce(ctx, event, reply, options.secrets ?? [], options.renderings);
+    await deliver(options, event, ctx, state.preview, reply);
   } catch (error) {
     return { fatal: error, text: reply, ...base };
   }
   return { text: reply, ...base };
+}
+
+/** Sends the answer: into the streamed message when it continues the preview, else as one reply. */
+async function deliver(
+  options: AgentHandlerOptions,
+  event: MessageEvent,
+  ctx: GatewayContext,
+  preview: ReplyPreview | undefined,
+  reply: string,
+): Promise<void> {
+  if (preview !== undefined && (await finishPreview(preview, reply, event))) return;
+  await replyOnce(ctx, event, reply, options.secrets ?? [], options.renderings);
+}
+
+/** Ends the preview on `reply`; a refused final request is the same failure as a refused reply. */
+async function finishPreview(
+  preview: ReplyPreview,
+  reply: string,
+  event: MessageEvent,
+): Promise<boolean> {
+  try {
+    return await preview.finishWith(reply);
+  } catch {
+    throw new AgentTurnError(event.platform, REPLY_REFUSED);
+  }
 }

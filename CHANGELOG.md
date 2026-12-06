@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway-agent:** `createAgentHandler` takes `streamReply`, which shows the answer while the model writes it on an adapter that declares `streamingPreview` (Telegram, Slack, Discord): one message, sent with the first paragraphs and edited until it holds the reply, `decorateReply` included. Default off.
 - **gateway:** a message can carry rows of buttons (`OutboundMessage.buttons`, `ctx.reply(text, { buttons })`, `HookDecision.buttons`), each a `url`, `callback` or `web_app` action. An adapter declares what it renders in `capabilities.buttons`, and the runner and the `DeliveryRouter` refuse undeclared buttons with `buttons_unsupported`, or malformed ones with `invalid_buttons`, before the adapter is called (#4).
 - **gateway-telegram:** buttons are sent as an inline keyboard, including `web_app` buttons that open a Mini App in a private chat; it declares `url` and `web_app` (#4).
 - **gateway:** `deferInboundAudio` and `InboundAudioReadError` read inbound audio on demand, bounded to 20 MiB and 30 seconds, with errors that never carry the download URL.
