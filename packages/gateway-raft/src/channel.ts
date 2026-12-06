@@ -4,7 +4,7 @@
  *
  * Typed locally on purpose, like `telegramChannel`. `create` validates every value before the
  * constructor runs and starts no process (the CLI starts in `connect()`). The function-valued
- * options `replyArgs` and `spawn` are not configurable from the environment.
+ * options `spawn` and `now` are not configurable from the environment.
  */
 
 import { type ChannelConfigField, channelConfigReaders } from "loopzero-gateway";
@@ -25,20 +25,6 @@ function readNumber(config: Config, key: string): number | undefined {
   throw invalid(key, "a number or a string of digits");
 }
 
-/** A list of strings, or a comma-separated string. */
-function readList(config: Config, key: string): string[] | undefined {
-  const value = config[key];
-  if (isAbsent(value)) return undefined;
-  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return [...value];
-  if (typeof value === "string") {
-    return value
-      .split(",")
-      .map((item) => item.trim())
-      .filter((item) => item.length > 0);
-  }
-  throw invalid(key, "an array of strings or a comma-separated string");
-}
-
 const CONFIG: ReadonlyArray<ChannelConfigField> = [
   {
     key: "command",
@@ -48,37 +34,53 @@ const CONFIG: ReadonlyArray<ChannelConfigField> = [
     description: "The Raft CLI; default `raft` on PATH.",
   },
   {
-    key: "wakeArgs",
+    key: "profile",
     required: false,
     secret: false,
-    env: "RAFT_WAKE_ARGS",
-    description: "Comma-separated arguments that make the CLI print one JSON wake per line.",
+    env: "RAFT_PROFILE",
+    description:
+      "The Raft CLI profile slug the agent is signed in as; absent, the CLI reads RAFT_PROFILE itself.",
+  },
+  {
+    key: "expectedAgentId",
+    required: false,
+    secret: false,
+    env: "RAFT_EXPECTED_AGENT_ID",
+    description: "The Raft agent id the bridge must be signed in as (`--expected-agent`).",
   },
   {
     key: "replyTimeoutMs",
     required: false,
     secret: false,
     env: "RAFT_REPLY_TIMEOUT_MS",
-    description: "Milliseconds a reply may take; default 30000.",
+    description: "Milliseconds one `raft message send` may take; default 30000.",
   },
 ];
 
 /**
- * The Raft channel: the Raft CLI runs as a child process, so it needs no webhook route.
+ * The Raft channel: the Raft CLI's agent bridge runs as a child process and calls a loopback
+ * endpoint the adapter opens itself, so it needs no webhook route.
  *
  * @public
  */
 export const raftChannel = {
   platform: "raft" as const,
   transport: "socket" as const,
+  // A wake hint is content-free and names no author: `sender.id` is this agent's own profile, the
+  // same for every person who writes to it, so it cannot identify (or authenticate) anyone.
+  senderIdentity: {
+    unauthenticated: "the sender id of a Raft wake, which is this agent's own profile",
+  },
   config: CONFIG,
   create(config: Config): RaftAdapter {
     const command = readString(config, "command");
-    const wakeArgs = readList(config, "wakeArgs");
+    const profile = readString(config, "profile");
+    const expectedAgentId = readString(config, "expectedAgentId");
     const replyTimeoutMs = readNumber(config, "replyTimeoutMs");
     const options: RaftAdapterOptions = {
       ...(command === undefined ? {} : { command }),
-      ...(wakeArgs === undefined ? {} : { wakeArgs }),
+      ...(profile === undefined ? {} : { profile }),
+      ...(expectedAgentId === undefined ? {} : { expectedAgentId }),
       ...(replyTimeoutMs === undefined ? {} : { replyTimeoutMs }),
     };
     return new RaftAdapter(options);

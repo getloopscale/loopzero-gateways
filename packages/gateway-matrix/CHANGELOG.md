@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- fd8af16: Talk in end-to-end encrypted rooms with the new `encryption` option (OC-8). The adapter starts matrix-js-sdk's Rust crypto and keeps its store on disk in `encryption.storeDir`, through the new optional peer `indexeddbshim`, so the device keeps its keys across restarts; `storageKey` or `storagePassword` encrypts the store. Without the option, encrypted rooms are refused as before.
+- 31c4c2d: Send and read files and images. `sendMessage` uploads `file` and `image` attachments to the content repository and sends each as an `m.file` or `m.image` event after the text; in an encrypted room with `encryption` set, the bytes are encrypted before upload as the spec's encrypted attachments describe, and without it the send is refused with `encrypted_room_unsupported` and nothing is uploaded. The new `maxFileBytes` option (`MATRIX_MAX_FILE_BYTES`, default 50 MiB) bounds uploads and reads and is reported as `capabilities.files.maxBytes`; `M_TOO_LARGE` answers `attachment_too_large`. Inbound `m.file` and `m.image` events carry `files` and `images`, read on demand from the authenticated media endpoint and decrypted when encrypted. Such an event's `text` is now its caption, empty when `body` only repeats the file name. The `loopzero-gateway` peer floor rises to 0.2.0.
+- 414ebff: Fill `event.audio` from an inbound `m.audio` message, which includes an Element voice message. It is read on demand from the authenticated media endpoint, decrypted and hash-checked when the room is encrypted, capped at 20 MiB or `maxFileBytes` when that is lower, and `durationSeconds` comes from `info.duration`. A failed read rejects with `MediaReadError`, never naming the access token.
+
 ## 0.8.0
 
 ### Minor Changes

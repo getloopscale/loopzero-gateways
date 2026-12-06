@@ -17,6 +17,7 @@ import {
   Events,
   GatewayIntentBits,
   type Message,
+  MessageFlags,
   Partials,
   RateLimitError,
   Routes,
@@ -25,10 +26,20 @@ import type { DiscordMessageEvent, MessageEvent as GatewayMessageEvent } from "l
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type FileUploadCapability,
   type OutboundMessage,
   type SendResult,
+  type StreamingPreviewCapability,
 } from "loopzero-gateway";
+import { type AttachmentFetch, deferAttachments } from "./read-files.js";
 import { refuseAttachments } from "./refuse-attachments.js";
+import {
+  DISCORD_FILE_UPLOAD,
+  type DiscordFilePayload,
+  filePayloadsOf,
+  hasAttachments,
+  validateAttachments,
+} from "./send-files.js";
 import { DISCORD_MAX_MESSAGE, splitForDiscord, splitForEscapedDiscord } from "./split.js";
 
 export interface DiscordAdapterOptions {
@@ -58,6 +69,11 @@ export interface DiscordAdapterOptions {
    * deliver every message, as the adapter did before this option existed.
    */
   readonly requireMention?: boolean;
+  /**
+   * The `fetch` that downloads an inbound attachment from Discord's CDN. Default: the global
+   * `fetch`. A seam for tests.
+   */
+  readonly fetch?: typeof fetch;
 }
 
 export const DEFAULT_DISCORD_INTENTS: ReadonlyArray<GatewayIntentBits> = [
@@ -86,12 +102,14 @@ export class DiscordAdapter extends BasePlatformAdapter {
   private handler?: (event: GatewayMessageEvent) => Promise<void>;
   private connected = false;
   private readonly requireMention: boolean;
+  private readonly attachmentFetch: AttachmentFetch;
   private warnedMissingBotId = false;
 
   constructor(opts: DiscordAdapterOptions) {
     super();
     this.token = opts.token;
     this.requireMention = opts.requireMention ?? true;
+    this.attachmentFetch = (opts.fetch ?? fetch) as unknown as AttachmentFetch;
     const intents = (opts.intents ?? DEFAULT_DISCORD_INTENTS) as GatewayIntentBits[];
     if (intents.length === 0) {
       process.stderr.write(
@@ -146,42 +164,78 @@ export class DiscordAdapter extends BasePlatformAdapter {
   }
 
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.sendText(out);
+    return hasAttachments(out) ? this.sendFiles(out) : this.sendText(out);
   }
+
+  /** Discord sends images, audio clips and files as multipart attachments of a message. */
+  override readonly supportsAttachments = true;
+
+  protected override readonly attachmentKinds = ["image", "audio"] as const;
+
+  /** Any media type, up to Discord's default 20 MiB per file. */
+  override readonly fileUpload: FileUploadCapability = DISCORD_FILE_UPLOAD;
 
   private async sendText(out: OutboundMessage): Promise<SendResult> {
     if (out.text.length === 0) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
     }
+    const sendable = await this.sendableChannel(out.channel.id);
+    if ("ok" in sendable) return sendable;
+    return this.post(sendable, out, renderMessages(out), []);
+  }
+
+  /**
+   * Send the text with the attachments on its last message, or the attachments alone when there
+   * is no text. Every attachment is checked and every file read before the first request.
+   */
+  private async sendFiles(out: OutboundMessage): Promise<SendResult> {
+    const refusal = validateAttachments(out.attachments);
+    if (refusal !== undefined) return refusal;
+    const files = await filePayloadsOf(out.attachments ?? []);
+    if (!Array.isArray(files)) return files;
+    const sendable = await this.sendableChannel(out.channel.id);
+    if ("ok" in sendable) return sendable;
+    const chunks = out.text.length === 0 ? [undefined] : renderMessages(out);
+    return this.post(sendable, out, chunks, files);
+  }
+
+  /** The channel `id` names when it can be sent to, or the refusal. */
+  private async sendableChannel(id: string): Promise<SendableChannel | SendResult> {
     let channel: unknown;
     try {
-      channel = await this.client.channels.fetch(out.channel.id);
+      channel = await this.client.channels.fetch(id);
     } catch (err) {
       return {
         ok: false,
         error: { code: "channel_fetch_failed", message: (err as Error).message },
       };
     }
-    const sendable = channel as {
-      send?: (input: { content: string; reply?: unknown }) => Promise<Message>;
-    };
+    const sendable = channel as SendableChannel | null;
     if (sendable === null || typeof sendable.send !== "function") {
       return {
         ok: false,
         error: {
           code: "channel_not_sendable",
-          message: `channel "${out.channel.id}" not text-based or missing`,
+          message: `channel "${id}" not text-based or missing`,
         },
       };
     }
-    const chunks = renderMessages(out);
+    return sendable;
+  }
+
+  /** One message per chunk, the files on the last; the reply target on the first. */
+  private async post(
+    sendable: SendableChannel,
+    out: OutboundMessage,
+    chunks: ReadonlyArray<string | undefined>,
+    files: readonly DiscordFilePayload[],
+  ): Promise<SendResult> {
     let lastId: string | undefined;
-    for (const chunk of chunks) {
+    for (const [index, chunk] of chunks.entries()) {
+      const reply = index === 0 ? out.replyTo : undefined;
+      const attached = index === chunks.length - 1 ? files : [];
       try {
-        const msg = await sendable.send({
-          content: chunk,
-          ...(out.replyTo !== undefined ? { reply: { messageReference: out.replyTo } } : {}),
-        });
+        const msg = await sendable.send(messageInput(chunk, reply, attached));
         lastId = msg.id;
       } catch (err) {
         return mapSendError(err);
@@ -192,6 +246,17 @@ export class DiscordAdapter extends BasePlatformAdapter {
 
   /** Discord edits a sent message's text with one REST call. */
   override readonly supportsEdit = true;
+
+  /**
+   * A streamed reply is previewed by editing one message, at most once a second (Discord allows
+   * five message requests per five seconds in a channel). A `plain` text is escaped before it is
+   * sent, which can double it, so a `plain` preview holds half of `DISCORD_MAX_MESSAGE`.
+   */
+  override readonly streamingPreview: StreamingPreviewCapability = {
+    minUpdateIntervalMs: 1000,
+    maxCharsPerMessage: (format) =>
+      format === "plain" ? DISCORD_MAX_MESSAGE / 2 : DISCORD_MAX_MESSAGE,
+  };
 
   /**
    * Replace the text of a message this bot sent, with one `PATCH /channels/{id}/messages/{id}`.
@@ -266,7 +331,12 @@ export class DiscordAdapter extends BasePlatformAdapter {
     if (msg.author.bot) return;
     const event = normalizeEvent(msg);
     if (!this.passesMentionGate(event)) return;
-    await this.dispatchEvent(this.mark(event));
+    const media = deferAttachments(
+      msg.attachments?.values(),
+      this.attachmentFetch,
+      msg.flags?.has(MessageFlags.IsVoiceMessage) === true,
+    );
+    await this.dispatchEvent(this.mark({ ...event, ...media }));
   }
 
   /**
@@ -356,6 +426,28 @@ export class DiscordAdapter extends BasePlatformAdapter {
   }
 }
 
+/** The `send` input for one message: its text, the message it replies to, and its files. */
+function messageInput(
+  content: string | undefined,
+  replyTo: string | undefined,
+  files: readonly DiscordFilePayload[],
+): Parameters<SendableChannel["send"]>[0] {
+  return {
+    ...(content !== undefined ? { content } : {}),
+    ...(replyTo !== undefined ? { reply: { messageReference: replyTo } } : {}),
+    ...(files.length > 0 ? { files: [...files] } : {}),
+  };
+}
+
+/** A channel discord.js can send to, as far as this adapter uses it. */
+interface SendableChannel {
+  send(input: {
+    content?: string;
+    reply?: unknown;
+    files?: DiscordFilePayload[];
+  }): Promise<Message>;
+}
+
 function normalizeEvent(msg: Message): DiscordMessageEvent {
   let channelType: "dm" | "group" | "thread";
   if (msg.guildId === null) {
@@ -418,24 +510,37 @@ function rateLimitResult(err: RateLimitError): SendResult {
   return { ok: false, error: { code: "rate_limit", message: err.message, ...retryAfterMs } };
 }
 
+/** The send-error code each Discord JSON error code is answered with. */
+const DISCORD_CODES: ReadonlyMap<string, string> = new Map([
+  ["50007", "dm_blocked"],
+  ["50001", "permission_denied"],
+  ["50013", "permission_denied"],
+  ["40005", "attachment_too_large"],
+  ["30015", "invalid_attachment"],
+]);
+
+/** The codes whose result keeps Discord's code as `platformCode`. */
+const KEEPS_PLATFORM_CODE: ReadonlySet<string> = new Set(["50001", "50013", "40005", "30015"]);
+
+function mapApiError(err: DiscordAPIError): SendResult {
+  const codeStr = String(err.code);
+  const mapped =
+    DISCORD_CODES.get(codeStr) ??
+    (err.status === 429 ? "rate_limit" : undefined) ??
+    (err.status === 413 ? "attachment_too_large" : `discord_${codeStr}`);
+  return {
+    ok: false,
+    error: {
+      code: mapped,
+      message: err.message,
+      ...(KEEPS_PLATFORM_CODE.has(codeStr) ? { platformCode: codeStr } : {}),
+    },
+  };
+}
+
 function mapSendError(err: unknown): SendResult {
   if (err instanceof RateLimitError) return rateLimitResult(err);
-  if (err instanceof DiscordAPIError) {
-    const codeStr = String(err.code);
-    if (codeStr === "50007") {
-      return { ok: false, error: { code: "dm_blocked", message: err.message } };
-    }
-    if (codeStr === "50001" || codeStr === "50013") {
-      return {
-        ok: false,
-        error: { code: "permission_denied", message: err.message, platformCode: codeStr },
-      };
-    }
-    if (err.status === 429) {
-      return { ok: false, error: { code: "rate_limit", message: err.message } };
-    }
-    return { ok: false, error: { code: `discord_${codeStr}`, message: err.message } };
-  }
+  if (err instanceof DiscordAPIError) return mapApiError(err);
   return { ok: false, error: { code: "unknown", message: (err as Error).message } };
 }
 

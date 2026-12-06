@@ -14,6 +14,8 @@
  * @internal
  */
 
+import type { InboundAudio } from "loopzero-gateway";
+
 import { normalizeWhatsAppId } from "../../allowlist.js";
 import type { WhatsAppInboundEvent } from "../../backend-types.js";
 
@@ -84,6 +86,58 @@ function extractText(message: Record<string, unknown> | undefined, depth = 0): s
     if (text !== undefined) return text;
   }
   return undefined;
+}
+
+/**
+ * The fields of a Baileys `audioMessage` (WAProto `Message.IAudioMessage`) that describe the audio
+ * before it is downloaded: a voice note has `ptt: true`, an audio file does not.
+ *
+ * @public
+ */
+export interface BaileysAudioFields {
+  readonly mimetype?: string;
+  /** The length in seconds. */
+  readonly seconds?: number;
+  /** The size in bytes. */
+  readonly fileLength?: number;
+  /** Whether it is a voice note ("push to talk"). */
+  readonly ptt?: boolean;
+}
+
+/**
+ * The `audioMessage` of a message, from the message itself or one wrapper down, or `undefined`
+ * when it has none. Only the descriptive fields are read; the media key and path stay in the raw
+ * envelope, which Baileys' own download reads.
+ */
+function extractAudio(
+  message: Record<string, unknown> | undefined,
+  depth = 0,
+): BaileysAudioFields | undefined {
+  if (message === undefined || depth > MAX_WRAPPER_DEPTH) return undefined;
+  const audio = asObject(message.audioMessage);
+  if (audio !== undefined) return audioFieldsOf(audio);
+  for (const wrapper of WRAPPER_KEYS) {
+    const inner = asObject(message[wrapper]);
+    const nested = inner === undefined ? undefined : asObject(inner.message);
+    const found = extractAudio(nested, depth + 1);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** The descriptive fields of one `audioMessage`, each left out when it is not of its type. */
+function audioFieldsOf(audio: Record<string, unknown>): BaileysAudioFields {
+  const mimetype = asText(audio.mimetype);
+  // Both are protobuf integers, which may arrive as a number, a string or a `Long`; the
+  // timestamp reader handles all three.
+  const seconds = toSeconds(audio.seconds);
+  const fileLength = toSeconds(audio.fileLength);
+  return {
+    ...(mimetype !== undefined ? { mimetype } : {}),
+    ...(seconds !== undefined ? { seconds } : {}),
+    ...(fileLength !== undefined ? { fileLength } : {}),
+    ...(typeof audio.ptt === "boolean" ? { ptt: audio.ptt } : {}),
+  };
 }
 
 /**
@@ -165,6 +219,11 @@ export interface BaileysDispatchContext {
   readonly selfJids?: ReadonlySet<string>;
   /** Message ids this backend sent. Its own echoes — the thing that must never be answered. */
   readonly sentWamids?: ReadonlySet<string>;
+  /**
+   * Builds `event.audio` for an envelope carrying an `audioMessage` (row H-2). The backend passes
+   * one bound to its socket's media download; absent, an audio message is refused as before.
+   */
+  readonly readAudio?: (raw: unknown, audio: BaileysAudioFields) => InboundAudio;
 }
 
 /**
@@ -230,7 +289,8 @@ function addressingOf(envelope: RawEnvelope | undefined): Addressed | undefined 
  * Normalise one inbound envelope, or refuse it.
  *
  * Refused: the replies this backend sent, messages this account sent OUTSIDE its own self-chat,
- * the status feed, any content that is not text, and anything whose sender cannot be identified.
+ * the status feed, any content that is not text (or audio, when `ctx.readAudio` can read it), and
+ * anything whose sender cannot be identified. An audio message yields empty `text` and `audio`.
  * That last one matters most — an event with an unidentifiable sender would reach an allowlist
  * with nothing to match against, and the safe reading of "we do not know who sent this" is not
  * "let it through". See {@link BaileysDispatchContext} for what the backend must supply before a
@@ -248,8 +308,9 @@ export function normalizeBaileysMessage(
   const verdict = isDispatchable(key, remoteJid, wamid, ctx);
   if (verdict === "no") return undefined;
 
-  const text = extractText(envelope?.message);
-  if (text === undefined) return undefined;
+  const content = contentOf(raw, envelope?.message, ctx);
+  if (content === undefined) return undefined;
+  const { text, audio } = content;
 
   const parties = resolveParties(key, remoteJid);
   if (parties === undefined) return undefined;
@@ -270,6 +331,33 @@ export function normalizeBaileysMessage(
     backend: "baileys",
     raw,
     ...(verdict === "yes-from-self" ? { fromSelf: true } : {}),
+    ...(audio !== undefined ? { audio } : {}),
     ...(contactName !== undefined ? { contactName } : {}),
   };
+}
+
+/**
+ * The message's text, or empty text and its audio when it is an audio message `ctx` can read;
+ * `undefined` for anything else.
+ */
+function contentOf(
+  raw: unknown,
+  message: Record<string, unknown> | undefined,
+  ctx: BaileysDispatchContext | undefined,
+): { text: string; audio?: InboundAudio } | undefined {
+  const text = extractText(message);
+  if (text !== undefined) return { text };
+  const audio = audioOf(raw, message, ctx);
+  return audio === undefined ? undefined : { text: "", audio };
+}
+
+/** The deferred audio of an `audioMessage`, or `undefined` with none or nothing to read it. */
+function audioOf(
+  raw: unknown,
+  message: Record<string, unknown> | undefined,
+  ctx: BaileysDispatchContext | undefined,
+): InboundAudio | undefined {
+  if (ctx?.readAudio === undefined) return undefined;
+  const fields = extractAudio(message);
+  return fields === undefined ? undefined : ctx.readAudio(raw, fields);
 }

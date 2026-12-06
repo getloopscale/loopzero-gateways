@@ -15,6 +15,7 @@ import {
 } from "loopzero-gateway";
 
 import { normalizeLarkMessage } from "./normalize.js";
+import type { LarkResourceDownload } from "./read-audio.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { createLarkTransport } from "./transport.js";
 import type { FeishuLarkAdapterOptions, LarkApiResult, LarkTransport } from "./types.js";
@@ -29,7 +30,7 @@ const APP_ID = /^cli_[0-9a-fA-F]{16}$/;
  *
  * `connect()` fetches a tenant access token, which proves the App ID and Secret, then opens the
  * long connection; it answers `false`, never a throw, when either fails or 10000 ms pass. Each
- * `im.message.receive_v1` text message from a user becomes a `FeishuLarkMessageEvent` once (the
+ * `im.message.receive_v1` text or audio message from a user becomes a `FeishuLarkMessageEvent` once (the
  * last 1000 event ids are remembered, so Lark's redelivery is not answered twice), delivered after
  * the dispatcher has returned, so the SDK acknowledges it inside Lark's window. The SDK's own
  * reconnect stays on; when it gives up, the adapter logs one line and reads as disconnected (D7).
@@ -173,6 +174,11 @@ export class FeishuLarkAdapter extends BasePlatformAdapter {
     return true;
   }
 
+  /** The transport's resource download, bound to it, or `undefined` when it has none (row H-2). */
+  private resourceDownload(): LarkResourceDownload | undefined {
+    return this.transport.downloadResource?.bind(this.transport);
+  }
+
   private onConnectionLost(err: Error): void {
     this.connected = false;
     this.transport.close();
@@ -181,7 +187,7 @@ export class FeishuLarkAdapter extends BasePlatformAdapter {
 
   /** Runs inside the SDK's dispatcher: it must return at once and never throw. */
   private onMessage(data: unknown): void {
-    const result = normalizeLarkMessage(data, Date.now());
+    const result = normalizeLarkMessage(data, Date.now(), this.resourceDownload());
     if (result.kind === "skip") return;
     if (result.kind === "invalid") {
       process.stderr.write(`[${LABEL}] skipped an event: ${result.reason}\n`);

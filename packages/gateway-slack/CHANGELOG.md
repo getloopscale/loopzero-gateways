@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- 31c4c2d: Send images, audio and `file` attachments through Slack's external upload flow (`files.getUploadURLExternal`, an upload `POST`, then one `files.completeUploadExternal` in the channel or thread), up to 1 GB a file; this needs the `files:write` scope. Text that fits one message becomes the share's `initial_comment`. A message with files (`file_share`) is now delivered, with its images as `event.images` and its other files as `event.files`, read on demand with the bot token (`files:read`) from `files.slack.com` only. New `fetch` option for tests. `file_upload_size_restricted` answers `attachment_too_large`, and blocked file types or disabled uploads answer `attachments_unsupported`.
+- 414ebff: Fill `event.audio` from the first `audio/*` file of a `file_share` message, with `durationSeconds` from the file's `duration_ms`. It is read on demand from `url_private_download` with the bot token, which is sent only to files.slack.com, up to 20 MiB and within 30 s. A failed read rejects with `InboundAudioReadError`, never naming the token. That file no longer appears in `event.files`.
+- fd8af16: Receive slash commands over Socket Mode with the new `slashCommands` option (OC-3): each command is acknowledged and reaches `onInbound` as a `MessageEvent` with `slack.command` set, and `respondToCommand` answers through the command's `response_url`. Also declare `streamingPreview` (one edit every 1.5 seconds, 4000 characters a message) for `ctx.stream()` (OC-49). The `loopzero-gateway` peer floor rises to 0.2.0.
+
 ## 0.9.0
 
 ### Minor Changes

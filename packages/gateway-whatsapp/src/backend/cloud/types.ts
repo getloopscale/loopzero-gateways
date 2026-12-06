@@ -72,7 +72,26 @@ export interface MetaIncomingMessage {
   readonly timestamp: string;
   readonly type: string; // "text", "image", "audio", etc.
   readonly text?: { readonly body: string };
+  /** Present on an `audio` message (row H-2). */
+  readonly audio?: MetaIncomingAudio;
   readonly context?: { readonly from: string; readonly id: string };
+}
+
+/**
+ * The `audio` object of an inbound audio message
+ * (https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks/reference/messages/audio).
+ */
+export interface MetaIncomingAudio {
+  /** The media id; a GET on it answers the media URL. */
+  readonly id: string;
+  /** Such as `audio/ogg; codecs=opus`. */
+  readonly mime_type?: string;
+  /** The SHA-256 of the media, base64. */
+  readonly sha256?: string;
+  /** The media URL, on webhooks sent since Meta began rolling it out on 2025-11-12. */
+  readonly url?: string;
+  /** Whether the audio was recorded with the client's voice recording feature. */
+  readonly voice?: boolean;
 }
 
 export interface MetaStatusUpdate {

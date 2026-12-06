@@ -87,6 +87,14 @@ describe("TlonUrbitAdapter inbound", () => {
     expect(ship.subscriptions()[0]?.action.ship).toBe("zod");
   });
 
+  it("produces no event for a DM essay whose author is not the DM partner ship", async () => {
+    const { ship, seen } = await connected();
+    ship.fact(essayFact({ from: "~nec", id: "~nec/4", text: "as zod", author: "~zod" }));
+    await drain();
+
+    expect(seen).toEqual([]);
+  });
+
   it("produces no event for a group DM (club), whose author the sender declares", async () => {
     const { ship, seen } = await connected();
     ship.fact(essayFact({ from: "0v4.club", id: "~zod/2", text: "club", author: "~zod" }));

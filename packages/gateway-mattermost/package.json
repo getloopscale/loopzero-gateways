@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-mattermost",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Mattermost platform adapter for loopzero-gateway. WebSocket gateway + REST. ADRs D397-D404.",
   "license": "Apache-2.0",
   "repository": {
@@ -43,7 +43,7 @@
   },
   "peerDependencies": {
     "@mattermost/client": "^9.0.0 || ^11.0.0",
-    "loopzero-gateway": ">=0.1.0 <1.0.0",
+    "loopzero-gateway": ">=0.2.0 <1.0.0",
     "ws": "^8.0.0"
   },
   "peerDependenciesMeta": {

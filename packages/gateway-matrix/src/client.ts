@@ -2,6 +2,7 @@
  * Lazy `matrix-js-sdk` loader.
  */
 
+import type { RustCryptoArgs } from "./encryption.js";
 import { SDKNotInstalledError } from "./errors.js";
 import type { MatrixClientLike } from "./sync.js";
 import type { MatrixRoomLike } from "./types.js";
@@ -33,6 +34,12 @@ export interface MatrixSdkClient extends MatrixClientLike {
   getRooms?(): import("./invite.js").InviteRoomLike[];
   getRoom(roomId: string): MatrixRoomLike | null;
   isRoomEncrypted?(roomId: string): boolean;
+  /**
+   * The crypto API, once `initRustCrypto` ran; `undefined` otherwise. Its
+   * `isEncryptionEnabledInRoom` is what matrix-js-sdk documents in place of the deprecated
+   * `isRoomEncrypted` for Rust crypto.
+   */
+  getCrypto?(): { isEncryptionEnabledInRoom(roomId: string): Promise<boolean> } | undefined;
   /** Best-effort current user id; matrix-js-sdk returns `string | null`. */
   getUserId(): string | null;
   /**
@@ -41,11 +48,21 @@ export interface MatrixSdkClient extends MatrixClientLike {
    * asynchronously and resolves regardless, so without this an invalid token
    * produces a connected-looking adapter that never receives anything.
    */
-  whoami(): Promise<{ user_id: string }>;
+  whoami(): Promise<{ user_id: string; device_id?: string }>;
+  /**
+   * Start matrix-js-sdk's Rust crypto before `startClient`. Present on its client from v29; the
+   * client must have been created with a `deviceId`.
+   */
+  initRustCrypto?(args: RustCryptoArgs): Promise<void>;
 }
 
 interface MatrixSdkModule {
-  createClient(opts: { baseUrl: string; accessToken: string; userId: string }): MatrixSdkClient;
+  createClient(opts: {
+    baseUrl: string;
+    accessToken: string;
+    userId: string;
+    deviceId?: string;
+  }): MatrixSdkClient;
 }
 
 export async function loadMatrixSdk(): Promise<MatrixSdkModule> {

@@ -225,6 +225,9 @@ describe("live-test readiness", () => {
     // That exact mistake was made once in this repository and caught only
     // because the check was run against a deliberately broken input.
     const NOT_DRIVEN_LIVE: Record<string, string> = {
+      refuseUnsupportedButtons:
+        "pure check of the outbound buttons against the adapter's declared capabilities, no I/O. " +
+        "Covered by packages/gateway/tests/delivery/outbound-buttons.test.ts",
       verifyHmac:
         "pure signature check, no I/O. Covered by packages/gateway/tests/verify-signature.test.ts",
       verifyDigest:
@@ -268,6 +271,16 @@ describe("live-test readiness", () => {
       refuseUnsupportedAttachments:
         "pure check, no I/O and no platform call. Covered by " +
         "packages/gateway/tests/adapter/base.test.ts",
+      refuseFileAttachment:
+        "pure check of a file against a declared limit, no I/O and no platform call. Covered by " +
+        "packages/gateway/tests/types/file-contract.test.ts",
+      fileAttachmentSize:
+        "reads a declared size, no I/O. Covered by packages/gateway/tests/types/file-contract.test.ts",
+      mediaTypeAccepted:
+        "pure string match, no I/O. Covered by packages/gateway/tests/types/file-contract.test.ts",
+      readFileAttachment:
+        "reads a caller-supplied stream into memory, no network or platform I/O. Covered by " +
+        "packages/gateway/tests/types/file-contract.test.ts",
       ReconnectBackoff:
         "pure delay arithmetic with an injectable clock, no I/O. Covered by " +
         "packages/gateway/tests/runner/reconnect-backoff.test.ts and the runner reconnect tests",
@@ -306,10 +319,32 @@ describe("live-test readiness", () => {
       chunkText:
         "pure function, no I/O. The splitting it performs IS proven over the wire, by the five adapter suites that send past their platform's cap",
       chunkByGrapheme: "pure function, same reasoning as chunkText",
+      splitFirstChunk: "pure function, same reasoning as chunkText; it is chunkText's first cut",
+      renderChecklist:
+        "pure function, steps -> text, no I/O. Covered by " +
+        "packages/gateway/tests/delivery/progress-checklist.test.ts; the text it renders reaches " +
+        "a real room through ProgressChecklist in tests/gateway-e2e.test.ts",
+      inboundMessageId:
+        "a pure read of the platform message id off an event, no I/O. Covered by " +
+        "packages/gateway/tests/runner/checklist.test.ts, which checks the list answers the " +
+        "message that started the task",
+      StreamingReply:
+        "it previews only on the adapters that declare streamingPreview (Telegram, Slack, " +
+        "Discord), whose live suites need hosted credentials; on the Matrix server the e2e suite " +
+        "boots, it sends once at finish, which is ctx.reply. Covered by " +
+        "packages/gateway/tests/delivery/streaming-reply.test.ts and runner/stream-reply.test.ts, " +
+        "and against each adapter's own platform calls in its tests/streaming-preview.test.ts",
       withMediaUnderstanding:
         "a handler wrapper that makes no network call; the transcribe function is the caller's. " +
         "Covered by packages/gateway/tests/runner/media-understanding.test.ts, and no adapter " +
         "but Telegram fills the audio it reads",
+      deferInboundAudio:
+        "called by the adapters, never by an app, so no live suite names it; the Mattermost " +
+        "adapter reaches it in tests/mattermost/inbound-audio.test.ts, which reads a posted audio " +
+        "file through it. Covered by packages/gateway/tests/media/inbound-audio.test.ts",
+      isAudioMediaType:
+        "a pure check of a media type string, no I/O. Covered by " +
+        "packages/gateway/tests/media/inbound-audio.test.ts",
       createAccessPolicyHook:
         "a pre_inbound decision over an in-memory event, no network I/O. Covered by " +
         "packages/gateway/tests/hooks/access-policy.test.ts",

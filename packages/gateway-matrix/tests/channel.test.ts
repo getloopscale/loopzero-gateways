@@ -56,6 +56,16 @@ describe("matrixChannel", () => {
     expect(() => matrixChannel.create({ ...config, requireMention: "true" })).not.toThrow();
   });
 
+  it("passes MATRIX_MAX_FILE_BYTES to the adapter's file limit", () => {
+    const { config } = configFromEnv(
+      matrixChannel,
+      { ...ENV, APP_MATRIX_MAX_FILE_BYTES: "1048576" },
+      "APP_",
+    );
+    const adapter = matrixChannel.create(config);
+    expect(adapter.capabilities.files).toEqual({ maxBytes: 1_048_576 });
+  });
+
   it("lists exactly the secret fields in configFromEnv(...).secrets", () => {
     const all = { ...ENV };
     for (const f of matrixChannel.config) {

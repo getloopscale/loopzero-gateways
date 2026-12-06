@@ -100,6 +100,73 @@ shows OGG/Opus, MP3 and M4A as a voice bubble; other audio is delivered as a fil
 Attachments need `loopzero-gateway` 0.13.0 or later: an older core's `ctx.reply` does not carry
 them to the adapter, so install both together.
 
+## Files
+
+**Sending.** An attachment with `kind: "file"` (a document with a `filename`, a `mediaType` and its
+bytes or a `Blob`, such as `fs.openAsBlob(path)`) goes out through `sendDocument`, in the same path
+and order as images and voice notes, with the same caption rule. Any media type is taken, up to
+50 MiB (Bot API "Sending files": 50 MB for files other than photos); a larger file is refused as
+`attachment_too_large`, and a file with no name or no bytes as `invalid_attachment`, before any
+request. Every file is read before the first request, so a source that fails to read sends
+nothing. `capabilities.files` is `{ maxBytes: 52428800 }`. Files need `loopzero-gateway` 0.2.0.
+
+**Reading.** A polled message with a `document` (a file sent as a file, including a photo sent
+uncompressed) reaches hooks and the handler with `event.files`: one entry with the document's
+`filename`, `mediaType` (`application/octet-stream` when Telegram reports none) and `size`, and
+`read()`, which fetches the bytes on its first call through `getFile` and the file server. The
+read is bounded at 20 MB (`getFile`'s limit); a failure rejects with `document not read: <reason>`
+and never carries the download URL. A document delivered through a webhook carries no `files`,
+for the same reason as a voice note: only the polled path holds the token.
+
+## Buttons and Mini Apps
+
+`OutboundMessage.buttons` goes out as `reply_markup.inline_keyboard`, one keyboard row per row, on
+the last message when a long text is split. Three action kinds are sent:
+
+- `url`: a URL button. The URL must be absolute.
+- `web_app`: a button that opens a Telegram Mini App, which receives the signed `initData` the app
+  verifies. Telegram allows it only in a private chat, so in a group it is refused as
+  `buttons_unsupported`; its URL must be HTTPS, or it is refused as `invalid_buttons`.
+- `callback`: a button whose `data` (1 to 64 bytes, Telegram's limit) comes back to the app when
+  someone presses it, in any chat. Data over 64 bytes is refused as `invalid_buttons`.
+
+```ts
+await ctx.reply("Open the panel.", {
+  buttons: [[{ label: "Open panel", action: { kind: "web_app", url: "https://panel.example/app" } }]],
+});
+```
+
+Buttons together with attachments are refused as `buttons_unsupported`. An edit keeps its buttons through `editMessageText`'s `reply_markup`.
+Every refusal is made before any request. Buttons need `loopzero-gateway` 0.2.0.
+
+## Button presses
+
+A press of a `callback` button reaches the handler registered with `onButtonPress`, as a
+`TelegramButtonPress`: the callback query `id`, the button's `data`, who pressed it (`from`), and
+the `channel` (chat, `dm` or `group`, and forum `topicId`) and `messageId` of the message the button
+is on, when Telegram sent that message. Answer every press with `answerButtonPress`, which stops
+the spinner on the person's button; it can also show a short notice, or an alert with
+`alert: true`. It returns a `SendResult` and never throws on a platform refusal (a press too old to
+answer, say).
+
+```ts
+adapter.onButtonPress(async (press) => {
+  if (press.data.startsWith("stop:")) await stopTask(press.data.slice(5), press.from.id);
+  await adapter.answerButtonPress(press.id, { text: "Stopped" });
+});
+```
+
+In polling mode presses arrive by themselves. In webhook mode, read them from the update and hand
+them over, as you do with messages:
+
+```ts
+const press = parseButtonPress(update);
+if (press !== null) await adapter.deliverButtonPress(press);
+```
+
+A press from someone outside `allowedUsers` is dropped without calling the handler.
+`parseButtonPress` answers `null` for any other update and never throws.
+
 ## Group messages: `requireMention`
 
 With `requireMention: true`, a group or supergroup message reaches the handler only if it mentions
@@ -147,8 +214,10 @@ boolean or `"true"`/`"false"`.
 ## Capabilities
 
 `adapter.capabilities` reports `edit`, `typing` and `reactions` as `true` and
-`attachments: ["image", "audio"]`. It also reports `maxMessageChars: 4096` (the splitter limit)
-and `threads: true`. See `loopzero-gateway` for the field meanings.
+`attachments: ["image", "audio", "file"]`, with `files: { maxBytes: 52428800 }` and
+`buttons: { actionKinds: ["url", "web_app"] }`. It also reports `maxMessageChars: 4096` (the splitter limit)
+and `threads: true`. `streamingPreview` lets `ctx.stream()` edit a reply as it arrives, at most
+once a second. See `loopzero-gateway` for the field meanings.
 
 ## Helpers
 

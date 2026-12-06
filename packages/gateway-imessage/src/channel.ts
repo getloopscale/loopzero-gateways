@@ -71,6 +71,13 @@ const CONFIG: ReadonlyArray<ChannelConfigField> = [
 export const imessageChannel = {
   platform: "imessage" as const,
   transport: "socket" as const,
+  // An iMessage handle is vouched for by Apple, but the Messages database also holds SMS that an
+  // iPhone forwards (Text Message Forwarding), and `imsg` message rows carry no service field
+  // that would tell the two apart. A forwarded SMS names its sender by a caller id the sender sets.
+  senderIdentity: {
+    unauthenticated:
+      "the handle of a Messages row, which for an SMS forwarded from an iPhone is a caller id",
+  },
   config: CONFIG,
   create(config: Config): IMessageAdapter {
     if (process.platform !== "darwin") {

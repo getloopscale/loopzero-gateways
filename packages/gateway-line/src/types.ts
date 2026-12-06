@@ -44,6 +44,12 @@ export interface LineAdapterOptions {
    * @internal
    */
   readonly __clientFactory?: () => unknown;
+  /**
+   * Test seam: the `fetch` an inbound audio message is read with. Default: the global `fetch`.
+   *
+   * @internal
+   */
+  readonly __fetch?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
 /**
@@ -86,7 +92,7 @@ export interface LineWebhookEvent {
 }
 
 /**
- * Minimal LINE message shape (text only in v0.1).
+ * Minimal LINE message shape: text, plus the fields of an audio message (row H-2).
  *
  * @public
  */
@@ -99,6 +105,15 @@ export interface LineMessage {
     readonly length: number;
     readonly userId?: string;
   }>;
+  /** Audio, video: the length in milliseconds; LINE does not always include it. */
+  readonly duration?: number;
+  /** Image, audio, video: where the content is hosted. */
+  readonly contentProvider?: {
+    /** `line` for content a LINE user sent, `external` for content hosted elsewhere. */
+    readonly type: "line" | "external" | (string & {});
+    /** The content's URL; only present when `type` is `external`. */
+    readonly originalContentUrl?: string;
+  };
 }
 
 /** Webhook request envelope `{ destination, events: [...] }`. */

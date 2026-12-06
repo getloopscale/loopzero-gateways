@@ -1,5 +1,15 @@
 # loopzero-gateway-raft
 
+## 0.2.0
+
+### Minor Changes
+
+- 31c4c2d: Speak Raft's documented agent bridge (OC-159). `connect()` now opens a wake endpoint on 127.0.0.1 and starts `raft agent bridge --wake-adapter wake-channel --wake-channel-endpoint <endpoint>` with a per-process token; each authenticated, content-free wake hint becomes one event, once per wake id in 24 hours, and a reply runs `raft message send --target <target> --json` with the text on stdin. A held send answers `raft_send_held`. New options `profile` (`RAFT_PROFILE`) and `expectedAgentId` (`RAFT_EXPECTED_AGENT_ID`). Breaking: the options `wakeArgs` and `replyArgs`, the variable `RAFT_WAKE_ARGS` and the export `parseRaftWake` are removed, because the `raft wake --json` / `raft reply --to` contract they described does not exist; `RaftSpawn` now receives the child's environment as a third argument; a channel id must be a Raft send target (`#channel`, `dm:@peer`, or their thread forms).
+
+### Patch Changes
+
+- 414ebff: The iMessage, Raft and Tlon channel descriptors declare `senderIdentity`. Tlon declares `authenticated`: events come only from 1:1 DMs, the sender is the DM partner ship that Ames authenticates, and the adapter now drops an essay whose author is not that ship. iMessage declares it unauthenticated, because the Messages database also holds SMS forwarded from an iPhone and `imsg` rows do not say which service a message came by. Raft declares it unauthenticated, because a wake names no author and `sender.id` is the agent's own profile.
+
 ## 0.2.2
 
 ### Patch Changes

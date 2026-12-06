@@ -1,7 +1,7 @@
 {
   "name": "loopzero-gateway-x",
-  "version": "0.1.0",
-  "description": "X (Twitter) adapter for loopzero-gateway: mentions of the bot account in, public replies out, over the X API v2.",
+  "version": "0.2.0",
+  "description": "X (Twitter) adapter for loopzero-gateway: mentions of the bot account in, public replies with images, GIFs and MP4 video out, over the X API v2.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -41,7 +41,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "loopzero-gateway": ">=0.1.0 <1.0.0"
+    "loopzero-gateway": ">=0.2.0 <1.0.0"
   },
   "devDependencies": {
     "loopzero-gateway": "workspace:*",

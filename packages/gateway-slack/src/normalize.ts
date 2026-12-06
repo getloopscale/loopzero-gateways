@@ -7,7 +7,7 @@
  *   - Bot-self messages (D275 loop guard).
  *   - Subtype `bot_message`.
  *   - Edited / channel_join / channel_leave / other non-user subtypes
- *     (only `"thread_broadcast"` is kept among subtypes).
+ *     (only `"thread_broadcast"` and `"file_share"` are kept among subtypes).
  *   - EC-3 / D285: public-channel messages without an `@bot` mention,
  *     unless `requireMention === false`.
  *
@@ -27,6 +27,8 @@ export interface BoltMessageBody {
     thread_ts?: string;
     bot_id?: string;
     subtype?: string;
+    /** The files of a `file_share` message (Slack's file objects), read by `read-files.ts`. */
+    files?: unknown;
   };
   team_id?: string;
 }
@@ -36,6 +38,9 @@ export interface NormalizeOptions {
   /** D285: when `true` (default), public-channel messages without `@bot` are dropped. */
   readonly requireMention?: boolean;
 }
+
+/** The message subtypes a person writes, and so the only ones delivered. */
+const KEPT_SUBTYPES: ReadonlySet<string> = new Set(["thread_broadcast", "file_share"]);
 
 function shouldSkipEvent(e: BoltMessageBody["event"], botUserId: string | undefined): boolean {
   if (e.type !== "message") return true;
@@ -54,8 +59,9 @@ function shouldSkipEvent(e: BoltMessageBody["event"], botUserId: string | undefi
   // human AND carrying the app's `bot_id` — workflow posts, integrations, anything a person drives
   // through an app. Those are people talking, and they were being dropped.
   if (e.bot_id !== undefined && e.user === undefined) return true;
-  // Skip subtypes that aren't user messages — but keep "thread_broadcast".
-  if (e.subtype !== undefined && e.subtype !== "thread_broadcast") return true;
+  // Skip subtypes that aren't user messages — but keep "thread_broadcast", and "file_share", a
+  // person's message that carries files.
+  if (e.subtype !== undefined && !KEPT_SUBTYPES.has(e.subtype)) return true;
   return false;
 }
 
@@ -140,4 +146,62 @@ export function normalizeSlackEvent(
     },
   };
   return event;
+}
+
+/**
+ * The fields of a Bolt slash-command payload this adapter reads. Bolt's own `SlashCommand` has
+ * more; this keeps the normalizer testable without Bolt's types.
+ */
+export interface SlashCommandPayload {
+  readonly command: string;
+  readonly text: string;
+  readonly response_url: string;
+  readonly trigger_id: string;
+  readonly user_id: string;
+  readonly team_id?: string;
+  readonly channel_id: string;
+}
+
+/**
+ * Turn a slash command into a `SlackMessageEvent` whose `text` is the command and its argument
+ * (`/ask what time is it`), so `GatewayRunner.command`, `commandHook` and a plain handler see it as
+ * they see a typed command on Telegram. A slash command is always addressed to the app, so
+ * `addressed` is `true` outside a DM; a channel id starting with `D` is a direct message.
+ *
+ * @throws {TypeError} when the payload lacks the command, the channel, the user or the trigger id:
+ * Slack always sends them, so their absence means the payload is not a slash command.
+ */
+export function normalizeSlackCommand(
+  payload: SlashCommandPayload,
+  receivedAt: number,
+): SlackMessageEvent {
+  for (const field of ["command", "channel_id", "user_id", "trigger_id"] as const) {
+    if (typeof payload[field] !== "string" || payload[field].length === 0) {
+      throw new TypeError(`slack slash command payload has no ${field}`);
+    }
+  }
+  const argument = (payload.text ?? "").trim();
+  const isDm = payload.channel_id.startsWith("D");
+  return {
+    id: `slack-${payload.team_id ?? "?"}-${payload.channel_id}-command-${payload.trigger_id}`,
+    platform: "slack",
+    sender: { id: payload.user_id },
+    channel: { id: payload.channel_id, type: isDm ? "dm" : "group" },
+    text: argument.length > 0 ? `${payload.command} ${argument}` : payload.command,
+    receivedAt,
+    ...(isDm ? {} : { addressed: true }),
+    slack: {
+      teamId: payload.team_id,
+      channelId: payload.channel_id,
+      userId: payload.user_id,
+      ts: payload.trigger_id,
+      command: {
+        name: payload.command,
+        text: argument,
+        responseUrl: payload.response_url,
+        triggerId: payload.trigger_id,
+      },
+      raw: payload,
+    },
+  };
 }

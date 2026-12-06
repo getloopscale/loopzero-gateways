@@ -1,13 +1,35 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/loopzero-logo-on-dark.svg">
-    <img src="./assets/loopzero-logo-on-light.svg" alt="LoopZero" height="40">
-  </picture>
+  <img src="./assets/loopzero-gateways-header.png" alt="LoopZero Gateways, your agent on every chat platform. 30 chat platforms, 32 packages, one contract." width="100%">
 </p>
 
-# loopzero-gateways
+<h1 align="center">Your agent on every chat platform.</h1>
 
-Multi-channel gateway packages for the LoopScale ecosystem, extracted from `loopzero-sdk` (2026-06-18, plan `monorepo-cohesion-split`) so the SDK stays a cohesive Agent-AI **Harness** while these platform adapters evolve on their own cadence.
+<p align="center">
+  One contract, <code>loopzero-gateway</code>, and one adapter package per platform: Slack, Discord, Telegram, WhatsApp, Microsoft Teams and twenty-five more.<br>
+  The adapters came out of <code>loopzero-sdk</code> on 2026-06-18, so the SDK stays an agent runtime and each adapter ships on its own cadence.
+</p>
+
+<p align="center">
+  <a href="#packages"><strong>Packages</strong></a> ·
+  <a href="#how-this-fits-with-loopzero"><strong>How it fits with LoopZero</strong></a> ·
+  <a href="#develop"><strong>Develop</strong></a> ·
+  <a href="#history"><strong>History</strong></a>
+</p>
+
+<p align="center">
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-C4E34F?style=flat-square&labelColor=111415"></a>
+  <a href="https://www.npmjs.com/package/loopzero-gateway"><img alt="npm" src="https://img.shields.io/npm/v/loopzero-gateway?style=flat-square&label=loopzero-gateway&color=C4E34F&labelColor=111415"></a>
+  <a href="https://github.com/getloopscale/loopzero#status"><img alt="Status" src="https://img.shields.io/badge/status-beta-C4E34F?style=flat-square&labelColor=111415"></a>
+</p>
+
+<table>
+  <tr>
+    <td align="center"><strong>30</strong><br>chat platforms</td>
+    <td align="center"><strong>32</strong><br>packages</td>
+    <td align="center"><strong>1</strong><br>contract for all of them</td>
+    <td align="center"><strong>Apache-2.0</strong><br>open source</td>
+  </tr>
+</table>
 
 ## Packages
 
@@ -32,9 +54,9 @@ Multi-channel gateway packages for the LoopScale ecosystem, extracted from `loop
 | `loopzero-gateway-zalo-personal` | Zalo Personal (unofficial web session through `zca-js`) | unverified — no live run yet; the live suite needs a throwaway Zalo account's session and a friend to message |
 | `loopzero-gateway-zalo` | Zalo Official Account (webhook + OA Open API) | unverified — no live run yet; the live suite needs an OA, its app id, secret key and access token, and a follower to message |
 | `loopzero-gateway-wechat` | WeChat (Weixin) Official Account (signed XML webhook + customer-service message API) | unverified — no live run yet; the live suite needs an Official Account (or test account), its AppID, AppSecret and server token, and a follower to message |
-| `loopzero-gateway-raft` | Raft External Agent (Raft CLI wake bridge: `raft wake --json` in, `raft reply` out) | unverified — no live run yet; the CLI wire contract is an assumption and the live suite needs the Raft CLI, a logged-in account and someone to wake the agent |
+| `loopzero-gateway-raft` | Raft External Agent (`raft agent bridge` posting content-free wake hints to a loopback endpoint; `raft message send` out) | unverified — no live run yet; the bridge's token header, routes and payloads come from OpenClaw's source rather than Raft's docs, and the live suite needs the Raft CLI, a logged-in profile and someone to wake the agent |
 | `loopzero-gateway-qq` | QQ Bot (Ed25519-signed webhook + C2C message API; direct messages only) | unverified — no live run yet; the live suite needs a QQ Bot with its AppID and AppSecret, a public HTTPS callback is not exercised, and a user who has messaged the bot |
-| `loopzero-gateway-x` | X (Twitter) (mentions of the bot account polled from the X API v2, public replies; no DMs, likes or media) | unverified — no live run yet; the live suite needs an X developer app (OAuth 2.0 confidential client), a bot account with its refresh token, and an allowlisted account to mention it |
+| `loopzero-gateway-x` | X (Twitter) (mentions of the bot account polled from the X API v2, public replies with images, a GIF or an MP4 video; no DMs or likes) | unverified — no live run yet; the live suite needs an X developer app (OAuth 2.0 confidential client), a bot account with its refresh token, and an allowlisted account to mention it |
 | `loopzero-gateway-agent` | Agent bridge (not a channel): run an SDK agent turn to text, and send text rendered for the adapter's platform | not applicable — no platform; covered by offline tests |
 | `loopzero-gateway-wecom` | WeCom (企业微信) self-built application (encrypted XML callback + application message API) | unverified — no live run yet; the live suite needs a WeCom corp, a self-built application with its CorpID, Secret, AgentId, callback Token and EncodingAESKey, and a member to message |
 | `loopzero-gateway-yuanbao` | Tencent Yuanbao (元宝) bot (signed JSON webhook + bot message API) | unverified — no live run yet; the wire shapes (endpoints, signature, payload) are an assumption, and the live suite needs a Yuanbao bot with its app id, app secret and callback secret, and a user who has messaged it |

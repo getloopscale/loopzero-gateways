@@ -1,5 +1,6 @@
 /**
- * Read the audio of a polled voice note (B-715, ADR D1).
+ * Read the audio of a polled voice note (B-715, ADR D1), or of an audio file (`message.audio`,
+ * OC-103), which takes the same two requests and the same bounds.
  *
  * Telegram sends a voice note as a file id. The bytes take two requests: `getFile` for the file's
  * path, then a download from `<apiBase>/file/bot<token>/<path>` (`https://api.telegram.org` by default). Only the polled
@@ -20,15 +21,21 @@ const MAX_VOICE_BYTES = 20 * 1024 * 1024;
 /** How long the whole read, `getFile` and download, may take before it is abandoned. */
 const READ_TIMEOUT_MS = 30_000;
 
-const DEFAULT_API_BASE = "https://api.telegram.org";
+export const DEFAULT_API_BASE = "https://api.telegram.org";
 
 const DEFAULT_MEDIA_TYPE = "audio/ogg";
+
+/**
+ * The media type of an audio file whose sender's client reported none. Telegram's own docs say a
+ * bot can send audio files "in the .MP3 or .M4A format" (sendAudio), so MP3 is the usual case.
+ */
+const DEFAULT_AUDIO_FILE_MEDIA_TYPE = "audio/mpeg";
 
 /** What a read produced: the audio, or why there is none. */
 type VoiceRead = { readonly audio: { readonly data: Uint8Array } } | { readonly reason: string };
 
 /** The `fetch` this module calls; injected in tests so nothing reaches api.telegram.org. */
-type FetchLike = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
+export type FetchLike = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
 
 /**
  * The voice object of the message, as far as this module reads it. Every field is `unknown`: a
@@ -42,13 +49,24 @@ interface VoiceFields {
 }
 
 /** A failure, named by the reason the caller writes to stderr. */
-type Failure = { readonly reason: string };
+export type Failure = { readonly reason: string };
 
 /** Why a deferred read failed; the message holds a reason and never the download URL. */
 export class VoiceReadError extends Error {
   override readonly name = "VoiceReadError";
   constructor(readonly reason: string) {
     super(`voice not read: ${reason}`);
+  }
+}
+
+/**
+ * Why a deferred read of an audio file (`message.audio`) failed; the message holds a reason and
+ * never the download URL.
+ */
+export class AudioReadError extends Error {
+  override readonly name = "AudioReadError";
+  constructor(readonly reason: string) {
+    super(`audio not read: ${reason}`);
   }
 }
 
@@ -65,19 +83,64 @@ export function deferVoice(
   apiBase = DEFAULT_API_BASE,
 ): InboundAudio {
   const voice = (ctx.message?.voice ?? {}) as VoiceFields;
+  return deferMessageAudio(ctx, voice, DEFAULT_MEDIA_TYPE, token, {
+    onFailure,
+    toError: (reason) => new VoiceReadError(reason),
+    fetchImpl,
+    apiBase,
+  });
+}
+
+/**
+ * The audio file of `ctx.message` (Bot API `Audio`: a music or recording file sent as audio
+ * rather than as a voice note, OC-103), with nothing fetched yet. Read like a voice note: the same
+ * two requests, the same 20 MB bound and deadline, and a failure that rejects `read()` with an
+ * {@link AudioReadError} naming a reason, never the URL that holds the token.
+ */
+export function deferAudioFile(
+  ctx: Context,
+  token: string,
+  onFailure: (reason: string) => void,
+  fetchImpl: FetchLike = fetch,
+  apiBase = DEFAULT_API_BASE,
+): InboundAudio {
+  const audio = (ctx.message?.audio ?? {}) as VoiceFields;
+  return deferMessageAudio(ctx, audio, DEFAULT_AUDIO_FILE_MEDIA_TYPE, token, {
+    onFailure,
+    toError: (reason) => new AudioReadError(reason),
+    fetchImpl,
+    apiBase,
+  });
+}
+
+/** How a deferred read reports a failure and reaches the Bot API. */
+interface DeferredReadSettings {
+  readonly onFailure: (reason: string) => void;
+  readonly toError: (reason: string) => Error;
+  readonly fetchImpl: FetchLike;
+  readonly apiBase: string;
+}
+
+function deferMessageAudio(
+  ctx: Context,
+  fields: VoiceFields,
+  defaultMediaType: string,
+  token: string,
+  settings: DeferredReadSettings,
+): InboundAudio {
   let pending: Promise<Uint8Array> | undefined;
   const fetchBytes = async (): Promise<Uint8Array> => {
-    const result = await readVoice(ctx, token, fetchImpl, apiBase);
+    const result = await readMessageFile(ctx, fields, token, settings.fetchImpl, settings.apiBase);
     if ("reason" in result) {
-      onFailure(result.reason);
-      throw new VoiceReadError(result.reason);
+      settings.onFailure(result.reason);
+      throw settings.toError(result.reason);
     }
-    return result.audio.data;
+    return result.data;
   };
   return {
     read: () => (pending ??= fetchBytes()),
-    ...(typeof voice.file_size === "number" ? { size: voice.file_size } : {}),
-    ...voiceDetails(voice),
+    ...(typeof fields.file_size === "number" ? { size: fields.file_size } : {}),
+    ...audioDetails(fields, defaultMediaType),
   };
 }
 
@@ -91,8 +154,29 @@ export async function readVoice(
   apiBase = DEFAULT_API_BASE,
 ): Promise<VoiceRead> {
   const voice = (ctx.message?.voice ?? {}) as VoiceFields;
-  if (typeof voice.file_id !== "string") return { reason: "no_file_id" };
-  if (typeof voice.file_size === "number" && voice.file_size > MAX_VOICE_BYTES) {
+  const read = await readMessageFile(ctx, voice, token, fetchImpl, apiBase);
+  return "reason" in read ? read : { audio: { data: read.data } };
+}
+
+/** The file fields of a message's voice note or document, as far as a read uses them. */
+export interface MessageFileFields {
+  readonly file_id?: unknown;
+  readonly file_size?: unknown;
+}
+
+/**
+ * Download the file `fields` describes, which must be the file of `ctx.message`: `getFile` then
+ * the file server, under one deadline, refusing more than the 20 MB `getFile` serves.
+ */
+export async function readMessageFile(
+  ctx: Context,
+  fields: MessageFileFields,
+  token: string,
+  fetchImpl: FetchLike = fetch,
+  apiBase = DEFAULT_API_BASE,
+): Promise<{ readonly data: Uint8Array } | Failure> {
+  if (typeof fields.file_id !== "string") return { reason: "no_file_id" };
+  if (typeof fields.file_size === "number" && fields.file_size > MAX_VOICE_BYTES) {
     return { reason: "too_large" };
   }
   // One deadline over both requests: a stalled getFile holds the polling handler, and every
@@ -105,17 +189,20 @@ export async function readVoice(
     const url = `${apiBase}/file/bot${token}/${path}`;
     const bytes = await download(url, fetchImpl, controller.signal);
     if (!(bytes instanceof Uint8Array)) return bytes;
-    return { audio: { data: bytes } };
+    return { data: bytes };
   } finally {
     clearTimeout(timer);
   }
 }
 
 /** The media type and duration, each replaced by its default when it is not of its type. */
-function voiceDetails(voice: VoiceFields): { mediaType: string; durationSeconds: number } {
+function audioDetails(
+  voice: VoiceFields,
+  defaultMediaType: string,
+): { mediaType: string; durationSeconds: number } {
   const duration = voice.duration;
   return {
-    mediaType: typeof voice.mime_type === "string" ? voice.mime_type : DEFAULT_MEDIA_TYPE,
+    mediaType: typeof voice.mime_type === "string" ? voice.mime_type : defaultMediaType,
     durationSeconds: typeof duration === "number" && Number.isFinite(duration) ? duration : 0,
   };
 }
