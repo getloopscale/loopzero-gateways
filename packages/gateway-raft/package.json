@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-raft",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Raft External Agent platform adapter for loopzero-gateway (raft agent bridge wake hints in, raft message send out).",
   "license": "Apache-2.0",
   "repository": {
