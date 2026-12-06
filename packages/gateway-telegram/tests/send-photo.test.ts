@@ -178,8 +178,8 @@ describe("TelegramAdapter.sendMessage with attachments", () => {
   });
 
   it("refuses an attachment that is not an image with no platform call", async () => {
-    const video = { ...image(), kind: "video" } as unknown as OutboundAttachment;
-    const result = await adapter.sendMessage(out("hi", [video]));
+    const sticker = { ...image(), kind: "sticker" } as unknown as OutboundAttachment;
+    const result = await adapter.sendMessage(out("hi", [sticker]));
 
     expect(result.error?.code).toBe("attachments_unsupported");
     expect(sendPhoto).not.toHaveBeenCalled();

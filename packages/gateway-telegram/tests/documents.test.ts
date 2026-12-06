@@ -124,7 +124,7 @@ describe("TelegramAdapter.sendMessage with a file attachment", () => {
   });
 
   it("declares file among its attachment kinds with a 50 MiB limit", () => {
-    expect(adapter.capabilities.attachments).toEqual(["image", "audio", "file"]);
+    expect(adapter.capabilities.attachments).toEqual(["image", "audio", "video", "file"]);
     expect(adapter.capabilities.files).toEqual({ maxBytes: MAX_DOCUMENT_BYTES });
   });
 });
