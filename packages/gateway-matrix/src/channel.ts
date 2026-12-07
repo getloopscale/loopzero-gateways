@@ -9,6 +9,7 @@ import { channelConfigReaders } from "loopzero-gateway";
 import { type ConfigField, field } from "../../../shared/channel-config-field.js";
 import { envValueReaders } from "../../../shared/env-value-readers.js";
 import { MatrixAdapter } from "./adapter.js";
+import type { MatrixEncryptionOptions } from "./encryption.js";
 import { ConfigurationError } from "./errors.js";
 import type { MatrixAdapterOptions } from "./types.js";
 
@@ -34,6 +35,56 @@ function readAcceptInvite(
   if (isAbsent(value)) return undefined;
   if (typeof value !== "function") throw invalid("acceptInvite", "a function");
   return value as MatrixAdapterOptions["acceptInvite"];
+}
+
+/** A supplied string that is not empty; only `undefined` is absent. */
+function readOptionalString(
+  config: Readonly<Record<string, unknown>>,
+  key: string,
+): string | undefined {
+  const value = config[key];
+  if (isAbsent(value)) return undefined;
+  if (typeof value !== "string" || value === "") throw invalid(key, "a non-empty string");
+  return value;
+}
+
+/** The env form of encryption: a store directory, and optionally the password its key comes from. */
+function encryptionFromEnvFields(
+  storeDir: string | undefined,
+  storagePassword: string | undefined,
+): MatrixEncryptionOptions | undefined {
+  if (storeDir !== undefined) {
+    return { storeDir, ...(storagePassword === undefined ? {} : { storagePassword }) };
+  }
+  if (storagePassword !== undefined) {
+    throw invalid(
+      "encryptionStoreDir",
+      "set (MATRIX_ENCRYPTION_STORE_DIR) when encryptionPassword is set",
+    );
+  }
+  return undefined;
+}
+
+/**
+ * End-to-end encryption, from the two env fields or from a programmatic `encryption` object (the
+ * only way to give a 32-byte `storageKey`), never both. The adapter validates the result.
+ */
+function readEncryption(
+  config: Readonly<Record<string, unknown>>,
+): MatrixEncryptionOptions | undefined {
+  const storeDir = readOptionalString(config, "encryptionStoreDir");
+  const storagePassword = readOptionalString(config, "encryptionPassword");
+  const value = config.encryption;
+  if (isAbsent(value)) return encryptionFromEnvFields(storeDir, storagePassword);
+  if (typeof value !== "object" || value === null)
+    throw invalid("encryption", "an object with storeDir");
+  if (storeDir !== undefined || storagePassword !== undefined) {
+    throw invalid(
+      "encryption",
+      "given alone, without encryptionStoreDir or encryptionPassword (MATRIX_ENCRYPTION_STORE_DIR, MATRIX_ENCRYPTION_PASSWORD)",
+    );
+  }
+  return value as MatrixEncryptionOptions;
 }
 
 const CONFIG: ReadonlyArray<ConfigField> = [
@@ -62,6 +113,25 @@ const CONFIG: ReadonlyArray<ConfigField> = [
     "Largest file or image in bytes the adapter uploads or reads; default 52428800 (50 MiB).",
     { required: false },
   ),
+  field(
+    "encryptionStoreDir",
+    "MATRIX_ENCRYPTION_STORE_DIR",
+    "Turns on end-to-end encryption: the directory that keeps the crypto store across restarts. Needs the optional peer indexeddbshim.",
+    { required: false },
+  ),
+  field(
+    "encryptionPassword",
+    "MATRIX_ENCRYPTION_PASSWORD",
+    "Password the crypto store's key is derived from; needs MATRIX_ENCRYPTION_STORE_DIR.",
+    { required: false, secret: true },
+  ),
+  {
+    key: "encryption",
+    required: false,
+    secret: false,
+    description:
+      "Programmatic MatrixEncryptionOptions, for a 32-byte storageKey; not together with the two encryption variables. No env binding.",
+  },
   {
     key: "acceptInvite",
     required: false,
@@ -90,6 +160,7 @@ export const matrixChannel = {
     const requireMention = read.boolean(config, "requireMention");
     const maxFileBytes = read.number(config, "maxFileBytes");
     const acceptInvite = readAcceptInvite(config);
+    const encryption = readEncryption(config);
     return new MatrixAdapter({
       homeserverUrl,
       accessToken,
@@ -98,6 +169,7 @@ export const matrixChannel = {
       ...(requireMention === undefined ? {} : { requireMention }),
       ...(maxFileBytes === undefined ? {} : { maxFileBytes }),
       ...(acceptInvite === undefined ? {} : { acceptInvite }),
+      ...(encryption === undefined ? {} : { encryption }),
     });
   },
 };
