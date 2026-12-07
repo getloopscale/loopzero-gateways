@@ -35,6 +35,7 @@ export interface SlackWorkspaceClient extends SlackChatClient {
   readonly auth: { test(): Promise<{ user_id?: string; team_id?: string }> };
 }
 
+/** What `SlackWorkspaceAdapter` takes for one workspace that installed the app. */
 export interface SlackWorkspaceAdapterOptions {
   /**
    * The workspace's bot token, beginning `xoxb-`, from the OAuth exchange that installed the app.
