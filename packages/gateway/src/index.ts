@@ -86,6 +86,16 @@ export {
   refuseUnsupportedAttachments,
 } from "./delivery/attachments.js";
 export { refuseUnsupportedButtons } from "./delivery/buttons.js";
+// Delivery
+export {
+  DeliveryRefusedError,
+  DeliveryRetryLaterError,
+  deliverQueued,
+  Outbox,
+  type OutboxJob,
+  type OutboxOptions,
+  type OutboxQueue,
+} from "./delivery/outbox.js";
 export {
   type ChecklistOutcome,
   type ChecklistStep,
@@ -94,7 +104,6 @@ export {
   type ProgressChecklistOptions,
   renderChecklist,
 } from "./delivery/progress-checklist.js";
-// Delivery
 export {
   type DeliveryRequest,
   DeliveryRouter,
