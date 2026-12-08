@@ -39,12 +39,13 @@ function refusal(code: string, message: string): SendResult {
 
 /**
  * `attachments_unsupported` when `outbound` carries attachments and `adapter` does not declare
- * `supportsAttachments`, or carries a file and `adapter.capabilities.files` is absent. A file the
+ * `supportsAttachments`, carries a video and `adapter.capabilities.attachments` does not list it,
+ * or carries a file and `adapter.capabilities.files` is absent. A file the
  * adapter does take is also held to its limits ({@link refuseFileAttachment}). Otherwise
  * `undefined`. Makes no platform call.
  *
- * Only the `file` kind is checked against the capabilities: it is newer than every adapter written
- * before it, which cannot know to refuse it. Images and audio reach an adapter that declares
+ * Only the `file` and `video` kinds are checked against the capabilities: they are newer than most
+ * adapters, which cannot know to refuse them. Images and audio reach an adapter that declares
  * `supportsAttachments` as they always did, and it answers for the kinds it does not send.
  *
  * `GatewayRunner` and `DeliveryRouter` call it before they reach an adapter; an adapter calls it
@@ -65,7 +66,25 @@ export function refuseUnsupportedAttachments(
       `${adapter.platform} adapter cannot send attachments`,
     );
   }
-  return Array.isArray(attachments) ? refuseFiles(adapter, attachments) : undefined;
+  if (!Array.isArray(attachments)) return undefined;
+  return refuseVideos(adapter, attachments) ?? refuseFiles(adapter, attachments);
+}
+
+/**
+ * `attachments_unsupported` when `attachments` holds a video and `adapter.capabilities.attachments`
+ * does not list `"video"`, or `undefined`. The kind is newer than most adapters, which would read a
+ * video as an image or drop it, so the core answers for them.
+ */
+function refuseVideos(
+  adapter: BasePlatformAdapter,
+  attachments: ReadonlyArray<OutboundAttachment | null>,
+): SendResult | undefined {
+  const hasVideo = attachments.some(
+    (attachment) =>
+      typeof attachment === "object" && attachment !== null && attachment.kind === "video",
+  );
+  if (!hasVideo || adapter.capabilities.attachments.includes("video")) return undefined;
+  return refusal("attachments_unsupported", `${adapter.platform} adapter cannot send video`);
 }
 
 /** The refusal for the first file of `attachments` that `adapter` does not take, or `undefined`. */

@@ -48,7 +48,14 @@ interface SendScript {
 }
 
 function harness(
-  options: { profile?: string; expectedAgentId?: string; send?: SendScript } = {},
+  options: {
+    profile?: string;
+    expectedAgentId?: string;
+    /** How each `raft message send` ends, in order; the last one repeats. */
+    send?: SendScript | SendScript[];
+    /** What the fake `raft message resolve` prints; absent, it fails. */
+    resolve?: SendScript;
+  } = {},
   now: () => number = Date.now,
 ) {
   const spawned: Spawned[] = [];
@@ -56,8 +63,18 @@ function harness(
     const child = new FakeChild();
     spawned.push({ command, args, env, child });
     setImmediate(() => child.emit("spawn"));
+    if (args.includes("resolve")) {
+      const script = options.resolve ?? { exit: 1, stderr: "Error: message not found" };
+      setImmediate(() => {
+        if (script.stdout !== undefined) child.stdout.write(script.stdout);
+        if (script.stderr !== undefined) child.stderr.write(script.stderr);
+        setImmediate(() => child.emit("close", script.exit));
+      });
+    }
     if (args.includes("send")) {
-      const script = options.send ?? { exit: 0, stdout: "{}" };
+      const scripts = [options.send ?? { exit: 0, stdout: "{}" }].flat();
+      const sends = spawned.filter((s) => s.args.includes("send")).length;
+      const script = scripts[Math.min(sends - 1, scripts.length - 1)] as SendScript;
       child.stdin.on("finish", () =>
         setImmediate(() => {
           if (script.stdout !== undefined) child.stdout.write(script.stdout);
@@ -71,6 +88,7 @@ function harness(
   const adapter = new RaftAdapter({
     spawn,
     now,
+    holdRetryDelayMs: 1,
     ...(options.profile === undefined ? {} : { profile: options.profile }),
     ...(options.expectedAgentId === undefined ? {} : { expectedAgentId: options.expectedAgentId }),
   });
@@ -246,6 +264,109 @@ describe("RaftAdapter wake endpoint", () => {
     );
   });
 
+  it("reads the message a wake names with raft message resolve, and delivers its text, author and conversation", async () => {
+    const h = await connected(
+      harness(
+        {
+          profile: "support-agent",
+          resolve: {
+            exit: 0,
+            stdout:
+              "[target=dm:@ana msg=e06cc34e time=2026-12-06 17:38:16Z type=human] @ana (America/Sao_Paulo): what is on today?\n",
+          },
+        },
+        () => 1_700_000_000_000,
+      ),
+    );
+    const events: MessageEvent[] = [];
+    h.adapter.onInbound(async (e) => {
+      events.push(e);
+    });
+    const wake = {
+      schema: "raft-channel-wake.v1",
+      eventId: "event_1",
+      messageId: "e06cc34e-12c8-4234-8f27-900899d0236f",
+      agentId: "agt_42",
+      profile: "support-agent",
+    };
+    expect((await h.post(wake)).status).toBe(202);
+    await until(() => events.length === 1, "the resolved message reached the handler");
+
+    const resolve = h.spawned.find((s) => s.args.includes("resolve"));
+    expect(resolve?.args).toEqual([
+      "--profile",
+      "support-agent",
+      "message",
+      "resolve",
+      "e06cc34e-12c8-4234-8f27-900899d0236f",
+    ]);
+    expect(events[0]).toMatchObject({
+      id: "event_1",
+      platform: "raft",
+      sender: { id: "ana", username: "ana" },
+      channel: { id: "dm:@ana", type: "dm" },
+      text: "what is on today?",
+      addressed: true,
+      receivedAt: 1_700_000_000_000,
+      raft: { messageId: "e06cc34e-12c8-4234-8f27-900899d0236f", senderId: "ana", raw: wake },
+    });
+  });
+
+  it("delivers a message from a channel thread as a thread event in that thread", async () => {
+    const h = await connected(
+      harness({
+        resolve: {
+          exit: 0,
+          stdout:
+            "[target=#general:0a1b2c3d msg=12ab34cd time=2026-12-06 18:00:00Z type=human] @ana: @support-agent can you look?\n",
+        },
+      }),
+    );
+    const events: MessageEvent[] = [];
+    h.adapter.onInbound(async (e) => {
+      events.push(e);
+    });
+    await h.post({ eventId: "event_2", messageId: "m-2" });
+    await until(() => events.length === 1, "the resolved message reached the handler");
+    expect(events[0]?.channel).toEqual({ id: "#general:0a1b2c3d", type: "thread" });
+  });
+
+  it("falls back to the wake text when raft message resolve fails", async () => {
+    const h = await connected(harness({ profile: "support-agent" }));
+    const events: MessageEvent[] = [];
+    h.adapter.onInbound(async (e) => {
+      events.push(e);
+    });
+    await h.post({ eventId: "event_3", messageId: "m-3" });
+    await until(() => events.length === 1, "the wake reached the handler");
+    expect(events[0]?.sender.id).toBe("support-agent");
+    expect(events[0]?.text).toContain("raft --profile support-agent inbox check");
+  });
+
+  it("delivers a message once when Raft wakes for it twice under two event ids", async () => {
+    const h = await connected(
+      harness({
+        resolve: {
+          exit: 0,
+          stdout:
+            "[target=dm:@ana msg=12ab34cd time=2026-12-06 18:00:00Z type=human] @ana: hello\n",
+        },
+      }),
+    );
+    const events: MessageEvent[] = [];
+    h.adapter.onInbound(async (e) => {
+      events.push(e);
+    });
+    await h.post({ eventId: "event_a", messageId: "m-4" });
+    const second = (await (await h.post({ eventId: "event_b", messageId: "m-4" })).json()) as {
+      duplicate?: boolean;
+    };
+    expect(second.duplicate).toBe(true);
+    await until(() => events.length >= 1, "the first wake reached the handler");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(events.map((e) => e.id)).toEqual(["event_a"]);
+  });
+
   it("acknowledges a repeated wake id as a duplicate and delivers it once", async () => {
     const h = await connected(harness());
     const events: MessageEvent[] = [];
@@ -376,6 +497,57 @@ describe("RaftAdapter sendMessage", () => {
     const result = await h.adapter.sendMessage(dm("#general"));
     expect(result.ok).toBe(false);
     expect(result.error?.code).toBe("raft_send_held");
+  });
+
+  /** What `raft message send --json` printed on a held send, recorded 2026-12-06 (ids shortened). */
+  const held = (decision: string): SendScript => ({
+    exit: 1,
+    stderr: JSON.stringify({
+      ok: false,
+      error: {
+        code: "SEND_HELD_AS_DRAFT",
+        message: "Message held as draft; no target delivery occurred.",
+        retryable: false,
+        effect: "draft_saved",
+      },
+      details: {
+        held: {
+          ok: true,
+          state: "held",
+          outcome: "held",
+          conversationId: "a4540549",
+          subtype: "freshness",
+          reason: "newer_messages_available",
+          decision,
+        },
+      },
+    }),
+  });
+
+  it("sends again when Raft holds the send while it syncs, and answers the attempt that went out", async () => {
+    const h = await connected(
+      harness({ send: [held("syncing_hold"), { exit: 0, stdout: '{"messageId":"msg_2"}' }] }),
+    );
+    expect(await h.adapter.sendMessage(dm("dm:@ana", "on it"))).toEqual({
+      ok: true,
+      messageId: "msg_2",
+    });
+    const sends = h.spawned.filter((s) => s.args.includes("send"));
+    expect(sends.map((s) => s.child.written)).toEqual(["on it", "on it"]);
+  });
+
+  it("answers raft_send_held when the sync hold lasts through every attempt", async () => {
+    const h = await connected(harness({ send: held("syncing_hold") }));
+    const result = await h.adapter.sendMessage(dm("dm:@ana"));
+    expect(result.error?.code).toBe("raft_send_held");
+    expect(h.spawned.filter((s) => s.args.includes("send"))).toHaveLength(3);
+  });
+
+  it("answers any other hold as raft_send_held at once, with no second send", async () => {
+    const h = await connected(harness({ send: held("hold") }));
+    const result = await h.adapter.sendMessage(dm("dm:@ana"));
+    expect(result.error?.code).toBe("raft_send_held");
+    expect(h.spawned.filter((s) => s.args.includes("send"))).toHaveLength(1);
   });
 
   it("answers a non-zero exit as raft_send_failed with the CLI's stderr", async () => {

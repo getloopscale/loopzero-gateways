@@ -231,8 +231,8 @@ export class TelegramAdapter extends BasePlatformAdapter {
   /** Telegram sends each image of `out.attachments` through `sendPhoto` (B-674). */
   override readonly supportsAttachments = true;
 
-  /** Telegram sends images through `sendPhoto` and audio through `sendVoice`. */
-  protected override readonly attachmentKinds = ["image", "audio"] as const;
+  /** Telegram sends images through `sendPhoto`, audio through `sendVoice` and video through `sendVideo`. */
+  protected override readonly attachmentKinds = ["image", "audio", "video"] as const;
 
   /** Telegram sends a file through `sendDocument`: any media type, up to 50 MiB. */
   override readonly fileUpload: FileUploadCapability = TELEGRAM_FILE_UPLOAD;

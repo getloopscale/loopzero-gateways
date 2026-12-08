@@ -136,8 +136,8 @@ describe("TelegramAdapter.sendMessage with an audio attachment", () => {
   });
 
   it("an unlisted kind is attachments_unsupported with 0 calls", async () => {
-    const video = { ...audio(), kind: "video" } as unknown as OutboundAttachment;
-    const result = await adapter.sendMessage(out("x", [video]));
+    const sticker = { ...audio(), kind: "sticker" } as unknown as OutboundAttachment;
+    const result = await adapter.sendMessage(out("x", [sticker]));
 
     expect(result).toMatchObject({ ok: false, error: { code: "attachments_unsupported" } });
     noCalls();

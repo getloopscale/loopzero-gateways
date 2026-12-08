@@ -66,10 +66,13 @@ const CONFIG: ReadonlyArray<ChannelConfigField> = [
 export const raftChannel = {
   platform: "raft" as const,
   transport: "socket" as const,
-  // A wake hint is content-free and names no author: `sender.id` is this agent's own profile, the
-  // same for every person who writes to it, so it cannot identify (or authenticate) anyone.
+  // `sender.id` is the author Raft reports for the message a wake names, or this agent's own
+  // profile when the wake names none or its message cannot be read. The fallback is the same for
+  // every person, and nothing here was checked as an owner check would need, so it stays
+  // unauthenticated.
   senderIdentity: {
-    unauthenticated: "the sender id of a Raft wake, which is this agent's own profile",
+    unauthenticated:
+      "the sender id of a Raft wake: the author Raft reports for its message, or this agent's own profile",
   },
   config: CONFIG,
   create(config: Config): RaftAdapter {

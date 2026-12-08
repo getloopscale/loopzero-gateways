@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-slack",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Slack (@slack/bolt) platform adapter for loopzero-gateway. ADRs D267-D285.",
   "license": "Apache-2.0",
   "repository": {
@@ -26,6 +26,16 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./workspace": {
+      "import": {
+        "types": "./dist/workspace.d.ts",
+        "default": "./dist/workspace.js"
+      },
+      "require": {
+        "types": "./dist/workspace.d.cts",
+        "default": "./dist/workspace.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -42,10 +52,17 @@
   },
   "peerDependencies": {
     "@slack/bolt": "^4.0.0 || ^5.0.0",
+    "@slack/web-api": "^7.0.0",
     "loopzero-gateway": ">=0.2.0 <1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@slack/web-api": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@slack/bolt": "^4.6.0",
+    "@slack/web-api": "^7.19.0",
     "@stryker-mutator/core": "10",
     "@stryker-mutator/vitest-runner": "10",
     "loopzero-gateway": "workspace:*",

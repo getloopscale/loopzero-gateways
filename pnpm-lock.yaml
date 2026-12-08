@@ -50,8 +50,8 @@ importers:
         specifier: ^5.88.1
         version: 5.88.1(@types/node@22.20.5)(typescript@5.9.3)
       loopzero:
-        specifier: ^0.1.0
-        version: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
+        specifier: ^0.4.0
+        version: 0.4.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -630,6 +630,9 @@ importers:
       '@slack/bolt':
         specifier: ^4.6.0
         version: 4.7.3(@types/express@5.0.6)(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      '@slack/web-api':
+        specifier: ^7.19.0
+        version: 7.19.0
       '@stryker-mutator/core':
         specifier: '10'
         version: 10.1.1(@types/node@26.6.6)
@@ -4435,6 +4438,32 @@ packages:
       ws:
         optional: true
 
+  loopzero-agents@0.2.2:
+    resolution: {integrity: sha512-8q2PZIJTdLD56fuJ4YPrv4g0IIiJE+LC9DlKQeKBG2empnfqfex2iogplf15if3cFbDh5F/dS5pFrkY0qa4wMA==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@jitl/quickjs-wasmfile-release-sync': 0.32.0
+      better-sqlite3: '>=11'
+      loopzero-http: '>=0.1.0 <1.0.0'
+      pg: '>=8'
+      quickjs-emscripten-core: 0.32.0
+      react: '>=18'
+      ws: ^8.23.0
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      '@jitl/quickjs-wasmfile-release-sync':
+        optional: true
+      better-sqlite3:
+        optional: true
+      pg:
+        optional: true
+      quickjs-emscripten-core:
+        optional: true
+      react:
+        optional: true
+      ws:
+        optional: true
+
   loopzero-http@0.1.0:
     resolution: {integrity: sha512-WW8dcoY+3rTJBe8Sy0hOpnrioPgXiaAjanxWL7PeZtEX/MUj7p77Z8SzBIWy0zNx+zV2ZaRBlRVZZADQuvq1vw==}
     engines: {node: '>=22.12.0'}
@@ -4538,8 +4567,8 @@ packages:
       ws:
         optional: true
 
-  loopzero@0.1.0:
-    resolution: {integrity: sha512-+glvWUXe8LX9iWCw/wZ9RjYNAr3Ajj5kahVlG2s5BaJamV9vxkMfRQAPFtBz9egB5Raeqm/6CEHsnA5811VxSA==}
+  loopzero@0.4.0:
+    resolution: {integrity: sha512-Gq/iz65ch72X843xjNrS8mESgXGh72cQUBV78bSoDjc24TKjYk9DyeM6oYAtXz6mnxLSsXYVnRbNVXQF7Z/9vg==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -9828,6 +9857,36 @@ snapshots:
       - unpdf
       - vitest
 
+  loopzero-agents@0.2.2(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
+    dependencies:
+      loopzero-http: 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
+      loopzero-presenter: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
+      loopzero-sdk: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))
+      loopzero-sdk-tools: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(vitest@4.1.12)(zod@4.6.7)
+      yaml: 2.9.0
+      zod: 4.6.7
+    optionalDependencies:
+      react: 19.3.1
+      ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+    transitivePeerDependencies:
+      - '@lancedb/lancedb'
+      - '@opentelemetry/api'
+      - '@opentelemetry/exporter-metrics-otlp-http'
+      - '@opentelemetry/exporter-prometheus'
+      - '@opentelemetry/exporter-trace-otlp-http'
+      - '@opentelemetry/resources'
+      - '@opentelemetry/sdk-logs'
+      - '@opentelemetry/sdk-metrics'
+      - '@opentelemetry/sdk-trace-base'
+      - '@types/ws'
+      - mammoth
+      - onnxruntime-node
+      - proper-lockfile
+      - simple-git
+      - sqlite-vec
+      - unpdf
+      - vitest
+
   loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7):
     dependencies:
       reflect-metadata: 0.2.2
@@ -9861,7 +9920,7 @@ snapshots:
       '@types/ws': 8.18.2
       ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)
 
-  loopzero@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
+  loopzero@0.4.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(csstype@3.2.3)(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tsx@4.23.15)(typescript@5.9.3)(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7):
     dependencies:
       busboy: 1.6.0
       cac: 6.7.14
@@ -9870,7 +9929,7 @@ snapshots:
       dotenv: 16.6.1
       dotenv-expand: 11.0.7
       goober: 2.1.19(csstype@3.2.3)
-      loopzero-agents: 0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
+      loopzero-agents: 0.2.2(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(loopzero-http@0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(react@19.3.1)(vitest@4.1.12)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10))(zod@4.6.7)
       loopzero-http: 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
       loopzero-presenter: 0.1.0(loopzero-sdk@0.1.0(@opentelemetry/api@1.10.0)(@types/ws@8.18.2)(ws@8.23.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(zod@4.6.7)
       picomatch: 4.0.7
@@ -9905,6 +9964,7 @@ snapshots:
       - loopzero-di
       - mammoth
       - onnxruntime-node
+      - pg
       - proper-lockfile
       - quickjs-emscripten-core
       - simple-git

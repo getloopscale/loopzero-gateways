@@ -1,6 +1,13 @@
 // loopzero-gateway-discord — public API.
-// Implementation lands in Phase 6 (T6.1) of the gateway-v0.1 plan.
 
-export { DiscordAdapter, type DiscordAdapterOptions } from "./adapter.js";
+export { DiscordAdapter, type DiscordAdapterOptions, type ThreadResult } from "./adapter.js";
 export { discordChannel } from "./channel.js";
+export {
+  DISCORD_PERSONA_PERMISSIONS,
+  type DiscordInstallation,
+  DiscordOAuthError,
+  discordInstallUrl,
+  exchangeDiscordOAuthCode,
+} from "./oauth.js";
+export { type DiscordPersona, PERSONA_WEBHOOK_NAME } from "./persona.js";
 export { splitForDiscord } from "./split.js";

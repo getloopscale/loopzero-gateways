@@ -28,7 +28,8 @@ describe("raftChannel", () => {
   it("declares an unauthenticated sender, since a wake names this agent and not its author", () => {
     expect(isAuthenticatedSender(raftChannel)).toBe(false);
     expect(raftChannel.senderIdentity).toEqual({
-      unauthenticated: "the sender id of a Raft wake, which is this agent's own profile",
+      unauthenticated:
+        "the sender id of a Raft wake: the author Raft reports for its message, or this agent's own profile",
     });
   });
 
