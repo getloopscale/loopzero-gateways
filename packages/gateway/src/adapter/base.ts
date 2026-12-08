@@ -44,6 +44,23 @@ interface OutboundAudioAttachment {
 }
 
 /**
+ * A video clip an outbound message carries, which the chat plays in place, such as a generated
+ * clip. Same rules as an image.
+ *
+ * Newer than most adapters: the core refuses it with `attachments_unsupported` for an adapter
+ * whose `capabilities.attachments` does not list `"video"`, before the adapter is called. A caller
+ * that gets that refusal can send the same bytes as a `file`, which most platforms also play.
+ */
+interface OutboundVideoAttachment {
+  readonly kind: "video";
+  /** The media type of `data`, such as `video/mp4`. */
+  readonly mediaType: string;
+  readonly data: Uint8Array;
+  /** A file name the platform may show; optional. */
+  readonly filename?: string;
+}
+
+/**
  * Where the bytes of a file attachment come from when they are not already in memory.
  *
  * A `Blob` satisfies it, and so do a `File` and the `Blob` that `fs.openAsBlob(path)` returns, so a
@@ -78,6 +95,7 @@ export interface OutboundFileAttachment {
 export type OutboundAttachment =
   | OutboundImageAttachment
   | OutboundAudioAttachment
+  | OutboundVideoAttachment
   | OutboundFileAttachment;
 
 /**

@@ -66,6 +66,13 @@ import {
   validateAttachments,
 } from "./send-files.js";
 import { SLACK_MAX_TEXT, splitForSlack } from "./split.js";
+import {
+  addReaction,
+  editPartsRefusal,
+  postText,
+  type SlackChatClient,
+  updateText,
+} from "./web-calls.js";
 
 /** Construction options for {@link SlackAdapter}. */
 export interface SlackAdapterOptions {
@@ -119,30 +126,6 @@ export interface CommandResponseOptions {
 }
 
 /**
- * Slack reaction names for common unicode emoji, keyed without the U+FE0F variation selector.
- *
- * Slack takes a name (`eyes`), never the character. An emoji missing here is sent as given, so
- * pass its Slack name (`"hourglass"` or `":hourglass:"`) for anything outside this list.
- */
-const SLACK_EMOJI_NAMES: Readonly<Record<string, string>> = {
-  "👀": "eyes",
-  "👍": "+1",
-  "👎": "-1",
-  "✅": "white_check_mark",
-  "❌": "x",
-  "❤": "heart",
-  "🎉": "tada",
-  "🙏": "pray",
-  "🔥": "fire",
-  "😄": "smile",
-  "🤔": "thinking_face",
-  "⏳": "hourglass_flowing_sand",
-  "⚠": "warning",
-  "💯": "100",
-  "🚀": "rocket",
-};
-
-/**
  * Slack gateway adapter over Socket Mode — the bot dials out, so inbound needs no public URL.
  *
  * Needs BOTH tokens: a bot token (`xoxb-`) to act, and an app-level token (`xapp-`, scope
@@ -176,6 +159,11 @@ export class SlackAdapter extends BasePlatformAdapter {
   /** Cached bot user id (resolved via `auth.test` on connect, D277). */
   getBotUserId(): string | undefined {
     return this.botUserId;
+  }
+
+  /** Bolt's client, as the Web API calls shared with `SlackWorkspaceAdapter` take it. */
+  private webClient(app: BoltApp): SlackChatClient {
+    return app.client;
   }
 
   override async connect(): Promise<boolean> {
@@ -253,24 +241,6 @@ export class SlackAdapter extends BasePlatformAdapter {
     this.botUserId = undefined;
   }
 
-  private async postChunk(
-    out: OutboundMessage,
-    chunk: string,
-  ): Promise<string | undefined | SendResult> {
-    try {
-      const resp = await this.app?.client.chat.postMessage({
-        channel: out.channel.id,
-        text: chunk,
-        ...(out.channel.topicId !== undefined ? { thread_ts: out.channel.topicId } : {}),
-        // D281: plain | markdown only; Block Kit deferred to v1.x.
-        ...(out.format === "markdown" ? { mrkdwn: true } : {}),
-      });
-      return typeof resp?.ts === "string" ? resp.ts : undefined;
-    } catch (err) {
-      return mapSlackError(err);
-    }
-  }
-
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
     return hasAttachments(out) ? this.sendFiles(out) : this.sendText(out);
   }
@@ -290,13 +260,7 @@ export class SlackAdapter extends BasePlatformAdapter {
       return { ok: false, error: { code: "not_connected", message: "adapter not connected" } };
     }
 
-    let lastId: string | undefined;
-    for (const chunk of splitForSlack(out.text)) {
-      const result = await this.postChunk(out, chunk);
-      if (typeof result === "object" && result !== null) return result;
-      lastId = result;
-    }
-    return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
+    return postText(this.webClient(this.app), out);
   }
 
   /** Slack shares images, audio clips and files through its external upload flow. */
@@ -395,21 +359,11 @@ export class SlackAdapter extends BasePlatformAdapter {
     }
     const parts = splitForSlack(out.text);
     if (parts.length !== 1) return editPartsRefusal(parts.length);
-    try {
-      await this.app.client.chat.update({
-        channel: out.channel.id,
-        ts: messageId,
-        text: parts[0] as string,
-      });
-    } catch (err) {
-      return mapSlackError(err);
-    }
-    return { ok: true, messageId };
+    return updateText(this.webClient(this.app), out.channel.id, messageId, parts[0] as string);
   }
 
   override async react(channelId: string, messageId: string, emoji: string): Promise<SendResult> {
-    const name = emoji.replace(/^:|:$/g, "");
-    if (channelId.length === 0 || messageId.length === 0 || name.length === 0) {
+    if (channelId.length === 0 || messageId.length === 0 || emoji.replace(/^:|:$/g, "") === "") {
       return {
         ok: false,
         error: { code: "invalid_reaction", message: "channel, message id and emoji are required" },
@@ -418,17 +372,7 @@ export class SlackAdapter extends BasePlatformAdapter {
     if (this.app === undefined || !this.connected) {
       return { ok: false, error: { code: "not_connected", message: "adapter not connected" } };
     }
-    try {
-      // Slack names reactions (`eyes`), not unicode: a unicode emoji needs its short name.
-      await this.app.client.reactions.add({
-        channel: channelId,
-        timestamp: messageId,
-        name: SLACK_EMOJI_NAMES[name.replaceAll("\uFE0F", "")] ?? name,
-      });
-    } catch (err) {
-      return mapSlackError(err);
-    }
-    return { ok: true, messageId };
+    return addReaction(this.webClient(this.app), channelId, messageId, emoji);
   }
 
   /**
@@ -610,26 +554,6 @@ export class SlackAdapter extends BasePlatformAdapter {
     if (channelType !== undefined && channelType !== "channel") return true;
     return event.text.includes(`<@${this.botUserId}>`);
   }
-}
-
-/**
- * The refusal for a text that is not exactly one Slack message.
- *
- * More than one part is `edit_too_long`. No parts cannot happen today, since `splitForSlack`
- * returns at least one part for any non-empty text and empty text is refused earlier; the arm
- * keeps a later splitter that returns `[]` from editing with `undefined`.
- */
-function editPartsRefusal(partCount: number): SendResult {
-  if (partCount > 1) {
-    return {
-      ok: false,
-      error: {
-        code: "edit_too_long",
-        message: `text needs ${partCount} Slack messages; an edit replaces one`,
-      },
-    };
-  }
-  return { ok: false, error: { code: "empty_text", message: "text reduced to zero parts" } };
 }
 
 /** What a Bolt `app.command` listener receives that this adapter uses. */

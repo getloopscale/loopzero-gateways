@@ -54,12 +54,46 @@ export function sendOutcome(stdout: string): SendResult {
   }
   const fields = answer as Record<string, unknown>;
   if (fields.state === "held") {
-    return failed(
-      "raft_send_held",
-      "Raft held the message: newer messages arrived in the conversation; read them, then send again",
-    );
+    return heldResult();
   }
   return { ok: true, messageId: messageIdOf(fields) ?? "" };
+}
+
+/**
+ * The hold decision in what a send that exited non-zero printed on stderr, or `undefined` when it
+ * was not a hold. With `--json`, `@botiverse/raft` 1.53.0 answers a held send with exit 1 and
+ * `{"ok":false,"error":{"code":"SEND_HELD_AS_DRAFT",...},"details":{"held":{"decision":...}}}`
+ * (recorded 2026-12-06). Nothing was delivered.
+ */
+export function heldDecisionOf(stderr: string): string | undefined {
+  let answer: unknown;
+  try {
+    answer = JSON.parse(stderr.trim());
+  } catch {
+    return undefined;
+  }
+  if (typeof answer !== "object" || answer === null) return undefined;
+  const { error, details } = answer as {
+    error?: { code?: unknown };
+    details?: { held?: { decision?: unknown } };
+  };
+  if (error?.code !== "SEND_HELD_AS_DRAFT") return undefined;
+  const decision = details?.held?.decision;
+  return typeof decision === "string" ? decision : "";
+}
+
+/** A held send, worded the same whichever way the CLI reported it. */
+function heldResult(decision?: string): SendResult {
+  return failed(
+    "raft_send_held",
+    `Raft held the message${decision === undefined || decision === "" ? "" : ` (${decision})`}: newer messages arrived in the conversation; read them, then send again`,
+  );
+}
+
+/** One send's result, and whether Raft held it only while it syncs the conversation. */
+export interface SendAttempt {
+  readonly result: SendResult;
+  readonly syncingHold: boolean;
 }
 
 /**
@@ -73,17 +107,19 @@ export function runMessageSend(params: {
   readonly args: readonly string[];
   readonly text: string;
   readonly timeoutMs: number;
-}): Promise<SendResult> {
-  return new Promise<SendResult>((resolve) => {
+}): Promise<SendAttempt> {
+  return new Promise<SendAttempt>((resolveAttempt) => {
+    const resolve = (result: SendResult, syncingHold = false): void =>
+      resolveAttempt({ result, syncingHold });
     let child: RaftChild | undefined;
     let stdout = "";
     let stderr = "";
     let done = false;
-    const finish = (result: SendResult): void => {
+    const finish = (result: SendResult, syncingHold = false): void => {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      resolve(result);
+      resolve(result, syncingHold);
     };
     const timer = setTimeout(() => {
       child?.kill("SIGTERM");
@@ -107,6 +143,11 @@ export function runMessageSend(params: {
     child.on("close", (code) => {
       if (code === 0) {
         finish(sendOutcome(stdout.trim()));
+        return;
+      }
+      const decision = heldDecisionOf(stderr);
+      if (decision !== undefined) {
+        finish(heldResult(decision), decision === "syncing_hold");
         return;
       }
       const why = (stderr.trim() || stdout.trim()).slice(0, 500);

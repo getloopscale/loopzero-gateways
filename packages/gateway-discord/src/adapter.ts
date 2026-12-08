@@ -31,6 +31,12 @@ import {
   type SendResult,
   type StreamingPreviewCapability,
 } from "loopzero-gateway";
+import {
+  type ChannelWebhook,
+  type DiscordPersona,
+  executeWebhook,
+  findOrCreateWebhook,
+} from "./persona.js";
 import { type AttachmentFetch, deferAttachments } from "./read-files.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import {
@@ -104,6 +110,8 @@ export class DiscordAdapter extends BasePlatformAdapter {
   private readonly requireMention: boolean;
   private readonly attachmentFetch: AttachmentFetch;
   private warnedMissingBotId = false;
+  /** The persona webhook of each channel, by channel id, once found or created. */
+  private readonly webhooks = new Map<string, ChannelWebhook>();
 
   constructor(opts: DiscordAdapterOptions) {
     super();
@@ -242,6 +250,103 @@ export class DiscordAdapter extends BasePlatformAdapter {
       }
     }
     return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
+  }
+
+  /**
+   * Posts `out` under `persona`'s name and picture, through a webhook this bot keeps in the
+   * channel (it creates one the first time, which needs the Manage Webhooks permission). In a
+   * thread the message goes through the parent channel's webhook into that thread. A direct
+   * message has no webhooks, so there it goes out under the bot's own name, as `sendMessage`
+   * would send it. A webhook message cannot reply to another, so `out.replyTo` is not used, and
+   * attachments are refused.
+   */
+  async sendAs(persona: DiscordPersona, out: OutboundMessage): Promise<SendResult> {
+    const refused = refuseAttachments(out);
+    if (refused !== undefined) return refused;
+    if (out.text.length === 0) {
+      return { ok: false, error: { code: "empty_text", message: "text is empty" } };
+    }
+    let channel: unknown;
+    try {
+      channel = await this.client.channels.fetch(out.channel.id);
+    } catch (err) {
+      return {
+        ok: false,
+        error: { code: "channel_fetch_failed", message: (err as Error).message },
+      };
+    }
+    const target = personaTarget(channel, out.channel.id);
+    if (target === undefined) return this.sendText(out);
+    const chunks = renderMessages(out);
+    try {
+      return await this.postAs(persona, target, chunks, true);
+    } catch (err) {
+      return mapSendError(err);
+    }
+  }
+
+  private async postAs(
+    persona: DiscordPersona,
+    target: PersonaTarget,
+    chunks: readonly string[],
+    retryUnknownWebhook: boolean,
+  ): Promise<SendResult> {
+    let webhook = this.webhooks.get(target.webhookChannelId);
+    if (webhook === undefined) {
+      webhook = await findOrCreateWebhook(
+        this.client.rest,
+        target.webhookChannelId,
+        this.client.application?.id,
+      );
+      this.webhooks.set(target.webhookChannelId, webhook);
+    }
+    let lastId: string | undefined;
+    for (const chunk of chunks) {
+      try {
+        lastId = await executeWebhook(this.client.rest, webhook, persona, chunk, target.threadId);
+      } catch (err) {
+        // Someone deleted the webhook: forget it and make a new one, once.
+        if (retryUnknownWebhook && lastId === undefined && isUnknownWebhook(err)) {
+          this.webhooks.delete(target.webhookChannelId);
+          return this.postAs(persona, target, chunks, false);
+        }
+        throw err;
+      }
+    }
+    return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
+  }
+
+  /**
+   * Starts a public thread on a guild message, named `name` (cut to Discord's 100 characters),
+   * and gives its id. It needs the Create Public Threads permission.
+   */
+  async startThread(channelId: string, messageId: string, name: string): Promise<ThreadResult> {
+    const title = name.trim().slice(0, 100);
+    if (channelId.length === 0 || messageId.length === 0 || title.length === 0) {
+      return {
+        ok: false,
+        error: { code: "invalid_thread", message: "channel, message id and name are required" },
+      };
+    }
+    try {
+      const thread = await this.client.rest.post(Routes.threads(channelId, messageId), {
+        body: { name: title, auto_archive_duration: 1440 },
+      });
+      if (typeof thread === "object" && thread !== null && "id" in thread) {
+        const id = thread.id;
+        if (typeof id === "string") return { ok: true, threadId: id };
+      }
+      return {
+        ok: false,
+        error: { code: "unknown", message: "Discord answered without a thread id" },
+      };
+    } catch (err) {
+      const mapped = mapSendError(err);
+      return {
+        ok: false,
+        error: mapped.error ?? { code: "unknown", message: "thread not created" },
+      };
+    }
   }
 
   /** Discord edits a sent message's text with one REST call. */
@@ -437,6 +542,42 @@ function messageInput(
     ...(replyTo !== undefined ? { reply: { messageReference: replyTo } } : {}),
     ...(files.length > 0 ? { files: [...files] } : {}),
   };
+}
+
+/** The answer of `startThread`: the new thread's id, or why there is none. */
+export type ThreadResult =
+  | { readonly ok: true; readonly threadId: string }
+  | { readonly ok: false; readonly error: NonNullable<SendResult["error"]> };
+
+/** Where a persona message goes: the channel holding the webhook, and the thread inside it. */
+interface PersonaTarget {
+  readonly webhookChannelId: string;
+  readonly threadId: string | undefined;
+}
+
+/**
+ * The webhook channel and thread for a fetched channel, or `undefined` for a direct message (or
+ * anything else without webhooks).
+ */
+function personaTarget(channel: unknown, channelId: string): PersonaTarget | undefined {
+  if (typeof channel !== "object" || channel === null) return undefined;
+  if (callsTrue(channel, "isDMBased")) return undefined;
+  if (!callsTrue(channel, "isThread")) return { webhookChannelId: channelId, threadId: undefined };
+  const parentId: unknown = Reflect.get(channel, "parentId");
+  return typeof parentId === "string"
+    ? { webhookChannelId: parentId, threadId: channelId }
+    : undefined;
+}
+
+/** Whether `target[method]()` exists and answers `true`, as discord.js's channel type guards do. */
+function callsTrue(target: object, method: string): boolean {
+  const fn: unknown = Reflect.get(target, method);
+  return typeof fn === "function" && Reflect.apply(fn, target, []) === true;
+}
+
+/** Discord's "Unknown Webhook" (10015): the webhook was deleted. */
+function isUnknownWebhook(err: unknown): boolean {
+  return err instanceof DiscordAPIError && String(err.code) === "10015";
 }
 
 /** A channel discord.js can send to, as far as this adapter uses it. */

@@ -93,6 +93,35 @@ rest), with name, media type and size. `read()` downloads the attachment's signe
 `cdn.discordapp.com` or `media.discordapp.net`, bounded at 20 MiB for an image and 100 MiB for
 another file. Files need `loopzero-gateway` 0.2.0.
 
+## Several personas, threads and "Add to Discord"
+
+An app whose bot speaks as several teammates posts each message under that teammate's name and
+picture with `sendAs(persona, out)`:
+
+```typescript
+await adapter.sendAs(
+  { username: "Compass", avatarUrl: "https://example.com/compass.png" },
+  { channel: { id: event.channel.id, type: event.channel.type }, text: "Here is the plan." },
+);
+```
+
+Discord has no "post as" option for a bot, so the message goes through a webhook the bot creates
+once in the channel (named `PERSONA_WEBHOOK_NAME`) and reuses after that, which needs the Manage
+Webhooks permission. In a thread it goes through the parent channel's webhook into the thread. A
+direct message has no webhooks, so there it goes out under the bot's own name, as `sendMessage`
+sends it. Mentions in a persona message ping nobody, a webhook message cannot reply to another, and
+attachments are refused.
+
+`startThread(channelId, messageId, name)` starts a public thread on a message, to answer it there.
+
+To let people add the bot to their own server, send them to `discordInstallUrl({ clientId,
+redirectUri, state })`. It asks for the `bot` scope with `DISCORD_PERSONA_PERMISSIONS` (read, send,
+threads, reactions and Manage Webhooks) and for a code back. On the redirect, check `state` and pass
+the code to `exchangeDiscordOAuthCode`, which answers the server the bot joined (`guildId`,
+`guildName`) from Discord itself; a refused exchange throws `DiscordOAuthError` with Discord's code.
+One bot token serves every server, so the install yields no token to keep. The redirect URI has to
+be listed under OAuth2 in the Developer Portal.
+
 ## Limitations
 
 - **Text-trigger commands only.** Proper Discord slash commands (registered via Application Commands API) are out of scope — use `event.text.startsWith("!cmd")` for now.

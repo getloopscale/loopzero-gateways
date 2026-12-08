@@ -4,10 +4,12 @@
  * `connect()` opens a wake endpoint on an ephemeral 127.0.0.1 port and starts
  * `raft [--profile <p>] agent bridge [--expected-agent <id>] --wake-adapter wake-channel
  * --wake-channel-endpoint <endpoint>` with a fresh per-process token in `RAFT_CHANNEL_TOKEN`. Each
- * authenticated, content-free wake hint the bridge delivers becomes one event, once per wake id in
- * 24 hours. A wake carries no message: the event's text tells the agent how to read what is
- * pending with the CLI. A reply runs `raft [--profile <p>] message send --target <target> --json`
- * with the text on stdin. The CLI holds its own Raft login, so the adapter carries no secret.
+ * authenticated, content-free wake hint the bridge delivers becomes one event, once per wake id
+ * and once per message in 24 hours. When the hint names its message, the adapter reads it with
+ * `raft message resolve` and the event carries its text, author and conversation; otherwise the
+ * event's text tells the agent how to read what is pending with the CLI. A reply runs
+ * `raft [--profile <p>] message send --target <target> --json` with the text on stdin. The CLI
+ * holds its own Raft login, so the adapter carries no secret.
  *
  * @public
  */
@@ -24,13 +26,23 @@ import {
 } from "loopzero-gateway";
 
 import { refuseAttachments } from "./refuse-attachments.js";
+import { resolveMessage } from "./resolve.js";
 import { runMessageSend } from "./send.js";
 import type { RaftAdapterOptions, RaftChild, RaftSpawn } from "./types.js";
-import { isRaftSendTarget, type WakeHint, WakeReplayGuard, wakeEvent } from "./wake.js";
+import {
+  isRaftSendTarget,
+  resolvedEvent,
+  type WakeHint,
+  WakeReplayGuard,
+  wakeEvent,
+} from "./wake.js";
 import { startWakeServer, type WakeOutcome, type WakeServer } from "./wake-server.js";
 
 const LABEL = "gateway-raft";
 const DEFAULT_REPLY_TIMEOUT_MS = 30_000;
+/** Sends tried in all while Raft holds them as `syncing_hold`. */
+const SYNC_HOLD_ATTEMPTS = 3;
+const DEFAULT_HOLD_RETRY_DELAY_MS = 2000;
 /** A Raft CLI profile slug; anything else could not have been created by `--profile-slug`. */
 const PROFILE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -199,16 +211,41 @@ export class RaftAdapter extends BasePlatformAdapter {
     const handler = this.handler;
     if (handler === undefined) return "no_handler";
     if (!this.replay.claim(hint.eventId)) return "duplicate";
-    const event = wakeEvent(hint, {
-      command: this.command,
-      ...(this.profile === undefined ? {} : { profile: this.profile }),
-      receivedAt: this.now(),
-    });
+    // Raft can wake for one message under two event ids; the message is answered once.
+    if (hint.messageId !== undefined && !this.replay.claim(`message:${hint.messageId}`)) {
+      return "duplicate";
+    }
+    const receivedAt = this.now();
     this.queue = this.queue.then(async () => {
+      const event = await this.eventFor(hint, receivedAt);
       const outcome = await this.runHandler(this.handler, event);
       if (outcome === "handler_threw") log(`handler threw on wake ${hint.eventId}`);
     });
     return "accepted";
+  }
+
+  /**
+   * The event for an accepted hint: the message it names, read with `raft message resolve`, or,
+   * when it names none or the read fails, the content-free wake text that tells the agent how to
+   * read Raft itself.
+   */
+  private async eventFor(hint: WakeHint, receivedAt: number): Promise<GatewayMessageEvent> {
+    if (hint.messageId !== undefined) {
+      const message = await resolveMessage({
+        spawn: this.spawnFn,
+        command: this.command,
+        profileArgs: this.profileArgs(),
+        messageId: hint.messageId,
+        timeoutMs: this.opts.replyTimeoutMs ?? DEFAULT_REPLY_TIMEOUT_MS,
+        log,
+      });
+      if (message !== undefined) return resolvedEvent(hint, message, receivedAt);
+    }
+    return wakeEvent(hint, {
+      command: this.command,
+      ...(this.profile === undefined ? {} : { profile: this.profile }),
+      receivedAt,
+    });
   }
 
   async sendMessage(out: OutboundMessage): Promise<SendResult> {
@@ -226,12 +263,29 @@ export class RaftAdapter extends BasePlatformAdapter {
       },
     });
     if (refused !== undefined) return refused;
-    return runMessageSend({
-      spawn: this.spawnFn,
-      command: this.command,
-      args: [...this.profileArgs(), "message", "send", "--target", out.channel.id, "--json"],
-      text: this.outboundText(out),
-      timeoutMs: this.opts.replyTimeoutMs ?? DEFAULT_REPLY_TIMEOUT_MS,
-    });
+    const send = () =>
+      runMessageSend({
+        spawn: this.spawnFn,
+        command: this.command,
+        args: [...this.profileArgs(), "message", "send", "--target", out.channel.id, "--json"],
+        text: this.outboundText(out),
+        timeoutMs: this.opts.replyTimeoutMs ?? DEFAULT_REPLY_TIMEOUT_MS,
+      });
+    // Raft holds a send it makes right after a read while it still syncs that read
+    // (`syncing_hold`), and delivers nothing; the same text is sent again after a pause.
+    let attempt = await send();
+    for (let retry = 1; attempt.syncingHold && retry < SYNC_HOLD_ATTEMPTS; retry += 1) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, this.opts.holdRetryDelayMs ?? DEFAULT_HOLD_RETRY_DELAY_MS),
+      );
+      attempt = await send();
+    }
+    const { result } = attempt;
+    if (!result.ok) {
+      log(
+        `message send to ${out.channel.id} failed: ${result.error?.code ?? "unknown"}: ${(result.error?.message ?? "").slice(0, 300)}`,
+      );
+    }
+    return result;
   }
 }

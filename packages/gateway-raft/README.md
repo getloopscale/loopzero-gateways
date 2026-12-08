@@ -27,18 +27,38 @@ await runner.start();
 
 ## What a wake is
 
-Raft wake hints are content-free: a hint says that a conversation has something pending, never
-what. An event from this adapter therefore carries no message. Its `text` tells the agent how to
-read what is pending with the CLI (`raft inbox check`, `raft inbox read --target <item>`, or
-`raft message read --target <target> --unread` on a server without inbox items) and how to answer
-(`raft message send --target <target>`). An agent that can run shell commands reads and answers
-with those commands.
+A wake hint says that something is pending for the agent and carries none of it. When the hint
+names the pending message (`messageId`, which the bridge sends), the adapter reads that message
+with `raft [--profile <slug>] message resolve <messageId>` and delivers it as the event:
 
-- `channel.id` is the hint's `target` when it carries one in a form `message send` takes
-  (`#channel`, `#channel:<thread>`, `dm:@peer`, `dm:@peer:<thread>`), so `ctx.reply` answers in that
-  conversation. Otherwise it is `raft:<profile>`, which `sendMessage` refuses as `invalid_channel`.
-- `id` and `raft.messageId` are the wake's id; `sender.id` and `raft.senderId` are the profile
-  (`raft` when none is set); `raft.raw` is the hint as received.
+- `text` is the message body, read page by page when it is long.
+- `sender.id` and `raft.senderId` are the author's Raft handle, as the Raft server reports it.
+- `channel.id` is the conversation the message is in (`dm:@peer`, `#channel`, or a thread
+  `<conversation>:<8 hex>`), so `ctx.reply` answers there. `channel.type` is `dm`, `group` or
+  `thread` to match.
+- `addressed` is `true`: Raft wakes an agent only for a direct message, a mention, or a thread it
+  follows.
+- `raft.messageId` is the message's Raft id; `raft.raw` is the hint as received.
+
+Resolving a message marks it read for the agent, which also keeps a reply from coming back held.
+When the hint names no message, or `resolve` fails, the event carries no message: its `text` tells
+the agent how to read what is pending with the CLI (`raft inbox check`, `raft inbox read --target
+<item>`) and how to answer (`raft message send --target <target>`), its `channel.id` is the hint's
+`target` when it carries one and `raft:<profile>` otherwise, and its sender is the profile.
+
+The author comes from the Raft server, but the wake that leads to it does not prove who wrote
+anything, so the channel descriptor still declares the sender unauthenticated.
+
+## Setting up the agent
+
+- Log the CLI in against the API host: `raft agent login start --server https://api.raft.build
+  --agent <agent-id> --profile-slug <slug>`, then `raft agent login wait ...`. A profile saved
+  with `--server https://app.raft.build` (the web app) got empty answers from the agent API on
+  2026-12-06, and `raft auth whoami` could not confirm the agent until the profile's
+  `serverUrl` was the API host.
+- `raft agent bridge` in `@botiverse/raft` 1.53.0 refuses to start without the agent id it must
+  run as. Set `expectedAgentId` (or `RAFT_EXPECTED_AGENT_ID`, which the CLI also reads).
+- The CLI needs Node 24 or newer.
 
 ## Wire contract
 
@@ -58,7 +78,11 @@ What Raft documents, and the adapter follows:
   and may repeat; Raft's own guidance is to handle them idempotently.
 - A send: `raft message send --target <target>` with the text on stdin. `--json` adds structured
   fields, and a send can come back held (`state: "held"`) when newer messages arrived in the
-  conversation; the adapter answers that as `raft_send_held`, not as sent.
+  conversation; the adapter answers that as `raft_send_held`, not as sent. With `--json`, a held
+  send exits non-zero and prints `SEND_HELD_AS_DRAFT` on stderr with the hold's decision. When
+  that decision is `syncing_hold` (Raft had not caught up with the conversation yet), the adapter
+  sends again after 2 seconds, three attempts in all, and only then answers `raft_send_held`.
+  Any other hold is answered on the first attempt.
 
 What Raft does not document, and the adapter takes from OpenClaw's implementation:
 
@@ -79,12 +103,12 @@ Where this adapter differs from OpenClaw:
   subscribed, or while disconnecting, it is answered 503 and its id is not remembered, so the
   bridge's retry is handled.
 - The 24-hour replay window is kept in memory; a restart forgets it.
-- A hint's `target` is used as the event's channel when present. Raft documents `target` on wake
-  hints; whether the bridge forwards it to the wake channel is not documented, so without it the
-  event points the agent at `raft inbox check`.
-- `raft message check` is not run by the adapter. Raft documents it as removed on servers with
-  inbox items, and the CLI's read output is text, not a documented machine format, so the adapter
-  leaves reading to the agent instead of parsing it.
+- The adapter reads the message a wake names (`raft message resolve`) instead of leaving the
+  read to the agent. The CLI prints text, not JSON; the header it parses is the CLI's own
+  `RAFT_MESSAGE_HEADER_RE` in `@botiverse/raft` 1.53.0. Observed on 2026-12-06, the bridge sends
+  `schema: "raft-channel-wake.v1"`, `eventId`, `attemptId`, `messageId`, `agentId`, `profile`,
+  `coreSessionId`, `adapterInstance` and `occurredAt`, and no `target`.
+- A message is handled once even when Raft wakes for it under two event ids.
 
 Not covered: attachments (refused with `attachments_unsupported`), markdown (its markers are
 dropped), and the message id of a send, which is reported only when the `--json` answer carries
