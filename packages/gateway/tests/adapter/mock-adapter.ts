@@ -6,6 +6,7 @@
 import {
   BasePlatformAdapter,
   type OutboundMessage,
+  type SendError,
   type SendResult,
 } from "../../src/adapter/base.js";
 import type { MessageEvent, PlatformName } from "../../src/types/message-event.js";
@@ -19,7 +20,7 @@ export class MockAdapter extends BasePlatformAdapter {
   /** Every call, including the ones `sendMessage` refuses — `sent` only records what it accepted. */
   sendAttempts = 0;
   /** Force sendMessage to return error on next call. */
-  failNextSend?: { code: string; message: string };
+  failNextSend?: SendError;
   /** What `connect()` reports. `false` is a refusal, not a throw — the D172 contract. */
   connectResult = true;
   private handler?: (event: MessageEvent) => Promise<void>;
