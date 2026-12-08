@@ -97,6 +97,45 @@ presenter per turn; it keeps state between `present()` calls.
 - `loopzero-presenter` is your dependency, not this package's: `loopzero-gateway` does not depend
   on it.
 
+## Sending through an outbox
+
+A reply sent straight from the code that wrote it is lost when the process stops before the platform
+answers. `Outbox` writes it to a job queue first, under a key you choose, and a job sends it with
+`deliverQueued`. The same key queued again is not sent again, messages to one channel go out in the
+order they were queued, and a failure is retried by the queue.
+
+The queue is anything with the shape of loopzero's `JobBackend.enqueue`; `PostgresJobBackend`
+fits as is, and this package does not depend on loopzero.
+
+```typescript
+import { DeliveryRouter, deliverQueued, Outbox } from "loopzero-gateway";
+import { defineJob, PostgresJobBackend } from "loopzero/server/jobs";
+
+declare const backend: PostgresJobBackend;
+declare const router: DeliveryRouter;
+
+const outbox = new Outbox({ queue: backend });
+await outbox.send(
+  { platform: "slack", channel: { id: "C123", type: "group" }, text: "Weekly report" },
+  { key: "weekly:2026-49" },
+);
+
+// One send per run; minIntervalMs keeps the channel busy for that long after it.
+export const gatewayOutbox = defineJob("gateway-outbox", {
+  maxAttempts: 5,
+  handler: ({ input, signal }) => deliverQueued(router, input, { minIntervalMs: 1000, signal }),
+});
+```
+
+`deliverQueued` throws `DeliveryRetryLaterError` for a failure a retry may fix (`rate_limit`,
+`timeout`, `server_error`, `network_error`, `not_connected`). It carries the platform's
+`retryAfterMs` as `retryAfterSeconds`, which loopzero's runner waits before the next attempt. Any
+other code throws `DeliveryRefusedError`, marked `nonRetryable`. Image, audio and video bytes are
+stored in base64; a file read from a stream is refused, because a queue cannot hold a stream.
+
+A process that stops after the platform accepted a message and before the job is marked done sends
+it again on the retry: platforms take no idempotency key for a message.
+
 ## Receiving an image
 
 An inbound event may carry `images`, a list of `InboundImage`: `mediaType`, optional `size` and
