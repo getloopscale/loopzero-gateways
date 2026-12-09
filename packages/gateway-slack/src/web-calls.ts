@@ -7,7 +7,7 @@
  */
 
 import type { OutboundMessage, SendResult } from "loopzero-gateway";
-
+import { buttonBlocks, hasButtons, SLACK_MAX_SECTION_TEXT, type SlackBlock } from "./buttons.js";
 import { mapSlackError } from "./errors.js";
 import { splitForSlack } from "./split.js";
 
@@ -21,6 +21,7 @@ export interface SlackChatClient {
       mrkdwn?: boolean;
       username?: string;
       icon_url?: string;
+      blocks?: readonly SlackBlock[];
     }): Promise<{ ts?: string }>;
     update(args: { channel: string; ts: string; text: string }): Promise<unknown>;
   };
@@ -80,15 +81,33 @@ export async function postText(
   persona?: SlackPersona,
 ): Promise<SendResult> {
   let lastId: string | undefined;
-  for (const chunk of splitForSlack(out.text)) {
+  const parts = partsOf(out);
+  for (const [at, chunk] of parts.entries()) {
+    const blocks = at === parts.length - 1 ? lastPartBlocks(chunk, out) : undefined;
     try {
-      const resp = await client.chat.postMessage({ ...postTarget(out, persona), text: chunk });
+      const resp = await client.chat.postMessage({
+        ...postTarget(out, persona),
+        text: chunk,
+        ...blocks,
+      });
       if (typeof resp.ts === "string") lastId = resp.ts;
     } catch (err) {
       return mapSlackError(err);
     }
   }
   return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
+}
+
+/** The text's parts; a part carrying buttons is a section block, shorter than a message. */
+function partsOf(out: OutboundMessage): string[] {
+  return hasButtons(out)
+    ? splitForSlack(out.text, SLACK_MAX_SECTION_TEXT)
+    : splitForSlack(out.text);
+}
+
+/** The blocks of the last part: its text and the buttons under it, when there are buttons. */
+function lastPartBlocks(chunk: string, out: OutboundMessage): { blocks?: SlackBlock[] } {
+  return hasButtons(out) ? { blocks: buttonBlocks(chunk, out) } : {};
 }
 
 /** Where a part goes and how it is signed: everything `chat.postMessage` takes but the text. */

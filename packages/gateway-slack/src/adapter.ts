@@ -45,6 +45,7 @@ import {
   sendErrorFromHttp,
 } from "loopzero-gateway";
 
+import { hasButtons, refuseSlackButtons, SLACK_BUTTONS } from "./buttons.js";
 import { mapSlackError } from "./errors.js";
 import {
   type BoltMessageBody,
@@ -134,7 +135,12 @@ export interface CommandResponseOptions {
  */
 export class SlackAdapter extends BasePlatformAdapter {
   override get capabilities(): AdapterCapabilities {
-    return { ...super.capabilities, maxMessageChars: SLACK_MAX_TEXT, threads: true };
+    return {
+      ...super.capabilities,
+      maxMessageChars: SLACK_MAX_TEXT,
+      threads: true,
+      buttons: SLACK_BUTTONS,
+    };
   }
 
   readonly platform = "slack" as const;
@@ -242,6 +248,15 @@ export class SlackAdapter extends BasePlatformAdapter {
   }
 
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
+    const refused = refuseSlackButtons(out);
+    if (refused !== undefined) return refused;
+    if (hasAttachments(out) && hasButtons(out)) {
+      // A file share carries no blocks, so the buttons would be dropped.
+      return {
+        ok: false,
+        error: { code: "invalid_buttons", message: "buttons cannot go with attachments on Slack" },
+      };
+    }
     return hasAttachments(out) ? this.sendFiles(out) : this.sendText(out);
   }
 
