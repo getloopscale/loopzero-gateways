@@ -18,6 +18,7 @@ import {
   type StreamingPreviewCapability,
 } from "loopzero-gateway";
 
+import { refuseSlackButtons, SLACK_BUTTONS } from "./buttons.js";
 import { type BoltMessageBody, normalizeSlackEvent } from "./normalize.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { SLACK_MAX_TEXT, splitForSlack } from "./split.js";
@@ -112,7 +113,12 @@ async function webClientFor(botToken: string): Promise<SlackWorkspaceClient> {
  */
 export class SlackWorkspaceAdapter extends BasePlatformAdapter {
   override get capabilities(): AdapterCapabilities {
-    return { ...super.capabilities, maxMessageChars: SLACK_MAX_TEXT, threads: true };
+    return {
+      ...super.capabilities,
+      maxMessageChars: SLACK_MAX_TEXT,
+      threads: true,
+      buttons: SLACK_BUTTONS,
+    };
   }
 
   readonly platform = "slack" as const;
@@ -180,7 +186,7 @@ export class SlackWorkspaceAdapter extends BasePlatformAdapter {
   }
 
   private async send(out: OutboundMessage, persona?: SlackPersona): Promise<SendResult> {
-    const refused = refuseAttachments(out);
+    const refused = refuseAttachments(out) ?? refuseSlackButtons(out);
     if (refused !== undefined) return refused;
     if (out.text.length === 0) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
