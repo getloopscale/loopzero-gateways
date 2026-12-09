@@ -9,6 +9,7 @@ export {
   SlackAdapter,
   type SlackAdapterOptions,
 } from "./adapter.js";
+export { readSlackButtonPress, SLACK_BUTTONS, type SlackButtonPress } from "./buttons.js";
 export { slackChannel } from "./channel.js";
 export { mapSlackError } from "./errors.js";
 export {

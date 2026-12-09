@@ -15,10 +15,10 @@ import { chunkText } from "loopzero-gateway";
 /** The most characters one Slack message carries here; also the splitter window. */
 export const SLACK_MAX_TEXT = 4000;
 
-/** Split `text` into chunks of at most `SLACK_MAX_TEXT` characters. */
-export function splitForSlack(text: string): string[] {
+/** Split `text` into chunks of at most `limit` characters, `SLACK_MAX_TEXT` unless given. */
+export function splitForSlack(text: string, limit: number = SLACK_MAX_TEXT): string[] {
   return chunkText(text, {
-    limit: SLACK_MAX_TEXT,
+    limit,
     boundaries: ["\n\n", "\n", " "],
     lastResort: "last-boundary",
     surrogateGuard: true,

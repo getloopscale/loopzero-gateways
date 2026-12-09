@@ -108,6 +108,19 @@ needs `files:read`, and only from `files.slack.com`; a read is bounded at 20 MiB
 100 MiB for another file. A Slack Connect file that arrives as `file_access: "check_file_info"`,
 with no URL, is left out. Files need `loopzero-gateway` 0.2.0.
 
+## Buttons
+
+`OutboundMessage.buttons` shows under the message as Block Kit `actions`, one block per row, with
+the text in a `section` block above them. URL buttons open their address; a `callback` button
+carries its `data` as the button's `value`, at most 2000 characters. A long text is split in parts
+of 3000 characters, the most a `section` holds, and the buttons go under the last one. Buttons and
+attachments in one send are refused, since a file share carries no blocks.
+
+A press reaches the app's interactivity URL (set under "Interactivity & Shortcuts" in the app's
+settings) as a form whose `payload` is JSON. `readSlackButtonPress(formBody)` reads a `callback`
+press from it: the data, who pressed it, the channel, the message and its thread. Verify the
+request with the signing secret before reading it, as for the Events API.
+
 ## An app installed in many workspaces
 
 `SlackAdapter` holds one Socket Mode connection with one bot token, which fits an app that lives
@@ -184,7 +197,7 @@ as a boolean or `"true"`/`"false"`. Any other shape throws `GatewayConfiguration
 
 - **Socket Mode only** (D268) — HTTP webhook deferred to v1.x (D269).
 - **`requireMention: true` default for channels** (D285) — prevents cost explosion. Opt out with `requireMention: false`.
-- **No Block Kit** (D281), **no reactions/modals** (D282) — escape hatch via `adapter.getApp()` for advanced use.
+- **Block Kit for buttons only** (D281), **no modals** (D282) — escape hatch via `adapter.getApp()` for advanced use.
 - **Tool-aware send** — text only, max 4000 chars per chunk (D272). Multi-chunk responses preserve thread.
 
 ## License
@@ -194,4 +207,4 @@ Apache-2.0
 ## Capabilities
 
 `adapter.capabilities.maxMessageChars` is `4000` (the splitter limit), `threads` is `true`, and
-`streamingPreview` edits at most once every 1500 ms. See `loopzero-gateway` for the field meanings.
+`streamingPreview` edits at most once every 1500 ms, and `buttons` lists `url` and `callback`. See `loopzero-gateway` for the field meanings.
