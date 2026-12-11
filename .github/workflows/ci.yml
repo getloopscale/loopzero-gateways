@@ -244,10 +244,19 @@ jobs:
         run: pnpm -r run typecheck
 
   # `pnpm -r run test`, cut into legs that run side by side. The legs are not a list of
-  # packages to keep in sync: `tools` and `gateway` name one package each, and `adapters` is
-  # every OTHER workspace member, expressed as exclusions, so a package added tomorrow lands in
-  # `adapters` without anyone touching this file. The root project is excluded by name because
-  # an exclusion-only filter selects it, and its own `test` script is `pnpm -r run test`.
+  # packages to keep in sync: `gateway` names one package, and `adapters` is every OTHER
+  # workspace member except tools, expressed as exclusions, so a package added tomorrow lands
+  # in `adapters` without anyone touching this file. The root project is excluded by name
+  # because an exclusion-only filter selects it, and its own `test` script is `pnpm -r run test`.
+  #
+  # The tools package runs its own `test` script in two legs, split by vitest project.
+  # `sonar-scan` is one test that runs the real `pnpm sonar:scan`, the whole suite again under
+  # coverage, and took 205s on its own runner (run 48881330797); every other tools file took
+  # 40s. pnpm appends the extra arguments to the script, so both legs run its `pnpm audit` and
+  # then `vitest run --project ...`. `!sonar-scan` is an exclusion for the same reason as above:
+  # a vitest project added to tools/vitest.config.ts lands in the `tools` leg on its own. Apart,
+  # the two groups also no longer share a dist/ that the scan deletes and rebuilds, which is
+  # why tools/vitest.config.ts orders them when they run together.
   test:
     name: Test (${{ matrix.shard }})
     needs: build
@@ -256,7 +265,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [tools, gateway, adapters]
+        shard: [sonar-scan, tools, gateway, adapters]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -272,7 +281,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           case "$SHARD" in
-            tools) pnpm --filter loopzero-gateway-tools run test ;;
+            sonar-scan) pnpm --filter loopzero-gateway-tools run test --project sonar-scan ;;
+            tools) pnpm --filter loopzero-gateway-tools run test --project '!sonar-scan' ;;
             gateway) pnpm --filter loopzero-gateway run test ;;
             adapters)
               pnpm -r \
