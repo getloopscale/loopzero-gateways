@@ -25,7 +25,7 @@
     "test": "pnpm -r run test",
     "integration": "pnpm --filter loopzero-gateway-integration integration",
     "integration:readiness": "pnpm --filter loopzero-gateway-integration readiness",
-    "coverage:sonar": "pnpm -r --filter '!loopzero-gateway-integration' exec vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov && pnpm --filter loopzero-gateway-integration exec vitest run tests/unit tests/readiness.test.ts --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov",
+    "coverage:sonar": "pnpm -r --no-sort --filter '!loopzero-gateway-integration' exec vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov && pnpm --filter loopzero-gateway-integration exec vitest run tests/unit tests/readiness.test.ts --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov",
     "sonar:scan": "pnpm --filter loopzero-gateway build && pnpm coverage:sonar && pnpm dlx @sonar/scan@5.1.0",
     "typecheck": "pnpm -r run typecheck",
     "check": "biome check .",
