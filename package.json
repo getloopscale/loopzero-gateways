@@ -47,11 +47,13 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "better-sqlite3",
       "bufferutil",
       "canvas",
       "esbuild",
       "utf-8-validate"
+    ],
+    "ignoredBuiltDependencies": [
+      "better-sqlite3"
     ],
     "overrides": {
       "form-data@<2.5.4": ">=2.5.4",
