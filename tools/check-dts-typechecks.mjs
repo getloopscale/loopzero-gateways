@@ -18,8 +18,8 @@
 // Deliberately NOT skipped when `dist/` is missing: a gate whose green can mean "there was nothing
 // to check" reports absence it never checked.
 
-import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
+import { COMPILER_PARALLELISM, mapWithLimit, runCollected } from "./lib/parallel.mjs";
 import { publishedPackages, ROOT } from "./lib/published-entries.mjs";
 import { readRepairStamp, repairRanOverBuild } from "./lib/repair-stamp.mjs";
 
@@ -33,43 +33,45 @@ const MAX_SHOWN = 12;
  * its own commit and its own argument, not a slot standing open in advance.
  */
 
-function diagnosticsFor(entries) {
-  try {
-    execFileSync(
-      "npx",
-      [
-        "tsc",
-        "--noEmit",
-        "--strict",
-        "--target",
-        "es2022",
-        "--module",
-        "esnext",
-        "--moduleResolution",
-        "bundler",
-        "--skipLibCheck",
-        "false",
-        ...entries,
-      ],
-      { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+/**
+ * One `tsc` per package, several at once (`COMPILER_PARALLELISM`). Each compile only reads, so the
+ * order they finish in cannot change what they report; the report below is still printed in
+ * package order. Measured on CI run 48854786470, one at a time took 79s.
+ */
+async function diagnosticsFor(entries) {
+  const run = await runCollected(
+    "npx",
+    [
+      "tsc",
+      "--noEmit",
+      "--strict",
+      "--target",
+      "es2022",
+      "--module",
+      "esnext",
+      "--moduleResolution",
+      "bundler",
+      "--skipLibCheck",
+      "false",
+      ...entries,
+    ],
+    { cwd: ROOT },
+  );
+  if (run.status === 0) return [];
+  // A FAILED INVOCATION IS NOT A CLEAN COMPILE. `tsc` exits non-zero with diagnostics on stdout; a
+  // spawn that never ran (npx absent, ENOENT, a killed process) arrives here with a null status and
+  // no stdout, and returning [] for that would print a green run having compiled nothing.
+  if (typeof run.status !== "number") {
+    console.error(
+      `[${LABEL}] x tsc could not be run: ${run.spawnError?.message ?? "killed by a signal"}`,
     );
-    return [];
-  } catch (error) {
-    // A FAILED INVOCATION IS NOT A CLEAN COMPILE. `tsc` exits non-zero with diagnostics on stdout; a
-    // spawn that never ran (npx absent, ENOENT, a killed process) arrives here with a null status and
-    // no stdout, and returning [] for that would print a green run having compiled nothing.
-    if (typeof error.status !== "number") {
-      console.error(`[${LABEL}] x tsc could not be run: ${error.message}`);
-      console.error(
-        "  Refusing to report: a gate that cannot invoke its tool has checked nothing.",
-      );
-      process.exit(2);
-    }
-    return `${error.stdout ?? ""}${error.stderr ?? ""}`
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => /error TS\d+/.test(line));
+    console.error("  Refusing to report: a gate that cannot invoke its tool has checked nothing.");
+    process.exit(2);
   }
+  return `${run.stdout}${run.stderr}`
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => /error TS\d+/.test(line));
 }
 
 const packages = publishedPackages();
@@ -78,6 +80,13 @@ let unbuilt = 0;
 let checkedEntries = 0;
 /** When the most recently written declaration was written — the build this gate is reading. */
 let newestDeclarationMs;
+
+const built = packages.filter((pkg) => pkg.built);
+const diagnosticsByPackage = new Map(
+  (await mapWithLimit(built, COMPILER_PARALLELISM, (pkg) => diagnosticsFor(pkg.entries))).map(
+    (diagnostics, index) => [built[index].name, diagnostics],
+  ),
+);
 
 for (const pkg of packages) {
   if (!pkg.built) {
@@ -92,7 +101,7 @@ for (const pkg of packages) {
       newestDeclarationMs = writtenMs;
     }
   }
-  const diagnostics = diagnosticsFor(pkg.entries);
+  const diagnostics = diagnosticsByPackage.get(pkg.name);
   if (diagnostics.length === 0) {
     console.log(
       `[${LABEL}] ok ${pkg.name} (${pkg.entries.length} entr${pkg.entries.length === 1 ? "y" : "ies"})`,

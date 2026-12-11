@@ -43,7 +43,14 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { sweepStaleProbes, withProbe } from "./lib/dts-probe.mjs";
+import {
+  COMPILER_PARALLELISM,
+  dependencyLevels,
+  mapWithLimit,
+  runCollected,
+} from "./lib/parallel.mjs";
 import { publishedPackages, ROOT } from "./lib/published-entries.mjs";
 import { writeRepairStamp } from "./lib/repair-stamp.mjs";
 
@@ -454,14 +461,78 @@ function repairPackage(pkg) {
   return { repaired, unresolved };
 }
 
+/** The summary line a one-package run prints on success; the full run adds up its counts. */
+const DONE_LINE = new RegExp(
+  `^\\[${LABEL}\\] done — (\\d+) binding\\(s\\) added across 1 package\\(s\\)$`,
+);
+
+/**
+ * Print what one package's repair process wrote, and read its verdict.
+ *
+ * A child that exited 0 without its summary line did not report what it did, and a child with no
+ * exit status never ran or was killed. Neither is a repair, and both count as exit code 2.
+ */
+function reportChild(pkg, run) {
+  const lines = run.stdout.split("\n").filter((line) => line !== "");
+  const done = lines.map((line) => DONE_LINE.exec(line)).find((match) => match !== null);
+  for (const line of lines) if (!DONE_LINE.test(line)) console.log(line);
+  if (run.stderr !== "") process.stderr.write(run.stderr);
+  if (run.status === 0 && done !== undefined) return { repaired: Number(done[1]), exitCode: 0 };
+  if (run.status !== 0 && run.status !== null) return { repaired: 0, exitCode: run.status };
+  const why =
+    run.status === null
+      ? `did not finish (${run.spawnError?.message ?? "killed by a signal"})`
+      : "exited 0 without its summary line";
+  console.error(`[${LABEL}] x ${pkg.name}: the repair process ${why}`);
+  return { repaired: 0, exitCode: 2 };
+}
+
+/**
+ * Repair every package, each in its own process running the one-package path below.
+ *
+ * Measured on CI run 48854786470, the sequential loop took 140s: one `tsc` at a time, about 2.3s
+ * each, on a four-core runner. The repair WRITES declarations, so packages run level by level over
+ * the workspace graph (`dependencyLevels`): nothing is compiled while a package it imports is still
+ * being rewritten, which the old alphabetical order did not guarantee either (`bot-realtime` was
+ * repaired before `gateway`, which it imports). Output is printed per package, in package order,
+ * so a log reads as the sequential run's did.
+ */
+async function repairAll(packages) {
+  const script = fileURLToPath(import.meta.url);
+  let repaired = 0;
+  for (const level of dependencyLevels(packages)) {
+    const runs = await mapWithLimit(level, COMPILER_PARALLELISM, (pkg) =>
+      runCollected(process.execPath, [script, pkg.dir], { cwd: ROOT }),
+    );
+    let worst = 0;
+    level.forEach((pkg, index) => {
+      const outcome = reportChild(pkg, runs[index]);
+      repaired += outcome.repaired;
+      worst = Math.max(worst, outcome.exitCode);
+    });
+    if (worst !== 0) process.exit(worst);
+  }
+  // Record that the repair ran over this build. `check-dts-typechecks.mjs` reads it to tell an
+  // UNREPAIRED declaration from a broken one: the two are indistinguishable in the output
+  // otherwise, and reporting the first as the second names the published artifact for a state
+  // that is never published. Only on the success path: a failed repair has not run over anything.
+  writeRepairStamp(ROOT);
+  console.log(
+    `[${LABEL}] done — ${repaired} binding(s) added across ${packages.length} package(s)`,
+  );
+}
+
 /**
  * Repair every matched package, or report why it could not.
  *
  * The body lives in a function so the process exits from ONE place. A helper that called
  * `process.exit` from inside a probe's lifetime skipped the cleanup on the way out, which is how a
  * scratch file ended up untracked in a published package's directory (#40).
+ *
+ * With no argument it fans out to one process per package (`repairAll`). With a package directory
+ * it repairs that package here; that is also the path each fanned-out process takes.
  */
-function main() {
+async function main() {
   const only = process.argv[2] === undefined ? undefined : resolve(process.argv[2]);
   const packages = publishedPackages().filter((pkg) => only === undefined || pkg.dir === only);
   if (packages.length === 0) {
@@ -469,6 +540,10 @@ function main() {
       `[${LABEL}] x no package matched ${only ?? "(all)"} — refusing to report success`,
     );
     process.exit(2);
+  }
+  if (only === undefined) {
+    await repairAll(packages);
+    return;
   }
 
   let repaired = 0;
@@ -483,21 +558,16 @@ function main() {
     console.error(`[${LABEL}] FAIL — ${unresolved} name(s) could not be bound`);
     process.exit(1);
   }
-  // Record that the repair ran over this build. `check-dts-typechecks.mjs` reads it to tell an
-  // UNREPAIRED declaration from a broken one — the two are indistinguishable in the output
-  // otherwise, and reporting the first as the second names the published artifact for a state
-  // that is never published. Only on the success path: a failed repair has not run over anything.
-  //
-  // Stamped only for a full run. A `--only` pass repairs one package and leaves the rest as they
-  // were, so claiming the build is repaired would be false for every package it skipped.
-  if (only === undefined) writeRepairStamp(ROOT);
+  // No stamp here. A one-package pass repairs one package and leaves the rest as they were, so
+  // claiming the build is repaired would be false for every package it skipped. The full run
+  // stamps once every package has succeeded.
   console.log(
     `[${LABEL}] done — ${repaired} binding(s) added across ${packages.length} package(s)`,
   );
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   if (error instanceof TscUnavailableError) {
     console.error(`[${LABEL}] x tsc could not be run: ${error.message}`);
