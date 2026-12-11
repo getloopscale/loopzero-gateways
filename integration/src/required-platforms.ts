@@ -4,10 +4,10 @@
  * `describeLive` skips a suite whose credentials are absent, and that is the
  * right default — a missing credential is a gap in configuration, not a failing
  * platform contract. The problem is what a skip looks like from outside:
- * `Integration (live)` gates release (`release.yml` → `live-contracts`), and a
- * skipped suite is as green as a passing one. A secret that gets deleted,
- * renamed, or emptied therefore turns its platform off and lets a publish
- * through on a signal that verified nothing.
+ * `Integration (live)` (nightly and on dispatch) is the only run that talks to
+ * the real platforms, and a skipped suite is as green as a passing one. A
+ * secret that gets deleted, renamed, or emptied therefore turns its platform
+ * off and leaves a green run that verified nothing.
  *
  * An EXPIRED credential is already handled: the positive `connect()` test runs
  * and fails loudly. This module closes the other half — the credential that

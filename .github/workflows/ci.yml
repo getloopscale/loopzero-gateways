@@ -8,9 +8,9 @@ name: CI
 # "they are cheap in CI" — a rationale that was circular, because CI did not run
 # them either.
 #
-# This workflow closes that. It is the gate `release.yml` depends on: publishing
-# happens on a push to main, and main is only reachable through a PR, which this
-# runs on.
+# This workflow closes that. It is one of the gates `release.yml` depends on: a
+# push to main stages a release only after this workflow passed on the same
+# commit on develop (`required-workflows` there, checked by `commit-verified`).
 
 on:
   push:
@@ -187,8 +187,8 @@ jobs:
   # The channel this repository declares and the state changesets is actually in must agree.
   # `changeset pre exit`, a bad merge, or a conflict resolved the wrong way removes
   # `.changeset/pre.json`; nothing errors; the next release publishes a stable version and moves
-  # the `latest` dist-tag for every consumer, reporting success. This is the pull-request half of
-  # the gate — `release.yml` carries the other half, for the path that never passed through here.
+  # the `latest` dist-tag for every consumer, reporting success. It runs on the push to develop
+  # too, and `release.yml` refuses a commit on which this workflow did not pass there.
   release-channel:
     name: release channel
     runs-on: ubuntu-latest

@@ -24,8 +24,9 @@ on:
         description: "Single platform id (telegram, discord, slack, …). Empty runs all."
         required: false
         type: string
-  # Callable so `release.yml` can gate a publish on the live suites instead of
-  # duplicating them. The suite is defined once, here.
+  # Callable so another workflow can run the live suites without duplicating
+  # them. The suite is defined once, here. Since 2026-12-11 no workflow calls it:
+  # release.yml stages what develop already tested and runs no suite.
   workflow_call:
     inputs:
       platform:
@@ -266,10 +267,10 @@ jobs:
           PLATFORM: ${{ inputs.platform }}
           INTEGRATION_LIVE: "1"
           # The platforms this job is expected to actually exercise. A skipped
-          # suite is as green as a passing one, and this workflow gates release
-          # (`release.yml` → `live-contracts`) — so without this, a secret that
-          # gets deleted, renamed or emptied turns its platform off and lets a
-          # publish through on a signal that verified nothing.
+          # suite is as green as a passing one, and this is the only workflow
+          # that talks to the real platforms. Without this, a secret that gets
+          # deleted, renamed or emptied turns its platform off and the run stays
+          # green on a signal that verified nothing.
           #
           # An EXPIRED credential was never the risk: the positive connect()
           # test runs and fails loudly. This covers the credential that stops

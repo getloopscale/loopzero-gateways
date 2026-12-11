@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { readChangesets } from "../release-path.mjs";
+import { readChangesets } from "../lib/changesets.mjs";
 
 const repositoryChangesetDir = fileURLToPath(new URL("../../.changeset/", import.meta.url));
 

@@ -2,10 +2,10 @@
  * Declaring which platforms MUST be configured for a live run to mean anything.
  *
  * `describeLive` skips a suite whose credentials are absent, which is right: a
- * missing credential is not a failing contract. But `Integration (live)` gates
- * release (`release.yml` → `live-contracts`), and a skip is green. So a secret
+ * missing credential is not a failing contract. But `Integration (live)` is the
+ * only run that talks to the real platforms, and a skip is green. So a secret
  * that is deleted, renamed, or silently emptied turns its platform's suite off
- * and lets a publish through on a signal that tested nothing — the failure the
+ * and leaves a green run that tested nothing, the failure the
  * README already names ("9 skipped, 1 passed reads like ten platforms passing")
  * without anything enforcing it.
  *
