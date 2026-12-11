@@ -12,6 +12,9 @@
     },
     "packages/gateway-whatsapp": {
       "entry": ["src/bridge/whatsapp-web-bridge.mjs"]
+    },
+    "tools": {
+      "entry": ["build-shard-plan.mjs"]
     }
   }
 }
