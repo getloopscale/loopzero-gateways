@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { dependencyLevels, mapWithLimit, runCollected } from "../lib/parallel.mjs";
+import {
+  dependencyLevels,
+  mapWithLimit,
+  parseShard,
+  runCollected,
+  shardPackages,
+  withWorkspaceDependencies,
+} from "../lib/parallel.mjs";
 
 const manifests = {
   gateway: { name: "gateway", devDependencies: { "loopzero-sdk": "^0.1.0" } },
@@ -73,5 +80,31 @@ describe("runCollected", () => {
     });
     expect(run.status).toBeNull();
     expect(run.spawnError?.message).toMatch(/ENOENT/);
+  });
+});
+
+describe("shards", () => {
+  test("every package belongs to exactly one shard", () => {
+    const packages = Array.from({ length: 33 }, (_, n) => `p${n}`);
+    const shards = [1, 2, 3, 4].map((index) => shardPackages(packages, { index, count: 4 }));
+    expect(shards.flat().sort()).toEqual([...packages].sort());
+    expect(shards.map((shard) => shard.length)).toEqual([9, 8, 8, 8]);
+  });
+
+  test("parses index/count", () => {
+    expect(parseShard("2/4")).toEqual({ index: 2, count: 4 });
+  });
+
+  test.each(["0/4", "5/4", "4", "a/b", undefined])("refuses the shard spec %s", (spec) => {
+    expect(() => parseShard(spec)).toThrow(/shard must be <index>\/<count>/);
+  });
+
+  test("a shard repairs what it owns plus every workspace package those import", () => {
+    const packages = ["bot-realtime", "buzz", "gateway", "slack"].map(pkg);
+    expect(withWorkspaceDependencies(packages, [pkg("buzz")], read).map((p) => p.name)).toEqual([
+      "bot-realtime",
+      "buzz",
+      "gateway",
+    ]);
   });
 });

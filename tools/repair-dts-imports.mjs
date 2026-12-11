@@ -42,14 +42,17 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sweepStaleProbes, withProbe } from "./lib/dts-probe.mjs";
 import {
   COMPILER_PARALLELISM,
   dependencyLevels,
   mapWithLimit,
+  parseShard,
   runCollected,
+  shardPackages,
+  withWorkspaceDependencies,
 } from "./lib/parallel.mjs";
 import { publishedPackages, ROOT } from "./lib/published-entries.mjs";
 import { writeRepairStamp } from "./lib/repair-stamp.mjs";
@@ -516,10 +519,42 @@ async function repairAll(packages) {
   // UNREPAIRED declaration from a broken one: the two are indistinguishable in the output
   // otherwise, and reporting the first as the second names the published artifact for a state
   // that is never published. Only on the success path: a failed repair has not run over anything.
+  //
+  // A shard (`--shard`) stamps too. It repairs only part of the build, and CI is the one place
+  // that runs it: there the jobs reading the declarations start only after every shard passed,
+  // so the build they read was repaired in full.
   writeRepairStamp(ROOT);
   console.log(
     `[${LABEL}] done — ${repaired} binding(s) added across ${packages.length} package(s)`,
   );
+}
+
+/** Repair one CI shard; see `main`. */
+async function repairShard(args) {
+  const shard = parseShard(args[0]);
+  const ownedListIndex = args.indexOf("--owned-list");
+  const ownedList = ownedListIndex === -1 ? undefined : args[ownedListIndex + 1];
+  if (ownedListIndex !== -1 && ownedList === undefined) {
+    throw new RangeError("--owned-list needs a file path");
+  }
+  const packages = publishedPackages();
+  const owned = shardPackages(packages, shard);
+  if (owned.length === 0) {
+    console.error(
+      `[${LABEL}] x shard ${shard.index}/${shard.count} owns no package out of ${packages.length} — refusing to report success`,
+    );
+    process.exit(2);
+  }
+  console.log(
+    `[${LABEL}] shard ${shard.index}/${shard.count} owns ${owned.map((pkg) => pkg.name).join(", ")}`,
+  );
+  await repairAll(withWorkspaceDependencies(packages, owned));
+  if (ownedList !== undefined) {
+    writeFileSync(
+      ownedList,
+      `${owned.map((pkg) => relative(ROOT, join(pkg.dir, "dist"))).join("\n")}\n`,
+    );
+  }
 }
 
 /**
@@ -531,8 +566,18 @@ async function repairAll(packages) {
  *
  * With no argument it fans out to one process per package (`repairAll`). With a package directory
  * it repairs that package here; that is also the path each fanned-out process takes.
+ *
+ * `--shard <index>/<count> [--owned-list <file>]` is for CI, which builds on several runners at
+ * once. The shard owns every `count`-th package and repairs those plus the workspace packages they
+ * import, so what each owned package is compiled against was repaired first, exactly as in the
+ * full run. `--owned-list` writes the dist/ of each owned package, one per line, for the runner to
+ * upload: only those, because a dependency repaired here is owned, and uploaded, by another shard.
  */
 async function main() {
+  if (process.argv[2] === "--shard") {
+    await repairShard(process.argv.slice(3));
+    return;
+  }
   const only = process.argv[2] === undefined ? undefined : resolve(process.argv[2]);
   const packages = publishedPackages().filter((pkg) => only === undefined || pkg.dir === only);
   if (packages.length === 0) {
