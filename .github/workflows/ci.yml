@@ -17,8 +17,9 @@ name: CI
 # independent once the packages are built, so they now run as parallel jobs:
 #
 #   lint ............ needs nothing
-#   build ........... `pnpm build`, uploads every dist/ as one artifact
-#   declarations .... reads the built artifact (dts gates, docs, manifests)
+#   build (matrix) .. `pnpm build` cut across runners, each uploads the dist/ it owns
+#   declarations-compile, declarations
+#                     read the built packages (dts gates, docs, manifests)
 #   typecheck ....... reads the built artifact (adapters import loopzero-gateway types)
 #   test (matrix) ... reads the built artifact, one shard per leg
 #
@@ -107,8 +108,73 @@ jobs:
           fi
           exit $missing
 
+  # `pnpm build` is `pnpm -r run build && node tools/repair-dts-imports.mjs`, and its second half,
+  # one `tsc` per package, took 140s of the 180s (run 48854786470). A hosted runner's four vCPUs
+  # are two cores, so running those compiles side by side on one runner gained little (147s on
+  # run 48883252045). The build therefore runs on several runners: each one runs the first half in
+  # full, then repairs the packages its shard owns plus the workspace packages they import, and
+  # uploads only the dist/ of what it owns. The shards are cut by tools/lib/parallel.mjs from
+  # `strategy.job-index` and `strategy.job-total`, so every package is owned by exactly one shard
+  # whatever the matrix length.
   build:
-    name: Build
+    name: Build (${{ strategy.job-index }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b, c, d]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
+
+      # The two steps below ARE the root build script, cut in two. If that script changes, this
+      # job no longer builds what a release builds, so it stops here instead of drifting.
+      - name: The root build script is still the one this job runs
+        run: |
+          expected='pnpm -r run build && node tools/repair-dts-imports.mjs'
+          actual="$(node -p "require('./package.json').scripts.build")"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error file=package.json::scripts.build is '$actual'; ci.yml runs '$expected' in two steps. Update the build job to match."
+            exit 1
+          fi
+
+      - name: Build every package
+        run: pnpm -r run build
+
+      - name: Repair the declarations this shard owns
+        id: repair
+        env:
+          SHARD: ${{ strategy.job-index }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          owned="$RUNNER_TEMP/owned-dist"
+          node tools/repair-dts-imports.mjs --shard "$((SHARD + 1))/$SHARDS" --owned-list "$owned"
+          {
+            echo 'paths<<PATHS_END'
+            cat "$owned"
+            echo '.dts-repair-stamp'
+            echo 'PATHS_END'
+          } >> "$GITHUB_OUTPUT"
+
+      # The jobs below read this build instead of producing their own, so every one of them checks
+      # the same bytes. The stamp travels with it because check-dts-typechecks reads it, and it also
+      # keeps the repository root as the artifact root, so paths land where they were.
+      - name: Share the packages this shard owns
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ strategy.job-index }}
+          path: ${{ steps.repair.outputs.paths }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  declarations-compile:
+    name: Published declarations compile
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -116,25 +182,24 @@ jobs:
         with:
           persist-credentials: false
       - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
-
-      # The root script: every package's tsup build, then tools/repair-dts-imports.mjs over the
-      # emitted declarations, which also writes `.dts-repair-stamp`.
-      - name: Build
-        run: pnpm build
-
-      # The jobs below read this build instead of producing their own, so every one of them
-      # checks the same bytes. The stamp travels with it because check-dts-typechecks reads it.
-      - name: Share the built packages
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Fetch the built packages
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: dist
-          path: |
-            packages/*/dist
-            .dts-repair-stamp
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-          overwrite: true
+          pattern: dist-*
+          merge-multiple: true
+      # The gate reads the stamp's mtime only to word a failure: "not repaired" against "broken".
+      # Extraction gives every file the time it was written here, in no set order, so the stamp
+      # can land before the declarations it describes. It is in the artifact only because every
+      # build shard's repair succeeded, and this restores that order.
+      - name: Date the repair stamp after the declarations it covers
+        run: touch .dts-repair-stamp
+
+      # The typecheck reads our SOURCE, which was green on all eleven packages while five of
+      # them published a declaration that does not compile (#29). `skipLibCheck` is on in most
+      # consumer projects, so the damage only surfaces in someone else's type-aware lint. This asks
+      # the compiler about the artifact we actually ship.
+      - name: Published declarations compile without skipLibCheck
+        run: pnpm quality:dts-typechecks
 
   declarations:
     name: Declarations, docs and manifests
@@ -149,14 +214,8 @@ jobs:
       - name: Fetch the built packages
         uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: dist
-
-      # The typecheck reads our SOURCE, which was green on all eleven packages while five of
-      # them published a declaration that does not compile (#29). `skipLibCheck` is on in most
-      # consumer projects, so the damage only surfaces in someone else's type-aware lint. This asks
-      # the compiler about the artifact we actually ship.
-      - name: Published declarations compile without skipLibCheck
-        run: pnpm quality:dts-typechecks
+          pattern: dist-*
+          merge-multiple: true
 
       # The declaration and the runtime are emitted by two different tsup pipelines from one source,
       # and #29 was those pipelines disagreeing. A value declared but absent from the `.js` compiles
@@ -239,7 +298,8 @@ jobs:
       - name: Fetch the built packages
         uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: dist
+          pattern: dist-*
+          merge-multiple: true
       - name: Typecheck
         run: pnpm -r run typecheck
 
@@ -274,7 +334,8 @@ jobs:
       - name: Fetch the built packages
         uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
-          name: dist
+          pattern: dist-*
+          merge-multiple: true
 
       - name: Unit and contract tests
         env:
@@ -342,6 +403,7 @@ jobs:
     needs:
       - lint
       - build
+      - declarations-compile
       - declarations
       - typecheck
       - test

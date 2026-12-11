@@ -132,3 +132,59 @@ export function runCollected(command, args, { cwd }) {
     );
   });
 }
+
+/**
+ * Parse a shard spec, `<index>/<count>` with 1 <= index <= count.
+ *
+ * @param {string | undefined} spec
+ * @returns {{ index: number, count: number }}
+ */
+export function parseShard(spec) {
+  const match = /^(\d+)\/(\d+)$/.exec(spec ?? "");
+  const index = match === null ? Number.NaN : Number(match[1]);
+  const count = match === null ? Number.NaN : Number(match[2]);
+  if (!(count >= 1 && index >= 1 && index <= count)) {
+    throw new RangeError(`shard must be <index>/<count> with 1 <= index <= count, got "${spec}"`);
+  }
+  return { index, count };
+}
+
+/**
+ * The packages shard `index` of `count` owns: every `count`-th one, starting at `index - 1`. Every
+ * package belongs to exactly one shard, so the shards together cover the input with no overlap.
+ *
+ * @template P
+ * @param {readonly P[]} packages
+ * @param {{ index: number, count: number }} shard
+ * @returns {P[]}
+ */
+export function shardPackages(packages, { index, count }) {
+  return packages.filter((_, position) => position % count === index - 1);
+}
+
+/**
+ * `owned` plus every workspace package it depends on, directly or not, in the order of `packages`.
+ *
+ * @param {readonly { name: string, dir: string }[]} packages
+ * @param {readonly { name: string, dir: string }[]} owned
+ * @param {(pkg: { name: string, dir: string }) => object} [readManifest] injected by tests
+ * @returns {{ name: string, dir: string }[]}
+ */
+export function withWorkspaceDependencies(
+  packages,
+  owned,
+  readManifest = (pkg) => JSON.parse(readFileSync(join(pkg.dir, "package.json"), "utf8")),
+) {
+  const byName = new Map(packages.map((pkg) => [pkg.name, pkg]));
+  const wanted = new Set();
+  const visit = (pkg) => {
+    if (wanted.has(pkg.name)) return;
+    wanted.add(pkg.name);
+    for (const dep of dependencyNames(readManifest(pkg))) {
+      const target = byName.get(dep);
+      if (target !== undefined) visit(target);
+    }
+  };
+  for (const pkg of owned) visit(pkg);
+  return packages.filter((pkg) => wanted.has(pkg.name));
+}
