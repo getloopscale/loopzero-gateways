@@ -4419,7 +4419,7 @@ packages:
     resolution: {integrity: sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==}
 
   loopzero-agents@0.1.0:
-    resolution: {integrity: sha512-6DVKQHmC3U4gLuQo1ZdMj9NFKvGARg4TtsP65CzzP6nF31NnFsq0/D8POBK4LhTrNyHZObd2n9Ap9+pqKiQ+DQ==}
+    resolution: {integrity: sha512-f6efQ+jnIZ9y9Y+6cpTEFStumNQAT7yXsmniTiUcuHhL+TTzjbfGuzB6bRJ0NLblf13jCaqE+JtDxjupzVwlIw==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@jitl/quickjs-wasmfile-release-sync': 0.32.0
@@ -4497,7 +4497,7 @@ packages:
         optional: true
 
   loopzero-sdk-tools@0.1.0:
-    resolution: {integrity: sha512-Cosx4qcCeUPEZk3OfK8HKF1BqxdoQ8sVnjMLcwq0VCDcLBiaNVJMUa547ImhP4FrP7GK4XhYkG/we2q9Svf9/w==}
+    resolution: {integrity: sha512-zZHxaLOfWdcjUCJobrXpun+I+m4+FzQJNKGQ0bKfeWBYnpexw8PWK/VrX/mSmge19ouh/zVOiC+krT2tmOCEjw==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       loopzero-sdk: '>=0.1.0 <1.0.0'
@@ -4517,7 +4517,7 @@ packages:
         optional: true
 
   loopzero-sdk@0.1.0:
-    resolution: {integrity: sha512-YxgWvFGmzGckUTiDeZwKgWQXSWqnY68/s5b9qTH+xCHD+uCtMtFjWbArbqfG2VNAv5qcFE7/Vu+UYLC9rz7iSw==}
+    resolution: {integrity: sha512-4edWalUefdGZsWdYVhJ7MshyczULK80c0XmWCPqnzCrnpobGZKB/v5n+uV2WCfWsoe/lXMXK/R/HWpA+2vPh/Q==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@lancedb/lancedb': ^0.30.0
