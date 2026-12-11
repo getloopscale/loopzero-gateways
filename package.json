@@ -32,7 +32,6 @@
     "check:fix": "biome check --write .",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "pnpm run build && changeset publish",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "quality:adr-citations": "node tools/check-adr-citations.mjs"
   },
@@ -79,7 +78,8 @@
       "body-parser@>=2.0.0 <2.4.0": "^2.4.0",
       "@azure/msal-node@>=5.0.0-beta.0 <7.1.0": "^7.1.0",
       "ws@>=8.0.0 <8.23.0": "^8.23.0",
-      "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1"
+      "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
+      "unzipper@<0.12.4": ">=0.12.4"
     },
     "auditConfig": {
       "ignoreGhsas": [
