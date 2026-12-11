@@ -16,8 +16,7 @@ import { splitForWhatsApp } from "../../../packages/gateway-whatsapp/src/split.j
  * B-556: the measurement over the ten platforms that have a splitter, kept as a test. For a
  * Markdown table and for a table longer than the platform's limit, `channelRendering(p).translate`
  * may rewrite emphasis inside a cell but leaves every row's cells and pipes; the platform's
- * splitter then delivers every translated row whole in one part. The recorded results are in
- * docs/table-measurement.md.
+ * splitter then delivers every translated row whole in one part.
  */
 
 interface Platform {
