@@ -101,6 +101,18 @@ describe("testFileWeights", () => {
     expect(weight({ name: "none", dir: "packages/no-such-package" })).toBe(0);
   });
 
+  test("counts only the integration tests CI runs, never its live suite", () => {
+    const real = workspaceMembers(root);
+    const integration = real.find((pkg) => pkg.name === INTEGRATION_PACKAGE);
+    const listed = (...paths) =>
+      spawnSync("git", ["ls-files", "--", ...paths], { cwd: root, encoding: "utf8" })
+        .stdout.split("\n")
+        .filter((file) => /\.test\.[cm]?[jt]sx?$/.test(file));
+    const offline = listed("integration/tests/unit/", "integration/tests/readiness.test.ts");
+    expect(listed("integration/").length).toBeGreaterThan(offline.length);
+    expect(testFileWeights(root, real)(integration)).toBe(offline.length);
+  });
+
   test("does not count a sibling whose directory shares the prefix", () => {
     const real = workspaceMembers(root);
     const zalo = real.find((pkg) => pkg.dir === "packages/gateway-zalo");
