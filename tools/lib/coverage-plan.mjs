@@ -64,8 +64,8 @@ export function workspaceMembers(root) {
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 
 /**
- * How many test files git tracks under each member's directory: the cost a shard is balanced
- * on. A file count is a rough proxy for run time, but it is read from the tree, so it needs no
+ * How many test files git tracks under each member's directory, of the ones CI runs: the cost
+ * a shard is balanced on. A file count is a rough proxy for run time, but it is read from the tree, so it needs no
  * timing table that goes stale.
  *
  * @param {string} root
@@ -83,8 +83,16 @@ export function testFileWeights(root, members) {
     );
   }
   const files = listed.stdout.split("\0").filter((file) => TEST_FILE.test(file));
+  // CI never runs the integration package's live suite, only its offline tests, so only those
+  // count: weighed whole, it held a shard almost to itself and ran in 9s.
+  const runs = (pkg, file) =>
+    pkg.name === INTEGRATION_PACKAGE
+      ? INTEGRATION_OFFLINE_TESTS.some(
+          (path) => file === `${pkg.dir}/${path}` || file.startsWith(`${pkg.dir}/${path}/`),
+        )
+      : file.startsWith(`${pkg.dir}/`);
   const counts = new Map(
-    members.map((pkg) => [pkg.dir, files.filter((file) => file.startsWith(`${pkg.dir}/`)).length]),
+    members.map((pkg) => [pkg.dir, files.filter((file) => runs(pkg, file)).length]),
   );
   return (pkg) => counts.get(pkg.dir) ?? 0;
 }
