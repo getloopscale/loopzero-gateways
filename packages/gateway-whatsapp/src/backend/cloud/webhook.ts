@@ -76,7 +76,7 @@ export function verifyWebhookSubscription(
 }
 
 // The signature check lives in its own module so mutation testing can measure it without the
-// normalizers below (see tests/MUTATION.md); it is re-exported so the import path is unchanged.
+// normalizers below; it is re-exported so the import path is unchanged.
 export { verifyWebhookSignature } from "./signature.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {

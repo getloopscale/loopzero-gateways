@@ -426,6 +426,21 @@ describe("live-test readiness", () => {
       splitKeepingRows:
         "pure function that splits text without breaking table rows, no I/O. Covered by " +
         "packages/gateway/tests/text; nothing about it depends on a platform",
+      Outbox:
+        "writes a job to a caller-supplied queue and opens no connection of its own; the queue " +
+        "(loopzero's PostgresJobBackend in an app) is not a platform, and this repository does " +
+        "not depend on loopzero. Covered by packages/gateway/tests/delivery/outbox.test.ts",
+      deliverQueued:
+        "decodes a queued job and hands it to DeliveryRouter.send, which tests/gateway-e2e.test.ts " +
+        "drives live; what it adds is the retry or refusal decision on a failed send, and a live " +
+        "platform cannot be made to answer 429 or a refusal on demand. Covered by " +
+        "packages/gateway/tests/delivery/outbox.test.ts",
+      DeliveryRetryLaterError:
+        "thrown by deliverQueued for a send a retry may fix (429, timeout, network); same reason " +
+        "as deliverQueued. Covered by packages/gateway/tests/delivery/outbox.test.ts",
+      DeliveryRefusedError:
+        "thrown by deliverQueued for a send no retry can fix; same reason as deliverQueued. " +
+        "Covered by packages/gateway/tests/delivery/outbox.test.ts",
     };
 
     const { readdir, readFile } = await import("node:fs/promises");

@@ -1,20 +1,37 @@
 name: CI
 
 # The test suite had no CI job at all until 2026-08-17. `release.yml` ran
-# install -> build -> changesets publish, `secret-scan.yml` scanned for
+# install, build, changesets publish; `secret-scan.yml` scanned for
 # credentials, and nothing anywhere invoked `pnpm test`. So the 584 tests could
 # not fail a build, and every package published to npm without the suite ever
 # being evaluated. The pre-commit hook declined to run them on the grounds that
-# "they are cheap in CI" — a rationale that was circular, because CI did not run
+# "they are cheap in CI", a rationale that was circular, because CI did not run
 # them either.
 #
-# This workflow closes that. It is the gate `release.yml` depends on: publishing
-# happens on a push to main, and main is only reachable through a PR, which this
-# runs on.
+# This workflow closes that. It is one of the gates `release.yml` depends on: a
+# push to main stages a release only after this workflow passed on the same
+# commit on develop (`required-workflows` there, checked by `commit-verified`).
+#
+# LAYOUT. Until 2026-12-11 every check below ran in one job, one step after the
+# other, and that job took 11.2 minutes (run 48854786470). The checks are
+# independent once the packages are built, so they now run as parallel jobs:
+#
+#   lint ............ needs nothing
+#   build (matrix) .. `pnpm build` cut across runners, each uploads the dist/ it owns
+#   declarations-compile, declarations
+#                     read the built packages (dts gates, docs, manifests)
+#   typecheck ....... reads the built artifact (adapters import loopzero-gateway types)
+#   test (matrix) ... reads the built artifact, one shard per leg
+#   coverage (matrix) the whole suite under v8 coverage, cut across runners
+#
+# Every step that ran in the single job still runs here, unchanged, and every
+# job is listed in `needs` of the `CI` job at the bottom, which is the one
+# check branch protection and `release.yml` look at.
 
 on:
   push:
-    branches: [main, develop]
+    # renovate/** gives Renovate's update branches the checks its branch automerge waits for.
+    branches: [develop, 'renovate/**']
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
@@ -24,64 +41,208 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Never cancel on the integration branches — a cancelled run on main or develop
+  # Never cancel on the integration branches: a cancelled run on main or develop
   # leaves a commit with no verdict, which reads the same as a passing one.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
+# Every step is a hard gate: no `continue-on-error`, because a step that
+# cannot fail the build is a step that is not checking anything.
+#
+# The install spine in every job is getloopscale/shared-workflows/actions/setup:
+# Node, the package manager this repository DECLARES, a cache keyed so it cannot
+# outlive that manager, and a frozen install. Shared because it was the same four
+# steps in nine repositories, and because the knowledge inside them was not:
+# loopzero-sdk pinned pnpm 9.15.0 in four workflows while its manifest said
+# 10.34.1, so every gate there validated a tree no contributor had
+# (getloopscale/loopzero-sdk#415).
+#
+# @v1 is a moving major and the blanket SHA-pinning policy is suppressed for it:
+# that policy defends against a THIRD PARTY moving a ref under us, and this is the
+# same organisation. What a SHA would buy is a guarantee we already have; what it
+# would cost is one correction becoming nine pull requests. What the action RUNS
+# stays pinned: every action inside it by digest, and the package manager by this
+# repository's manifest.
+
 jobs:
-  verify:
-    name: Lint, typecheck, test
+  lint:
+    name: Lint and test-script coverage
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The install spine — Node, the package manager this repository DECLARES, a cache keyed
-      # so it cannot outlive that manager, and a frozen install. Shared because it was the
-      # same four steps in nine repositories, and because the knowledge inside them was not:
-      # loopzero-sdk pinned pnpm 9.15.0 in four workflows while its manifest said 10.34.1, so
-      # every gate there validated a tree no contributor had (getloopscale/loopzero-sdk#415).
-      #
-      # @v1 is a moving major and the blanket SHA-pinning policy is suppressed for it: that
-      # policy defends against a THIRD PARTY moving a ref under us, and this is the same
-      # organisation. What a SHA would buy is a guarantee we already have; what it would cost
-      # is one correction becoming nine pull requests. What the action RUNS stays pinned —
-      # every action inside it by digest, and the package manager by this repository's manifest.
       - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
 
-      # Every step is a hard gate: no `continue-on-error`, because a step that
-      # cannot fail the build is a step that is not checking anything.
-      #
-      # Lint first because it needs nothing and reports in seconds. Then BUILD,
-      # then typecheck — that order is not cosmetic. The adapters import
-      # `loopzero-gateway`, whose type declarations are emitted by its build, so
-      # `typecheck` before `build` fails on a clean checkout with "Cannot find
-      # module 'loopzero-gateway'". It passes locally either way, because dist/
-      # is already lying around from a previous run. This workflow's very first
-      # execution caught exactly that.
       - name: Lint and format check
         run: pnpm check
 
-      - name: Build
-        run: pnpm build
+      # Guards this workflow against itself. If someone renames the root `test`
+      # script or drops a package's test script, the suite would silently stop
+      # running and every job would still be green. This asserts that every
+      # package still declares a test script.
+      - name: Assert every package still runs tests
+        run: |
+          missing=0
+          # `tools/` is a workspace member too, and its gates now carry the logic that decides
+          # whether the other checks mean anything. It sits outside `packages/*`, so it would have
+          # been the one member able to lose its test script unnoticed, which is the exact hole
+          # this assertion exists to close.
+          for pkg in packages/*/package.json tools/package.json; do
+            if ! node -e "process.exit(require('./$pkg').scripts?.test ? 0 : 1)"; then
+              echo "::error file=$pkg::no \"test\" script, this package is not covered by CI"
+              missing=1
+            fi
+          done
+          # `integration` is the one member that must NOT have a `test` script, and
+          # is therefore the one whose coverage cannot be asserted by the loop
+          # above. Its offline units hang off `test:unit` instead, so that name is
+          # what gets pinned here. Otherwise the step added for them can be
+          # deleted and every job stays green, which is the hole this whole
+          # assertion exists to close.
+          if ! node -e "process.exit(require('./integration/package.json').scripts?.['test:unit'] ? 0 : 1)"; then
+            echo "::error file=integration/package.json::no \"test:unit\" script, the offline units are not covered by CI"
+            missing=1
+          fi
+          if node -e "process.exit(require('./integration/package.json').scripts?.test ? 0 : 1)"; then
+            echo "::error file=integration/package.json::integration must NOT declare a \"test\" script, pnpm -r run test would spend money and post into real chats"
+            missing=1
+          fi
+          exit $missing
 
-      # The typecheck below reads our SOURCE, which was green on all eleven packages while five of
+  # `pnpm build` is `pnpm -r run build && node tools/repair-dts-imports.mjs`, and its second half,
+  # one `tsc` per package, took 140s of the 180s (run 48854786470). A hosted runner's four vCPUs
+  # are two cores, so running those compiles side by side on one runner gained little (147s on
+  # run 48883252045). The build therefore runs on several runners: each one runs the first half for
+  # the packages its shard owns plus the workspace packages they import, repairs the same set, and
+  # uploads only the dist/ of what it owns. The shards are cut by tools/lib/parallel.mjs from
+  # `strategy.job-index` and `strategy.job-total`, so every package is owned by exactly one shard
+  # whatever the matrix length.
+  build:
+    name: Build (${{ strategy.job-index }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b, c, d, e, f]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
+
+      # The two steps below ARE the root build script, cut in two. If that script changes, this
+      # job no longer builds what a release builds, so it stops here instead of drifting.
+      - name: The root build script is still the one this job runs
+        run: |
+          expected='pnpm -r run build && node tools/repair-dts-imports.mjs'
+          actual="$(node -p "require('./package.json').scripts.build")"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error file=package.json::scripts.build is '$actual'; ci.yml runs '$expected' in two steps. Update the build job to match."
+            exit 1
+          fi
+
+      # Only what this shard owns, plus the workspace packages those import (`<name>...`), in
+      # dependency order: a shard needs the gateway's declarations to emit an adapter's, and
+      # nothing else. Building all 33 on every runner took 30s to 53s on run 48884969629.
+      - name: Build the packages this shard owns
+        env:
+          SHARD: ${{ strategy.job-index }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          filters=()
+          while IFS= read -r name; do
+            filters+=(--filter "$name...")
+          done < <(node tools/build-shard-plan.mjs "$((SHARD + 1))/$SHARDS")
+          if [ "${#filters[@]}" -eq 0 ]; then
+            echo "::error::build shard $((SHARD + 1))/$SHARDS owns no package"
+            exit 1
+          fi
+          pnpm -r "${filters[@]}" run build
+
+      - name: Repair the declarations this shard owns
+        id: repair
+        env:
+          SHARD: ${{ strategy.job-index }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          owned="$RUNNER_TEMP/owned-dist"
+          node tools/repair-dts-imports.mjs --shard "$((SHARD + 1))/$SHARDS" --owned-list "$owned"
+          {
+            echo 'paths<<PATHS_END'
+            cat "$owned"
+            echo '.dts-repair-stamp'
+            echo 'PATHS_END'
+          } >> "$GITHUB_OUTPUT"
+
+      # The jobs below read this build instead of producing their own, so every one of them checks
+      # the same bytes. The stamp travels with it because check-dts-typechecks reads it, and it also
+      # keeps the repository root as the artifact root, so paths land where they were.
+      - name: Share the packages this shard owns
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ strategy.job-index }}
+          path: ${{ steps.repair.outputs.paths }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  declarations-compile:
+    name: Published declarations compile
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
+      - name: Fetch the built packages
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          pattern: dist-*
+          merge-multiple: true
+      # The gate reads the stamp's mtime only to word a failure: "not repaired" against "broken".
+      # Extraction gives every file the time it was written here, in no set order, so the stamp
+      # can land before the declarations it describes. It is in the artifact only because every
+      # build shard's repair succeeded, and this restores that order.
+      - name: Date the repair stamp after the declarations it covers
+        run: touch .dts-repair-stamp
+
+      # The typecheck reads our SOURCE, which was green on all eleven packages while five of
       # them published a declaration that does not compile (#29). `skipLibCheck` is on in most
       # consumer projects, so the damage only surfaces in someone else's type-aware lint. This asks
       # the compiler about the artifact we actually ship.
       - name: Published declarations compile without skipLibCheck
         run: pnpm quality:dts-typechecks
 
+  declarations:
+    name: Declarations, docs and manifests
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
+      - name: Fetch the built packages
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          pattern: dist-*
+          merge-multiple: true
+
       # The declaration and the runtime are emitted by two different tsup pipelines from one source,
       # and #29 was those pipelines disagreeing. A value declared but absent from the `.js` compiles
-      # and is `undefined` when the program runs — past every other gate, into a consumer's
+      # and is `undefined` when the program runs, past every other gate, into a consumer's
       # production. Nothing else here can see it.
       - name: Declarations and runtime export the same values
         run: pnpm quality:dts-parity
 
       # `PlatformEventRegistry` is extended by packages we do not control. The unit suite asserts the
-      # guard in isolation; both defects found in review lived in the COMPOSITION instead — what
+      # guard in isolation; both defects found in review lived in the COMPOSITION instead: what
       # `keyof` yields over an index signature, and what a homomorphic mapping preserves from an
       # optional member. Neither is reachable from a test in this repository, because a
       # `declare module` applies to the whole compilation and would poison the package's own
@@ -92,13 +253,14 @@ jobs:
 
       # Three repositories share one seam and no document connected them: LoopZero owns the route and
       # the signature check, these packages own the translation, and the SDK's role is one redaction
-      # helper. Measured against loopzero@0.48.14, the seam was documented only in a `.d.ts` — which
+      # helper. Measured against loopzero@0.48.14, the seam was documented only in a `.d.ts`, which
       # is where someone already inside the type looks. This asserts the facts a paraphrase cannot
       # remove, and deliberately not the prose around them.
       - name: The integration story is still told
         run: pnpm quality:integration-story
+
       # B-015: 76 decision ids were cited across the eleven published declarations and 59 resolved
-      # nowhere — they lived in plans under `.claude/`, which is not versioned. This fails when a
+      # nowhere. They lived in plans under `.claude/`, which is not versioned. This fails when a
       # NEW unaccounted citation enters a published `.d.ts`.
       - name: Every cited decision id is accounted for
         run: pnpm quality:adr-citations
@@ -106,7 +268,7 @@ jobs:
       # npm verifies the signed provenance bundle against `repository.url`, and every package here
       # sets `publishConfig.provenance: true`. None of the eleven declared a repository, so a release
       # spent nine minutes on the build, the suite and the live gate before the registry refused all
-      # eleven at once. Nothing about the packages had changed — npm began enforcing what it used to
+      # eleven at once. Nothing about the packages had changed: npm began enforcing what it used to
       # tolerate. This asks the question in milliseconds instead of at publish.
       - name: Published packages declare the repository npm verifies
         run: pnpm quality:repository-field
@@ -125,70 +287,145 @@ jobs:
       - name: API documentation
         run: pnpm quality:docs
 
-      - name: Typecheck
-        run: pnpm -r run typecheck
-
-      - name: Unit and contract tests
-        run: pnpm -r run test
-
-      # `integration` deliberately has no `test` script, so the line above cannot
-      # reach it — that is what stops `pnpm -r run test` from spending money and
-      # posting into real chats. But the package is not all live tests: the
-      # modules under `integration/src/` decide whether a webhook delivery may
-      # write to `.env` and which binary the capture script executes, and those
-      # are offline, fast, and exactly the kind of thing that must be verified on
-      # every PR rather than nightly. `test:unit` runs those and the readiness
-      # report; neither opens a socket to a platform.
-      - name: Integration package — offline units
-        run: pnpm --filter loopzero-gateway-integration test:unit
-
-      # Guards this workflow against itself. If someone renames the root `test`
-      # script or drops a package's test script, the suite would silently stop
-      # running and every job above would still be green. This asserts that all
-      # 11 packages still declare a test script.
-      - name: Assert every package still runs tests
-        run: |
-          missing=0
-          # `tools/` is a workspace member too, and its gates now carry the logic that decides
-          # whether the other checks mean anything. It sits outside `packages/*`, so it would have
-          # been the one member able to lose its test script unnoticed — which is the exact hole
-          # this assertion exists to close.
-          for pkg in packages/*/package.json tools/package.json; do
-            if ! node -e "process.exit(require('./$pkg').scripts?.test ? 0 : 1)"; then
-              echo "::error file=$pkg::no \"test\" script — this package is not covered by CI"
-              missing=1
-            fi
-          done
-          # `integration` is the one member that must NOT have a `test` script, and
-          # is therefore the one whose coverage cannot be asserted by the loop
-          # above. Its offline units hang off `test:unit` instead, so that name is
-          # what gets pinned here — otherwise the step added for them can be
-          # deleted and every job stays green, which is the hole this whole
-          # assertion exists to close.
-          if ! node -e "process.exit(require('./integration/package.json').scripts?.['test:unit'] ? 0 : 1)"; then
-            echo "::error file=integration/package.json::no \"test:unit\" script — the offline units are not covered by CI"
-            missing=1
-          fi
-          if node -e "process.exit(require('./integration/package.json').scripts?.test ? 0 : 1)"; then
-            echo "::error file=integration/package.json::integration must NOT declare a \"test\" script — pnpm -r run test would spend money and post into real chats"
-            missing=1
-          fi
-          exit $missing
       # The published-manifest contract, checked instead of remembered. Audited across 50
-      # packages on 2026-09-01: 38 did not export "./package.json" — reproduced as
-      # `ERR_PACKAGE_PATH_NOT_EXPORTED` against a real tarball — 30 had no keywords and 18
+      # packages on 2026-09-01: 38 did not export "./package.json" (reproduced as
+      # `ERR_PACKAGE_PATH_NOT_EXPORTED` against a real tarball), 30 had no keywords and 18
       # declared no sideEffects at all.
       #
-      # `@v1` is a moving ref by design — a policy fix in shared-workflows must reach every
+      # `@v1` is a moving ref by design: a policy fix in shared-workflows must reach every
       # caller without nine pull requests, which is the reason that repo exists.
       - name: Published manifests satisfy the contract
         uses: getloopscale/shared-workflows/actions/manifest-check@v1 # zizmor: ignore[unpinned-uses]
 
+  # After the build, not before it, and that order is not cosmetic. The adapters import
+  # `loopzero-gateway`, whose type declarations are emitted by its build, so `typecheck` before
+  # `build` fails on a clean checkout with "Cannot find module 'loopzero-gateway'". It passes
+  # locally either way, because dist/ is already lying around from a previous run. This
+  # workflow's very first execution caught exactly that.
+  typecheck:
+    name: Typecheck
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
+      - name: Fetch the built packages
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          pattern: dist-*
+          merge-multiple: true
+      - name: Typecheck
+        run: pnpm -r run typecheck
+
+  # `pnpm -r run test`, cut into legs that run side by side. The legs are not a list of
+  # packages to keep in sync: `gateway` names one package, and the `adapters-<index>/<count>`
+  # legs share every OTHER workspace member except tools between them. That set is read from
+  # pnpm by tools/adapter-test-shard-plan.mjs and cut by tools/lib/parallel.mjs, so a package
+  # added tomorrow lands in an adapters leg without anyone touching this file, and
+  # tools/tests/coverage-plan.test.mjs fails if the legs listed here leave any adapter out.
+  # The adapters ran in one leg until 2026-12-11, and at 138s it was the longest leg once the
+  # sonar-scan test stopped running the whole suite (run 48886276959).
+  #
+  # The tools package runs its own `test` script in two legs, split by vitest project.
+  # `sonar-scan` is one test that runs the real `pnpm sonar:scan` over the two packages whose
+  # reports it checks. It used to cover the whole suite and took 205s on its own runner (run
+  # 48881330797); the whole suite under coverage is now the `coverage` job below. Every other
+  # tools file took 40s. pnpm appends the extra arguments to the script, so both legs run its `pnpm audit` and
+  # then `vitest run --project ...`. `!sonar-scan` is an exclusion for the same reason as above:
+  # a vitest project added to tools/vitest.config.ts lands in the `tools` leg on its own. Apart,
+  # the two groups also no longer share a dist/ that the scan deletes and rebuilds, which is
+  # why tools/vitest.config.ts orders them when they run together.
+  test:
+    name: Test (${{ matrix.shard }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [sonar-scan, tools, gateway, adapters-1/2, adapters-2/2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
+      - name: Fetch the built packages
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: Unit and contract tests
+        id: tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          case "$SHARD" in
+            sonar-scan) pnpm --filter loopzero-gateway-tools run test --project sonar-scan ;;
+            tools) pnpm --filter loopzero-gateway-tools run test --project '!sonar-scan' ;;
+            gateway) pnpm --filter loopzero-gateway run test ;;
+            adapters-*)
+              plan=$(node tools/adapter-test-shard-plan.mjs "${SHARD#adapters-}")
+              filters=()
+              while IFS= read -r name; do filters+=(--filter "$name"); done <<< "$plan"
+              pnpm -r "${filters[@]}" run test
+              if grep -qx loopzero-gateway-integration <<< "$plan"; then
+                echo "integration=true" >> "$GITHUB_OUTPUT"
+              fi
+              ;;
+            *) echo "::error::unknown test shard '$SHARD'"; exit 1 ;;
+          esac
+
+      # `integration` deliberately has no `test` script, so `pnpm -r run test` cannot
+      # reach it. That is what stops the suite from spending money and posting into
+      # real chats. But the package is not all live tests: the modules under
+      # `integration/src/` decide whether a webhook delivery may write to `.env` and
+      # which binary the capture script executes, and those are offline, fast, and
+      # exactly the kind of thing that must be verified on every PR rather than
+      # nightly. `test:unit` runs those and the readiness report; neither opens a
+      # socket to a platform. They run in the adapters leg whose plan owns the package.
+      - name: Integration package, offline units
+        if: steps.tests.outputs.integration == 'true'
+        run: pnpm --filter loopzero-gateway-integration test:unit
+
+  # The whole suite under v8 coverage: `pnpm coverage:sonar`, which writes the lcov reports
+  # sonar-project.properties imports. Until 2026-12-11 this ran only inside the sonar-scan test,
+  # which ran the whole suite a second time and was the slowest leg of this workflow. Each leg
+  # runs the members its `COVERAGE_SHARD` owns (tools/lib/coverage-plan.mjs), and
+  # tools/tests/coverage-plan.test.mjs fails if the shards listed here leave a member out.
+  coverage:
+    name: Coverage (${{ matrix.shard }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
+      - name: Fetch the built packages
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: The suite under coverage, this leg's share
+        env:
+          COVERAGE_SHARD: ${{ matrix.shard }}
+        run: pnpm coverage:sonar
+
   # The channel this repository declares and the state changesets is actually in must agree.
   # `changeset pre exit`, a bad merge, or a conflict resolved the wrong way removes
   # `.changeset/pre.json`; nothing errors; the next release publishes a stable version and moves
-  # the `latest` dist-tag for every consumer, reporting success. This is the pull-request half of
-  # the gate — `release.yml` carries the other half, for the path that never passed through here.
+  # the `latest` dist-tag for every consumer, reporting success. It runs on the push to develop
+  # too, and `release.yml` refuses a commit on which this workflow did not pass there.
   release-channel:
     name: release channel
     runs-on: ubuntu-latest
@@ -199,7 +436,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # `@v1` is a moving ref by design — a policy fix in shared-workflows must reach every caller
+      # `@v1` is a moving ref by design: a policy fix in shared-workflows must reach every caller
       # without seven pull requests, which is the reason that repository exists.
       - uses: getloopscale/shared-workflows/actions/release-channel@v1 # zizmor: ignore[unpinned-uses]
 
@@ -207,7 +444,7 @@ jobs:
   #
   # Branch protection requires checks BY NAME, so every job added here is advisory
   # until somebody edits the required list in the repository settings by hand.
-  # Measured across the ecosystem on 2026-09-01, that list had drifted everywhere —
+  # Measured across the ecosystem on 2026-09-01, that list had drifted everywhere:
   # `release channel`, which stops a stable publish moving the `latest` dist-tag for
   # every consumer, was required in ZERO repositories the week it was written.
   #
@@ -218,12 +455,18 @@ jobs:
     name: CI
     if: always()
     needs:
-      - verify
+      - lint
+      - build
+      - declarations-compile
+      - declarations
+      - typecheck
+      - test
+      - coverage
       - release-channel
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # `@v1` is a moving ref by design — a policy fix in shared-workflows must reach
+      # `@v1` is a moving ref by design: a policy fix in shared-workflows must reach
       # every caller without nine pull requests, which is the reason that repo exists.
       - uses: getloopscale/shared-workflows/actions/checks-pass@v1 # zizmor: ignore[unpinned-uses]
         with:

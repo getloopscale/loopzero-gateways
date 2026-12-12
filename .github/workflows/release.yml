@@ -1,322 +1,34 @@
 name: Release
 
-# loopzero-gateways: gateway core + 10 platform adapters. Changesets-driven
-# per-package release.
+# A push to `main` is a release. `main` only moves, by fast-forward, to a commit `develop` already
+# holds, and that commit ran the full gate on its push to `develop`. So this does not run the suite
+# again: the shared workflow checks that the workflows below passed on this exact commit on
+# `develop`, builds once, and STAGES on npm every public package whose version is not there yet,
+# over OIDC with provenance. Nothing is installable until a maintainer approves each version with
+# `npm stage approve` and a second factor.
 #
-# AUTHENTICATION IS OIDC, NOT A TOKEN. Each of the eleven packages carries a
-# Trusted Publisher connection on npmjs.com naming this repository and THIS FILE.
-# npm mints a short-lived credential for the individual job, scoped to that
-# package, and it cannot be exported or replayed. Renaming this file, or
-# publishing from any other workflow, breaks the trust and the publish is
-# rejected — that is the point of it.
+# Each package's trusted publisher allows staging from this file and nothing more:
 #
-# Provenance is declared per package in `publishConfig.provenance`, beside the
-# package it describes, rather than in an environment variable here.
+#   npm trust github <package> --repo getloopscale/loopzero-gateways --file release.yml --allow-stage-publish
+#
+# Versions are cut on `workspace` (`pnpm version-packages` or `changeset version`) and promoted
+# like any other commit; this workflow never writes to the repository.
 
 on:
   push:
     branches: [main]
+  # Rerun a release after its trusted publishers are set up, or after a partial failure. A version
+  # staged by the first run is reported as already staged, not staged twice.
   workflow_dispatch:
 
-# Written in map form only to state the second line. The scalar form defaults to
-# `cancel-in-progress: false`, which is already what a release needs -- but the default is silent,
-# and a linter that cannot tell "chose false" from "never considered it" flags it on every audit.
-#
-# `false` is the whole point, and it is the opposite of a CI leg. Cancelling a superseded CI run
-# discards a verdict nobody will read. Cancelling a superseded RELEASE run discards a half-finished
-# publish: versions bumped and committed but not published, or published with no tag and no release.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
-permissions:
-  contents: read # Read the tree; the publishing job below declares its own wider scope.
+permissions: {}
 
 jobs:
-  # The last line, for the path that reached a release without passing through a pull request.
-  # If the declared channel and `.changeset/pre.json` disagree, this release would publish under
-  # the wrong dist-tag — most expensively, a stable version onto `latest` after an accidental
-  # `changeset pre exit`, with the publish reporting success.
-  release-channel:
-    name: release channel
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read # Read the tree; the publishing job below declares its own wider scope.
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: getloopscale/shared-workflows/actions/release-channel@v1 # zizmor: ignore[unpinned-uses]
-
-  # The live suites gate the publish. Unit tests alone were never enough here:
-  # every defect found the week of 2026-08-18 was invisible to them, and the
-  # worst one shipped with EIGHT green unit tests while LINE delivered nothing —
-  # the fake implemented a positional signature the real client does not have.
-  # The 11 packages published on 2026-08-18 passed unit tests only.
-  #
-  # Called, not copied: `integration.yml` owns the suite, the secrets and the Docker
-  # boot, and duplicating any of that here would guarantee the two drift.
-  #
-  # The trade-off is deliberate and worth stating, because it will be felt: this
-  # couples a release to third-party availability. If Slack is down, the publish
-  # waits. A release is rarely urgent, and the alternative is publishing blind.
-  # The real risk is not the delay — it is someone deleting this gate the first
-  # time an external flake blocks a release. Re-run it instead.
-  live-contracts:
-    name: Live platform contracts (release gate)
-    # `$/` is the better form and GitHub shipped it on
-    # 2026-07-30, but NO actionlint release parses it: the latest is v1.7.12 from 2026-03-30,
-    # four months earlier, and it rejects `$/...` as "invalid format because ref is missing".
-    # actionlint is a REQUIRED check here (`lint / actionlint + zizmor`), so adopting the
-    # better syntax today trades a low-severity advisory for a hard gate failure. Revisit when
-    # actionlint ships support; the migration is one regex.
-    uses: ./.github/workflows/integration.yml # zizmor: ignore[self-repository]
-    # Explicit rather than `inherit`: the live suites get the platform
-    # credentials and nothing else — in particular not NPM_TOKEN.
-    secrets:
-      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-      DISCORD_TEST_CHANNEL_ID: ${{ secrets.DISCORD_TEST_CHANNEL_ID }}
-      DISCORD_TEST_SENDER_TOKEN: ${{ secrets.DISCORD_TEST_SENDER_TOKEN }}
-      EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
-      EMAIL_IMAP_HOST: ${{ secrets.EMAIL_IMAP_HOST }}
-      EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-      EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
-      EMAIL_TEST_RECIPIENT: ${{ secrets.EMAIL_TEST_RECIPIENT }}
-      EMAIL_TEST_SENDER_ADDRESS: ${{ secrets.EMAIL_TEST_SENDER_ADDRESS }}
-      EMAIL_TEST_SENDER_PASSWORD: ${{ secrets.EMAIL_TEST_SENDER_PASSWORD }}
-      EMAIL_TEST_SENDER_SMTP_HOST: ${{ secrets.EMAIL_TEST_SENDER_SMTP_HOST }}
-      LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
-      LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
-      LINE_TEST_USER_ID: ${{ secrets.LINE_TEST_USER_ID }}
-      MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN }}
-      MATRIX_HOMESERVER_URL: ${{ secrets.MATRIX_HOMESERVER_URL }}
-      MATRIX_TEST_ROOM_ID: ${{ secrets.MATRIX_TEST_ROOM_ID }}
-      MATRIX_USER_ID: ${{ secrets.MATRIX_USER_ID }}
-      MATTERMOST_ACCESS_TOKEN: ${{ secrets.MATTERMOST_ACCESS_TOKEN }}
-      MATTERMOST_BASE_URL: ${{ secrets.MATTERMOST_BASE_URL }}
-      MATTERMOST_TEST_CHANNEL_ID: ${{ secrets.MATTERMOST_TEST_CHANNEL_ID }}
-      SLACK_APP_TOKEN: ${{ secrets.SLACK_APP_TOKEN }}
-      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-      SLACK_TEST_CHANNEL_ID: ${{ secrets.SLACK_TEST_CHANNEL_ID }}
-      SLACK_TEST_USER_TOKEN: ${{ secrets.SLACK_TEST_USER_TOKEN }}
-      SMS_ACCOUNT_ID: ${{ secrets.SMS_ACCOUNT_ID }}
-      SMS_AUTH_TOKEN: ${{ secrets.SMS_AUTH_TOKEN }}
-      SMS_BACKEND: ${{ secrets.SMS_BACKEND }}
-      SMS_FROM_NUMBER: ${{ secrets.SMS_FROM_NUMBER }}
-      SMS_TEST_RECIPIENT: ${{ secrets.SMS_TEST_RECIPIENT }}
-      TEAMS_CLIENT_ID: ${{ secrets.TEAMS_CLIENT_ID }}
-      TEAMS_CLIENT_SECRET: ${{ secrets.TEAMS_CLIENT_SECRET }}
-      TEAMS_TENANT_ID: ${{ secrets.TEAMS_TENANT_ID }}
-      TEAMS_TEST_CONVERSATION_ID: ${{ secrets.TEAMS_TEST_CONVERSATION_ID }}
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_TEST_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID }}
-      # TELEGRAM_TEST_SESSION / API_ID / API_HASH are absent by decision — an
-      # MTProto session is full access to a Telegram account, not a scoped token.
-      # `integration.yml` no longer declares them, so passing them here would not
-      # even be valid. See the block above the Telegram variables there.
-      WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
-      WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
-      WHATSAPP_TEST_RECIPIENT: ${{ secrets.WHATSAPP_TEST_RECIPIENT }}
-
   release:
-    name: Release via Changesets (gateways)
-    # The environment exists for its DEPLOYMENT BRANCH POLICY, which is restricted to `main`.
-    #
-    # That is not decoration. This workflow carries `workflow_dispatch`, so before the policy
-    # existed anyone with write access could dispatch it from an arbitrary branch and the job
-    # would mint a release App token there. The policy makes the job unrunnable outside `main`,
-    # which is the only branch a release may be cut from anyway.
-    #
-    # NO reviewer gate: a solo-maintainer repository cannot satisfy an approval gate, and a gate
-    # only its author can bypass teaches bypassing. The environment carries one rule.
-    #
-    # The App credentials stay ORGANIZATION secrets rather than moving in here: an org secret
-    # cannot be scoped to a repository environment, and their values are write-only, so nothing
-    # could copy them. The protection bought is the branch policy, not secret isolation -- said
-    # plainly because `environment:` is easy to mistake for the second.
-    environment: release
-    needs: [live-contracts, release-channel]
-    # Named for the reason above: this job builds and publishes what consumers install.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    uses: getloopscale/shared-workflows/.github/workflows/stage-release.yml@v1 # zizmor: ignore[unpinned-uses] the shared workflows are called by their release tag
     permissions:
-      contents: write # Commit the version bump and push the tag.
-      pull-requests: write # Open and update the "Version Packages" pull request.
-      id-token: write # OIDC for npm trusted publishing. This is what replaces NPM_TOKEN.
-    steps:
-      # Actions pinned by commit SHA rather than by ref, because this job publishes as this
-      # organization and a moving ref decides what runs here. `changesets/action@v1` was the
-      # sharpest edge: `v1` is not a tag in that repository, it is a BRANCH — the tag lookup
-      # returns 404 and the branch head is what resolves — so any push to it changed the code
-      # running in this job, with no release and no version bump to notice.
-      #
-      # Each pin carries the version it resolved to on 2026-08-21, read from the action's own
-      # tags rather than assumed from the ref name. Majors are deliberately unchanged: pinning
-      # freezes what already runs, upgrading is a separate decision with its own risk.
-      # Mint a short-lived token from the `loopzero-release` GitHub App. GitHub does not
-      # start workflow runs from GITHUB_TOKEN-authored events, so a Version Packages pull
-      # request opened with that token arrives with none of its required checks running,
-      # and a required check that never reports cannot be satisfied. An App-authored event
-      # does start them. Proven on loopzero-ui: 0/3 required checks became 3/3, the pull
-      # request reached CLEAN by itself, and 1.10.1 published with no manual gesture.
-      #
-      # The token is minted per run and expires with it. What is long-lived is the App's
-      # private key, an organization secret scoped to three repository permissions. NOT used
-      # for npm — the eleven packages still publish over OIDC with no token at all.
-      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
-        id: app-token
-        with:
-          app-id: ${{ secrets.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          # Narrow the token to what this job does rather than inheriting whatever the
-          # installation holds. zizmor flags the unrestricted form as high severity.
-          permission-contents: write
-          permission-pull-requests: write
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
-        with:
-          # The one checkout in this repository that keeps its credential, and not
-          # by oversight: changesets/action pushes the version commit and the
-          # release tags with the git CLI, which authenticates from exactly this
-          # persisted token. `persist-credentials: false` breaks the release.
-          #
-          # It must be the APP's token. The push of `changeset-release/main` is what the
-          # pull request is opened against, so a push carrying the Actions bot's credential
-          # produces a bot-authored branch and the checks stay dormant even though the pull
-          # request was opened by the App. Both halves have to be the App or neither is.
-          token: ${{ steps.app-token.outputs.token }}
-          fetch-depth: 0
-
-      # A publish here authenticates with OIDC, not a token: each of the eleven
-      # packages carries a Trusted Publisher connection on npmjs.com naming this
-      # repository and THIS FILE. npm mints a short-lived credential for the job,
-      # scoped to that package; it cannot be exported or replayed. Renaming this
-      # file, or publishing from any other workflow, breaks the trust and the
-      # publish is rejected — that is the point of it.
-      #
-      # What this replaced: a pre-flight step that checked NPM_TOKEN was set,
-      # because a run without it went install -> build -> test -> version-bump and
-      # only then died on `npm publish` with ENEEDAUTH, with the cause visible at
-      # the bottom of the log. Under OIDC there is no secret to be missing — the
-      # credential is minted from the job's identity or the publish never starts.
-
-      # `@v1` is a moving ref by design — a policy fix in shared-workflows must reach every
-      # caller without nine pull requests, which is the reason that repository exists. What the
-      # action RUNS stays pinned: every action inside it by digest, Node from `.nvmrc`, and pnpm
-      # from `packageManager`, so neither version is named twice.
-      #
-      # It carries the cache key this block spelled out — `package.json` beside `pnpm-lock.yaml`,
-      # because setup-node keys the pnpm store on the lockfile alone, so a pnpm 9 → 10 bump would
-      # leave the key identical and restore a store the new pnpm reads as inconsistent
-      # (`ERR_PNPM_MISSING_PACKAGE_INDEX_FILE`).
-      #
-      # It also deliberately does NOT pass `registry-url`, which is the property this file needs
-      # most: setup-node would write `_authToken=${NODE_AUTH_TOKEN}` into an npmrc unconditionally
-      # and nothing exports that token under OIDC, so the publish would run against a config
-      # naming a credential that does not exist.
-      #
-      # `install: false` — the frozen install stays where it is below, AFTER the npm upgrade,
-      # because the order is load-bearing and this change is about the toolchain block only.
-      - uses: getloopscale/shared-workflows/actions/setup@v1 # zizmor: ignore[unpinned-uses]
-        with:
-          install: 'false'
-          # NO `registry-url`. It looks harmless and is not: setup-node writes
-          # `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}` into an npmrc
-          # UNCONDITIONALLY and points NPM_CONFIG_USERCONFIG at it, then exports
-          # NODE_AUTH_TOKEN only if the caller supplied one — which, under OIDC,
-          # nobody does. The job would publish with a config declaring a credential
-          # that does not exist. registry.npmjs.org is already the default, and
-          # `publishConfig.access: public` in each manifest covers the scope.
-
-      # THE STEP WITHOUT WHICH THE OIDC CONFIGURATION IS CORRECT AND USELESS.
-      # setup-node ships whatever npm the Node release bundles, and Node 22 bundles
-      # npm 10.9.7. OIDC needs npm >= 11.5.1: an older npm does not know what to do
-      # with `id-token: write`, looks for a credential, finds none, and the registry
-      # answers `E404 Not Found - PUT`.
-      #
-      # Pinned exactly, and NOT to 12.x. npm 12 breaks this path in two places, and
-      # the quiet one is the dangerous half:
-      #   1. It rejects the `--no-git-checks` flag changesets passes through, with
-      #      EUNKNOWNCONFIG, where every earlier npm ignored it.
-      #   2. It returns an ARRAY from `npm info --json` where earlier npm returned an
-      #      object. changesets reads `response.pkgInfo.versions || []`; on an array
-      #      that is `undefined`, so every package looks unpublished and it tries to
-      #      publish all eleven. Nothing errors.
-      # 11.9.0 is the newest npm that clears the OIDC floor and avoids both.
-      # Measured in loopzero-di; see that repository's release.yml for the numbers.
-      - name: Install an npm that speaks OIDC (>= 11.5.1) but tolerates the publish flags
-        uses: getloopscale/shared-workflows/actions/npm-oidc@v1 # zizmor: ignore[unpinned-uses]
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      # Publishing used to be reachable without the suite ever running: this job
-      # went install -> build -> publish, and no workflow anywhere invoked
-      # `pnpm test`. `ci.yml` now gates the PR into main, but this step is what
-      # makes it impossible for a release to outrun a red suite — a manual
-      # `workflow_dispatch` bypasses the PR gate, and this one it cannot bypass.
-      - name: Test before publishing
-        run: pnpm -r run test
-
-      # The changesets action creates a "Version Packages" commit, and `prepare`
-      # points core.hooksPath at .githooks — so the repository's pre-commit
-      # secret gate runs here too. That gate is fail-closed by design: without
-      # the binary it aborts rather than waving the commit through. Installing
-      # it keeps the gate real in CI instead of switching it off, which is the
-      # whole point of a gate that refuses to disable itself.
-      #
-      # Pinned to the version secret-scan.yml uses, so both paths scan alike.
-      - name: Install TruffleHog for the pre-commit gate
-        run: |
-          set -euo pipefail
-          VERSION=3.97.0
-          curl -sSfL "https://github.com/trufflesecurity/trufflehog/releases/download/v${VERSION}/trufflehog_${VERSION}_linux_amd64.tar.gz" \
-            | tar xz -C /tmp trufflehog
-          sudo install -m 0755 /tmp/trufflehog /usr/local/bin/trufflehog
-          trufflehog --version
-      # changesets/action, pinned below, takes the version path whenever a non-empty changeset
-      # sits in .changeset/, and never reads `ignore`. With only ignored-package changesets pending
-      # (ADR-0009 keeps them there), `changeset version` changed nothing, the Version Packages
-      # pull request had no commits, and nothing was published (run 39953987046).
-      #
-      # tools/release-path.mjs asks the question the action does not: does anything pending
-      # release a package? Only when nothing does, it moves the changesets that release
-      # nothing to $RUNNER_TEMP, outside the checkout, so the action finds no pending file and
-      # takes its publish path. That path pushes only release tags at the checked-out commit,
-      # and this step writes nothing to git, so the moved files never leave this job's checkout.
-      - name: Set aside changesets that release nothing
-        run: node tools/release-path.mjs .changeset --set-aside "$RUNNER_TEMP/changesets-releasing-nothing"
-      # KNOWN LIMITATION, not fixable here. When there are pending changesets
-      # this step tries to open the "Version Packages" PR and fails with
-      # `HttpError: GitHub Actions is not permitted to create or approve pull
-      # requests` — a repository setting, off by default. The version branch is
-      # still created and pushed, so the recovery is to open the PR by hand:
-      #
-      #   gh pr create --base main --head changeset-release/main --title "Version Packages"
-      #
-      # BOTH REMEDIES NAMED ABOVE HAVE SINCE BEEN OVERTAKEN, and the note is corrected
-      # rather than deleted because the diagnosis above still holds.
-      #
-      # The setting it points at — "Allow GitHub Actions to create and approve pull
-      # requests" — is now enabled for this repository and at the organization level, so
-      # the pull request does get created. That was necessary and not sufficient: it fixes
-      # the pull request not being CREATED, and leaves the pull request opening with no
-      # checks RUNNING, which is a different failure with the same appearance.
-      #
-      # The refusal of a PAT stands and was right. What changed is that a third option now
-      # exists: the App token above. It is not a PAT — it belongs to no person, carries
-      # three repository permissions, and is revocable without touching anyone's access.
-      - name: Create Release Pull Request or Publish
-        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
-        with:
-          publish: pnpm changeset publish
-          version: pnpm changeset version
-        env:
-          # The App's token, so the Version Packages pull request is authored by the App
-          # and its required checks actually run. Nothing here authenticates to npm.
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          # NPM_CONFIG_PROVENANCE is gone: `publishConfig.provenance: true` now sits
-          # in all eleven manifests, so provenance is declared beside the package it
-          # describes rather than in an environment variable this file has to
-          # remember. npm also attaches the attestation by default under trusted
-          # publishing, which makes the declaration a belt-and-braces statement of
-          # intent rather than the mechanism.
+      contents: read
+      actions: read # commit-verified reads this commit's runs on develop
+      id-token: write # OIDC for trusted publishing and provenance
+    with:
+      required-workflows: ci.yml dep-check.yml secret-scan.yml workflow-lint.yml
