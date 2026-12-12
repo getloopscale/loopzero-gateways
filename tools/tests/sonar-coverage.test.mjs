@@ -5,6 +5,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 
+import { COVERAGE_FLAGS } from "../lib/coverage-plan.mjs";
+
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 const PACKAGES = ["packages/bot-realtime", "packages/gateway-zalo"];
@@ -25,7 +27,8 @@ test("sonar:scan builds gateway, generates coverage, then runs the pinned scanne
     "pnpm coverage:sonar",
     SCANNER,
   ]);
-  expect(scripts["coverage:sonar"]).toContain("--coverage.reporter=lcov");
+  expect(scripts["coverage:sonar"]).toBe("node tools/coverage-sonar.mjs");
+  expect(COVERAGE_FLAGS).toContain("--coverage.reporter=lcov");
 });
 
 test.each(PACKAGES)("%s is a sonar source and its lcov is a report path", (dir) => {
@@ -63,8 +66,11 @@ process.exit(failed ? 1 : 0);
 // Runs the real `pnpm sonar:scan`. pnpm runs scripts through its script-shell, so that is
 // where only the last step, the scanner, is swapped for the stand-in; the build and
 // coverage:sonar run unchanged. The test fails unless coverage:sonar wrote both reports first.
-// coverage:sonar also runs this tools suite, which would start sonar:scan again and delete the
-// reports the outer run is writing; the marker env var makes the nested run skip this test.
+// COVERAGE_PACKAGES, the coverage script's own parameter (tools/lib/coverage-plan.mjs), limits
+// the run to the two packages whose reports this test checks: the whole suite under coverage
+// is the CI `coverage` job's work, and running it again here made this the slowest test in CI.
+// A coverage run that includes this tools suite sets the marker env var for its children, so a
+// nested run skips this test instead of starting sonar:scan inside itself.
 test.skipIf(process.env.SONAR_SCAN_REGRESSION)(
   "pnpm sonar:scan generates both reports, then the scanner imports both",
   () => {
@@ -91,6 +97,8 @@ esac
         env: {
           ...process.env,
           SONAR_SCAN_REGRESSION: "1",
+          COVERAGE_PACKAGES: PACKAGES.join(","),
+          COVERAGE_SHARD: "",
           npm_config_script_shell: join(bin, "shell.sh"),
         },
       });

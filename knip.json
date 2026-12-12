@@ -14,7 +14,7 @@
       "entry": ["src/bridge/whatsapp-web-bridge.mjs"]
     },
     "tools": {
-      "entry": ["build-shard-plan.mjs"]
+      "entry": ["build-shard-plan.mjs", "adapter-test-shard-plan.mjs"]
     }
   }
 }
