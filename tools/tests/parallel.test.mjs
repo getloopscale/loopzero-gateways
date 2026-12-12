@@ -5,6 +5,7 @@ import {
   parseShard,
   runCollected,
   shardPackages,
+  shardPackagesByWeight,
   withWorkspaceDependencies,
 } from "../lib/parallel.mjs";
 
@@ -89,6 +90,34 @@ describe("shards", () => {
     const shards = [1, 2, 3, 4].map((index) => shardPackages(packages, { index, count: 4 }));
     expect(shards.flat().sort()).toEqual([...packages].sort());
     expect(shards.map((shard) => shard.length)).toEqual([9, 8, 8, 8]);
+  });
+
+  test("by weight, every package belongs to exactly one shard", () => {
+    const packages = Array.from({ length: 33 }, (_, n) => `p${n}`);
+    const weight = (pkg) => Number(pkg.slice(1)) % 7;
+    const shards = [1, 2, 3].map((index) =>
+      shardPackagesByWeight(packages, { index, count: 3 }, weight),
+    );
+    expect(shards.flat().sort()).toEqual([...packages].sort());
+  });
+
+  test("by weight, the two heaviest packages land in different shards", () => {
+    const weights = { gateway: 86, teams: 72, integration: 60, slack: 17, x: 5 };
+    const packages = ["gateway", "integration", "slack", "teams", "x"];
+    const shards = [1, 2, 3].map((index) =>
+      shardPackagesByWeight(packages, { index, count: 3 }, (pkg) => weights[pkg]),
+    );
+    expect(shards).toEqual([["gateway"], ["teams", "x"], ["integration", "slack"]]);
+  });
+
+  test("by weight, equal weights keep the input order", () => {
+    const shards = [1, 2].map((index) =>
+      shardPackagesByWeight(["a", "b", "c", "d"], { index, count: 2 }, () => 1),
+    );
+    expect(shards).toEqual([
+      ["a", "c"],
+      ["b", "d"],
+    ]);
   });
 
   test("parses index/count", () => {

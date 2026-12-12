@@ -9,6 +9,7 @@ import {
   coverageCommands,
   INTEGRATION_PACKAGE,
   selectMembers,
+  testFileWeights,
   workspaceMembers,
 } from "../lib/coverage-plan.mjs";
 
@@ -91,6 +92,28 @@ describe("selectMembers", () => {
   });
 });
 
+describe("testFileWeights", () => {
+  test("counts the test files git tracks under each member", () => {
+    const real = workspaceMembers(root);
+    const weight = testFileWeights(root, real);
+    const gateway = real.find((pkg) => pkg.name === "loopzero-gateway");
+    expect(weight(gateway)).toBeGreaterThan(0);
+    expect(weight({ name: "none", dir: "packages/no-such-package" })).toBe(0);
+  });
+
+  test("does not count a sibling whose directory shares the prefix", () => {
+    const real = workspaceMembers(root);
+    const zalo = real.find((pkg) => pkg.dir === "packages/gateway-zalo");
+    const own = spawnSync("git", ["ls-files", "--", "packages/gateway-zalo/"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    const expected = own.stdout.split("\n").filter((file) => /\.test\.[cm]?[jt]sx?$/.test(file));
+    expect(expected.some((file) => file.startsWith("packages/gateway-zalo-personal/"))).toBe(false);
+    expect(testFileWeights(root, real)(zalo)).toBe(expected.length);
+  });
+});
+
 describe("coverageCommands", () => {
   test("skips the integration command when integration is not selected", () => {
     const commands = coverageCommands(members.slice(1, 3));
@@ -136,8 +159,9 @@ describe("coverageCommands", () => {
 describe("CI coverage job", () => {
   test("its shards together cover every workspace member", () => {
     const real = workspaceMembers(root);
+    const weight = testFileWeights(root, real);
     const covered = completeShardSet(matrixShards("coverage")).flatMap((shard) =>
-      names(selectMembers(real, { shard })),
+      names(selectMembers(real, { shard }, weight)),
     );
     expect(covered.toSorted()).toEqual(names(real).toSorted());
   });

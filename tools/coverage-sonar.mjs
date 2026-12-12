@@ -15,6 +15,7 @@ import {
   CoverageSelectionError,
   coverageCommands,
   selectMembers,
+  testFileWeights,
   workspaceMembers,
 } from "./lib/coverage-plan.mjs";
 
@@ -22,10 +23,15 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 let selected;
 try {
-  selected = selectMembers(workspaceMembers(root), {
-    packages: process.env.COVERAGE_PACKAGES || undefined,
-    shard: process.env.COVERAGE_SHARD || undefined,
-  });
+  const members = workspaceMembers(root);
+  selected = selectMembers(
+    members,
+    {
+      packages: process.env.COVERAGE_PACKAGES || undefined,
+      shard: process.env.COVERAGE_SHARD || undefined,
+    },
+    testFileWeights(root, members),
+  );
 } catch (error) {
   if (!(error instanceof CoverageSelectionError)) throw error;
   console.error(`[coverage-sonar] x ${error.message}`);
