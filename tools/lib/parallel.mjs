@@ -163,6 +163,35 @@ export function shardPackages(packages, { index, count }) {
 }
 
 /**
+ * The packages shard `index` of `count` owns when packages differ in cost: the heaviest goes
+ * first to the lightest shard, and so on down (longest processing time first). Ties keep the
+ * input order, so every machine cuts the same shards. Like shardPackages, every package belongs
+ * to exactly one shard.
+ *
+ * Round robin put the two heaviest test suites, packages/gateway and gateway-teams, in the same
+ * coverage leg, which then took 103s while another took 39s (run 48916105662).
+ *
+ * @template P
+ * @param {readonly P[]} packages
+ * @param {{ index: number, count: number }} shard
+ * @param {(pkg: P) => number} weight
+ * @returns {P[]}
+ */
+export function shardPackagesByWeight(packages, { index, count }, weight) {
+  const loads = new Array(count).fill(0);
+  const owner = new Map();
+  const heaviestFirst = packages
+    .map((pkg, position) => ({ pkg, position, cost: weight(pkg) }))
+    .sort((a, b) => b.cost - a.cost || a.position - b.position);
+  for (const { pkg, cost } of heaviestFirst) {
+    const lightest = loads.indexOf(Math.min(...loads));
+    loads[lightest] += cost;
+    owner.set(pkg, lightest);
+  }
+  return packages.filter((pkg) => owner.get(pkg) === index - 1);
+}
+
+/**
  * `owned` plus every workspace package it depends on, directly or not, in the order of `packages`.
  *
  * @param {readonly { name: string, dir: string }[]} packages

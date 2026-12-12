@@ -18,7 +18,7 @@
 import { spawnSync } from "node:child_process";
 import { relative } from "node:path";
 
-import { parseShard, shardPackages } from "./parallel.mjs";
+import { parseShard, shardPackagesByWeight } from "./parallel.mjs";
 
 /** The package whose suite opens sockets to real platforms. Only its offline tests are covered. */
 export const INTEGRATION_PACKAGE = "loopzero-gateway-integration";
@@ -61,6 +61,45 @@ export function workspaceMembers(root) {
     .sort((a, b) => a.dir.localeCompare(b.dir));
 }
 
+const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
+
+/**
+ * How many test files git tracks under each member's directory: the cost a shard is balanced
+ * on. A file count is a rough proxy for run time, but it is read from the tree, so it needs no
+ * timing table that goes stale.
+ *
+ * @param {string} root
+ * @param {readonly { name: string, dir: string }[]} members
+ * @returns {(pkg: { name: string, dir: string }) => number}
+ */
+export function testFileWeights(root, members) {
+  const listed = spawnSync("git", ["ls-files", "-z", "--", ...members.map((pkg) => pkg.dir)], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (listed.status !== 0) {
+    throw new Error(
+      `testFileWeights: \`git ls-files\` exited ${listed.status} in ${root}: ${listed.stderr}`,
+    );
+  }
+  const files = listed.stdout.split("\0").filter((file) => TEST_FILE.test(file));
+  const counts = new Map(
+    members.map((pkg) => [pkg.dir, files.filter((file) => file.startsWith(`${pkg.dir}/`)).length]),
+  );
+  return (pkg) => counts.get(pkg.dir) ?? 0;
+}
+
+/**
+ * The members shard `spec` owns, balanced on `weight`.
+ *
+ * @param {readonly { name: string, dir: string }[]} members
+ * @param {string} spec `<index>/<count>`
+ * @param {(pkg: { name: string, dir: string }) => number} weight
+ */
+export function membersOfShard(members, spec, weight) {
+  return shardPackagesByWeight(members, parseShard(spec), weight);
+}
+
 /** Packages with a CI test leg of their own, so not one of the adapters legs. */
 export const OWN_TEST_LEG = ["loopzero-gateway", "loopzero-gateway-tools"];
 
@@ -75,10 +114,10 @@ export function adapterPackages(root) {
 }
 
 /** The members shard `spec` owns; refuses a malformed spec and a shard that owns nothing. */
-function selectShard(members, spec) {
+function selectShard(members, spec, weight) {
   let owned;
   try {
-    owned = shardPackages(members, parseShard(spec));
+    owned = membersOfShard(members, spec, weight);
   } catch (error) {
     throw new CoverageSelectionError(`COVERAGE_SHARD: ${error.message}`);
   }
@@ -114,15 +153,16 @@ function selectDirectories(members, list) {
  *
  * @param {readonly { name: string, dir: string }[]} members
  * @param {{ packages?: string, shard?: string }} selection the raw parameter values
+ * @param {(pkg: { name: string, dir: string }) => number} [weight] what a shard balances on
  * @returns {{ name: string, dir: string }[]}
  */
-export function selectMembers(members, { packages, shard }) {
+export function selectMembers(members, { packages, shard }, weight = () => 1) {
   if (packages !== undefined && shard !== undefined) {
     throw new CoverageSelectionError(
       `COVERAGE_PACKAGES ("${packages}") and COVERAGE_SHARD ("${shard}") are exclusive; set one`,
     );
   }
-  if (shard !== undefined) return selectShard(members, shard);
+  if (shard !== undefined) return selectShard(members, shard, weight);
   if (packages !== undefined) return selectDirectories(members, packages);
   return [...members];
 }
