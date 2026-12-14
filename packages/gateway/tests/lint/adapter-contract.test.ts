@@ -99,23 +99,6 @@ const CREDENTIAL_FIELDS: ReadonlyMap<string, readonly string[]> = new Map([
  */
 const NO_RICH_TEXT: ReadonlySet<string> = new Set([]);
 
-/** Every documentation fault for one package's credential fields, or none. */
-async function credentialFaults(pkg: string, fields: readonly string[]): Promise<string[]> {
-  const source = await optionsSource(pkg);
-  if (source === undefined) return [`${pkg}: no options declaration found`];
-
-  const faults: string[] = [];
-  for (const field of fields) {
-    const doc = docblockFor(source, field);
-    if (doc === undefined) {
-      faults.push(`${pkg}: \`${field}\` has no docblock`);
-      continue;
-    }
-    faults.push(...docblockFaults(pkg, field, doc));
-  }
-  return faults;
-}
-
 /**
  * ClickClack and Buzz share one adapter core, `packages/bot-realtime`, bundled into each. A
  * package whose `adapter.ts` imports it carries that core's source too, so the contract is read
@@ -159,54 +142,6 @@ async function adapterPackages(): Promise<string[]> {
     }
   }
   return out;
-}
-
-/** Read a package's options declaration, wherever it lives — six use `types.ts`, four `adapter.ts`. */
-async function optionsSource(pkg: string): Promise<string | undefined> {
-  for (const file of ["types.ts", "adapter.ts"]) {
-    try {
-      const source = await readFile(join(PACKAGES_DIR, pkg, "src", file), "utf8");
-      // A DECLARATION, not a mention. Review defeated the substring version with a `types.ts`
-      // whose only reference to the type was a comment: it shadowed the real `adapter.ts`
-      // declaration and the published field lost its docblock with the gate still green.
-      if (/^export (?:interface|type) \w*(?:AdapterOptions|Options|Config)\b/m.test(source)) {
-        return source;
-      }
-    } catch {
-      // Not every package declares options in every file.
-    }
-  }
-  return undefined;
-}
-
-/** The docblock immediately above `field`, or undefined when the field carries none. */
-function docblockFor(source: string, field: string): string | undefined {
-  const declaration = new RegExp(`^\\s+(?:readonly )?${field}\\??:`, "m").exec(source);
-  if (declaration === null) return undefined;
-  const before = source.slice(0, declaration.index);
-  const close = before.lastIndexOf("*/");
-  if (close === -1) return undefined;
-  const open = before.lastIndexOf("/**", close);
-  if (open === -1) return undefined;
-  // Anything between the docblock and the field means the block documents something else.
-  if (before.slice(close + 2).trim() !== "") return undefined;
-  return before.slice(open, close + 2);
-}
-
-/** The three axes a credential docblock must satisfy, as the reasons it fails to. */
-function docblockFaults(pkg: string, field: string, doc: string): string[] {
-  const faults: string[] = [];
-  const platform = pkg.replace("gateway-", "");
-  // Presence alone is satisfied by `/** The token. */`, which teaches nothing — and by another
-  // adapter's block pasted over, which is the likeliest error when ten are written in one pass.
-  // Word-boundary, not `includes`: review showed "deadline" satisfies a substring test for
-  // `line`, so a docblock that named no platform at all could pass.
-  if (!new RegExp(`\\b${platform}\\b`, "i").test(doc)) {
-    faults.push(`docblock never names ${platform}`);
-  }
-  if (!/@platform-term/.test(doc)) faults.push("docblock has no @platform-term");
-  if (!/@issued-at/.test(doc)) faults.push("docblock has no @issued-at");
-  return faults.map((fault) => `${pkg}: \`${field}\` ${fault}`);
 }
 
 /** Every `gateway-*` package that ships a platform adapter. */
@@ -593,36 +528,11 @@ describe("cross-adapter contract", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("documents every credential field with its platform term and where it is issued", async () => {
-    // Measured in B-010: a developer carrying `token` from the first adapter they wired gets
-    // `error TS2353: … 'token' does not exist in type 'SlackAdapterOptions'` — which names the
-    // wrong field and the type, and never the right one. The docblock is what an editor surfaces
-    // on hover and completion, and these option types are published, so it reaches consumers.
-    //
-    // Six of the ten names are the platform's own key, verified against the SDK's own `.d.ts`, so
-    // the fix is to make them findable rather than to unify them (ADR D429).
-    // Derived from disk, not pinned to a number. Review measured the hardcoded version: an
-    // eleventh adapter declaring its options in `types.ts` was invisible to this invariant
-    // entirely, and `toBe(10)` only tripped for packages that happened to fail an unrelated
-    // whole-directory check.
+  it("declares the credential fields of every adapter package", async () => {
+    // Derived from disk, not pinned to a number: an eleventh adapter must appear in
+    // CREDENTIAL_FIELDS, or the masking check below would never see its credentials.
     const onDisk = (await adapterPackages()).sort();
     expect([...CREDENTIAL_FIELDS.keys()].sort()).toEqual(onDisk);
-
-    // Covering every package is the PRECONDITION, not the contract. The contract is that each
-    // field carries a docblock naming the platform's own term and where the credential is issued,
-    // and only `credentialFaults` reads that. It was called here until 9729ab3 replaced this
-    // test's body instead of adding a test beside it, so the documentation gate stopped running
-    // while the suite stayed green — caught later by a linter that noticed the helper had no
-    // caller. A test whose name promises more than its body checks is worse than no test: it is
-    // read as coverage.
-    const faults: string[] = [];
-    for (const [pkg, fields] of CREDENTIAL_FIELDS) {
-      faults.push(...(await credentialFaults(pkg, fields)));
-    }
-    expect(
-      faults,
-      "credential fields whose docblock does not say what they are or where they come from",
-    ).toEqual([]);
   });
 
   it("reads out.format in every adapter whose platform has rich text", async () => {

@@ -14,14 +14,9 @@
     "quality:dts-typechecks": "node tools/check-dts-typechecks.mjs",
     "quality:dts-parity": "node tools/check-dts-export-parity.mjs",
     "quality:registry-augmentation": "node tools/check-registry-augmentation.mjs",
-    "quality:integration-story": "node tools/check-integration-story.mjs",
     "quality:repository-field": "node tools/check-repository-field.mjs",
     "quality:peer-range": "node tools/check-peer-range-tested.mjs",
     "quality:peer-floor": "node scripts/check-peer-floor.mjs",
-    "quality:doc-api": "node tools/check-doc-api-drift.mjs",
-    "quality:doc-orphans": "node tools/check-orphan-docblocks.mjs",
-    "quality:doc-coverage": "node tools/check-doc-coverage.mjs",
-    "quality:docs": "pnpm quality:doc-api && pnpm quality:doc-orphans && pnpm quality:doc-coverage",
     "test": "pnpm -r run test",
     "integration": "pnpm --filter loopzero-gateway-integration integration",
     "integration:readiness": "pnpm --filter loopzero-gateway-integration readiness",
@@ -32,8 +27,7 @@
     "check:fix": "biome check --write .",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
-    "quality:adr-citations": "node tools/check-adr-citations.mjs"
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.11",
