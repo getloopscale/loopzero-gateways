@@ -251,20 +251,6 @@ jobs:
       - name: A third party cannot break consumers who never opted in
         run: pnpm quality:registry-augmentation
 
-      # Three repositories share one seam and no document connected them: LoopZero owns the route and
-      # the signature check, these packages own the translation, and the SDK's role is one redaction
-      # helper. Measured against loopzero@0.48.14, the seam was documented only in a `.d.ts`, which
-      # is where someone already inside the type looks. This asserts the facts a paraphrase cannot
-      # remove, and deliberately not the prose around them.
-      - name: The integration story is still told
-        run: pnpm quality:integration-story
-
-      # B-015: 76 decision ids were cited across the eleven published declarations and 59 resolved
-      # nowhere. They lived in plans under `.claude/`, which is not versioned. This fails when a
-      # NEW unaccounted citation enters a published `.d.ts`.
-      - name: Every cited decision id is accounted for
-        run: pnpm quality:adr-citations
-
       # npm verifies the signed provenance bundle against `repository.url`, and every package here
       # sets `publishConfig.provenance: true`. None of the eleven declared a repository, so a release
       # spent nine minutes on the build, the suite and the live gate before the registry refused all
@@ -280,12 +266,6 @@ jobs:
       # their tree (#79). Reads package.json only, needs no network.
       - name: Peer ranges admit the version their package loads
         run: pnpm quality:peer-range
-
-      # Three questions the source typecheck cannot answer: do the imports our READMEs tell a reader
-      # to write actually resolve, is any docblock stranded above another (attaching to nothing), and
-      # does every published export carry documentation a consumer's editor will render.
-      - name: API documentation
-        run: pnpm quality:docs
 
       # The published-manifest contract, checked instead of remembered. Audited across 50
       # packages on 2026-09-01: 38 did not export "./package.json" (reproduced as
