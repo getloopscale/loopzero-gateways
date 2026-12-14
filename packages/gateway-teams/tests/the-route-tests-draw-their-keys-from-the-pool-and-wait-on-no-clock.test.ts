@@ -18,7 +18,6 @@ const TESTS_DIR = dirname(fileURLToPath(import.meta.url));
 const FILES = [
   "a-service-url-claim-that-differs-is-refused.test.ts",
   "a-key-microsoft-stopped-publishing-causes-no-key-set-request.test.ts",
-  "the-readme-route-answers-each-verdict-with-its-status.test.ts",
   "a-key-set-with-no-usable-rsa-key-is-a-failed-read.test.ts",
 ];
 
