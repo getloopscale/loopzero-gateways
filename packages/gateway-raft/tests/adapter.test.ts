@@ -9,7 +9,13 @@
 
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { GatewayRunner, type MessageEvent, type OutboundMessage } from "loopzero-gateway";
+import {
+  createMemoryDeliveryLedger,
+  type DeliveryLedger,
+  GatewayRunner,
+  type MessageEvent,
+  type OutboundMessage,
+} from "loopzero-gateway";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { RaftAdapter, type RaftChild, type RaftSpawn } from "../src/index.js";
@@ -55,6 +61,8 @@ function harness(
     send?: SendScript | SendScript[];
     /** What the fake `raft message resolve` prints; absent, it fails. */
     resolve?: SendScript;
+    /** Where wake ids are claimed; absent, the adapter's own in-memory ledger. */
+    wakes?: DeliveryLedger;
   } = {},
   now: () => number = Date.now,
 ) {
@@ -91,6 +99,7 @@ function harness(
     holdRetryDelayMs: 1,
     ...(options.profile === undefined ? {} : { profile: options.profile }),
     ...(options.expectedAgentId === undefined ? {} : { expectedAgentId: options.expectedAgentId }),
+    ...(options.wakes === undefined ? {} : { wakes: options.wakes }),
   });
   const bridge = (): Spawned => {
     const found = spawned.find((s) => s.args.includes("bridge"));
@@ -380,6 +389,25 @@ describe("RaftAdapter wake endpoint", () => {
     expect(second.runtimeSession).toBe(first.runtimeSession);
     await until(() => events.length >= 1, "the first wake reached the handler");
     expect(events.map((e) => e.id)).toEqual(["w-7"]);
+  });
+
+  it("acknowledges as a duplicate a wake id a previous adapter claimed in the same ledger", async () => {
+    const wakes = createMemoryDeliveryLedger();
+    const before = await connected(harness({ wakes }));
+    before.adapter.onInbound(async () => {});
+    await before.post({ wake_id: "w-9" });
+    await before.adapter.disconnect();
+
+    const after = await connected(harness({ wakes }));
+    const events: MessageEvent[] = [];
+    after.adapter.onInbound(async (e) => {
+      events.push(e);
+    });
+    const answer = (await (await after.post({ wake_id: "w-9" })).json()) as Record<string, unknown>;
+
+    expect(answer).toMatchObject({ accepted: true, duplicate: true });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(events).toEqual([]);
   });
 
   it("handles a repeated wake id again once 24 hours have passed", async () => {

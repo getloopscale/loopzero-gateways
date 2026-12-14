@@ -37,7 +37,7 @@ export const ACTIVITY_DRAIN_SCHEMA = "raft-activity-drain.v1";
 export type WakeOutcome = "accepted" | "duplicate" | "no_handler" | "stopping";
 
 /** What the server calls for each authenticated, well-formed hint. */
-export type WakeSink = (hint: WakeHint) => WakeOutcome;
+export type WakeSink = (hint: WakeHint) => WakeOutcome | Promise<WakeOutcome>;
 
 /** A request the endpoint refuses, with the status it answers. */
 class WakeRequestError extends Error {
@@ -112,13 +112,13 @@ function routeOf(request: IncomingMessage): "health" | "drain" | "wake" | "unkno
 }
 
 /** The 202 body for an authenticated wake body, or the refusal it is answered with. */
-function wakeAnswer(
+async function wakeAnswer(
   options: { readonly runtimeSession: string; readonly sink: WakeSink },
   body: unknown,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const hint = parseWakeHint(body);
   if ("reason" in hint) throw new WakeRequestError(400, hint.message);
-  const outcome = options.sink(hint);
+  const outcome = await options.sink(hint);
   if (outcome === "no_handler" || outcome === "stopping") {
     // 503, not 2xx: the bridge owns retries, and a wake nothing received must be retried.
     throw new WakeRequestError(503, REFUSED_OUTCOME[outcome]);
@@ -171,7 +171,7 @@ export async function startWakeServer(options: {
       sendJson(response, 200, { schema: ACTIVITY_DRAIN_SCHEMA, events: [], dropped: 0 });
       return;
     }
-    sendJson(response, 202, wakeAnswer(options, await readBody(request)));
+    sendJson(response, 202, await wakeAnswer(options, await readBody(request)));
   };
 
   const server: Server = createServer((request, response) => {

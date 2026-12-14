@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway:** `DeliveryLedger` records which inbound deliveries were handled, with `claim(key, ttlMs)` and `release(key)`; `createMemoryDeliveryLedger` keeps it in the process (#14).
+- **gateway-agent:** `createTrigger` takes `deliveries`, a ledger shared across restarts and processes, and `deliveryTtlMs` (default 24 hours), so a retried webhook whose id was already claimed answers 200 and does not run (#14).
+- **gateway-raft:** `RaftAdapter` takes `wakes`, a ledger for the 24-hour wake replay window, so a wake Raft retries after a restart is acknowledged as a duplicate (#14).
 - **gateway-discord:** `sendAs` posts under a persona's name and picture through a channel webhook, `startThread` starts a thread on a message, and `discordInstallUrl` with `exchangeDiscordOAuthCode` run the "Add to Discord" install.
 - **gateway-slack:** `loopzero-gateway-slack/workspace` serves a Slack app installed in many workspaces over HTTP: `SlackWorkspaceAdapter` sends with one workspace's bot token, `sendAs` signs a message with a persona's name and picture, `readSlackEvent` reads an Events API delivery, and `slackInstallUrl` with `exchangeSlackOAuthCode` run the OAuth v2 install. It does not load `@slack/bolt`.
 - **gateway-raft:** a wake that names a message is resolved with `raft message resolve`, so the handler gets the message text, its author as the sender and its conversation (direct message, channel or thread) instead of a placeholder. A message repeated under two wake ids reaches the handler once, and a reply Raft holds with `syncing_hold` is sent again, up to three attempts (parity row OC-159).
@@ -106,6 +109,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **gateway-qq:** a C2C voice message reaches the handler as `event.audio`, even without text, read from its WAV conversion (or its SILK original) over HTTPS with no credential, only when read.
 
 ### Changed
+- **gateway-raft:** the `WakeReplayGuard` class in `src/wake.ts`, which was not exported from the package entry, is replaced by the gateway's in-memory `DeliveryLedger` (#14).
+- **gateway-agent, gateway-raft:** the `loopzero-gateway` peer range now starts at 0.6.0, the first core that exports `createMemoryDeliveryLedger`; an older core would install and then fail at import (#14).
 - **gateway:** a hook's automatic reply that the runner refuses is also written to stderr as `auto-reply refused: <code>: <message>`; before, only `post_outbound` hooks saw the refusal (#4).
 - **BREAKING (behaviour):** all ten adapters now read `OutboundMessage.format`, where two did. A consumer passing `format: "markdown"` received plain text; it is now acted on wherever the platform can act on it — Telegram `parse_mode`, Slack `mrkdwn`, Teams `textFormat`. Matrix and Email cannot: `formatted_body` promises HTML, so markdown there would render literal asterisks and drop any `<tag>` in the text, and Email escapes markdown into a `<pre>` part rather than parsing it. Both say so once instead of faking it. Discord and Mattermost escape `*_`~` when `plain` is declared, so a user's literal asterisks stay literal. LINE, SMS and WhatsApp carry no formatting on their message type and now log once that the declared format was dropped, instead of discarding it in silence (#B-020)
 

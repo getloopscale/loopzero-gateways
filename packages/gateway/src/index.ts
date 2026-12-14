@@ -86,6 +86,11 @@ export {
   refuseUnsupportedAttachments,
 } from "./delivery/attachments.js";
 export { refuseUnsupportedButtons } from "./delivery/buttons.js";
+export {
+  createMemoryDeliveryLedger,
+  type DeliveryLedger,
+  type MemoryDeliveryLedgerOptions,
+} from "./delivery/delivery-ledger.js";
 // Delivery
 export {
   DeliveryRefusedError,
