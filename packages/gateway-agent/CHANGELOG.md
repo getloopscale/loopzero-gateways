@@ -1,5 +1,11 @@
 # loopzero-gateway-agent
 
+## 0.5.0
+
+### Minor Changes
+
+- 0b49e01: Add `DeliveryLedger`, a record of which inbound deliveries were already handled, with an in-memory default from `createMemoryDeliveryLedger`. `createTrigger` takes it as `deliveries` (with `deliveryTtlMs`) and `RaftAdapter` as `wakes`, so a durable ledger shared across restarts makes a sender's retry run once (#14). `loopzero-gateway-agent` and `loopzero-gateway-raft` now need `loopzero-gateway` 0.6.0 or later.
+
 ## 0.4.0
 
 ### Minor Changes
