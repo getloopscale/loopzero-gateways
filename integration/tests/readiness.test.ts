@@ -255,6 +255,11 @@ describe("live-test readiness", () => {
         "packages/gateway/tests/runner/reconnect-backoff.test.ts and the runner reconnect tests",
       statusForDeliver:
         "pure outcomes -> status, no I/O. Covered by packages/gateway/tests/deliver-status.test.ts",
+      createMemoryDeliveryLedger:
+        "an in-process map of claimed delivery ids, no I/O and no platform call. Covered by " +
+        "packages/gateway/tests/delivery/delivery-ledger.test.ts and by its two consumers, " +
+        "packages/gateway-agent/tests/trigger-delivery-ledger.test.ts and " +
+        "packages/gateway-raft/tests/adapter.test.ts",
       parseFlatXml:
         "pure string -> record, no I/O. Covered by tests/weixin-xml.test.ts and by both adapters' " +
         "webhook tests",
