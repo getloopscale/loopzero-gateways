@@ -1,3 +1,4 @@
+import type { DeliveryLedger } from "loopzero-gateway";
 /**
  * Options and process seam of `RaftAdapter`.
  *
@@ -55,4 +56,10 @@ export interface RaftAdapterOptions {
   readonly spawn?: RaftSpawn;
   /** Clock for wake timestamps and the 24-hour replay window; test seam. Default `Date.now`. */
   readonly now?: () => number;
+  /**
+   * Where wake ids are claimed for the 24-hour replay window. Default: a ledger in this process,
+   * which a restart forgets. Pass a durable one so a wake Raft retries after a restart is
+   * acknowledged as a duplicate and not handled again.
+   */
+  readonly wakes?: DeliveryLedger;
 }

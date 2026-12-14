@@ -1,12 +1,10 @@
 /**
- * The wake-hint rules on their own: which payloads are accepted, which targets a send takes, and
- * the replay window.
+ * The wake-hint rules on their own: which payloads are accepted and which targets a send takes.
  */
 
 import { describe, expect, it } from "vitest";
 
 import { isRaftSendTarget, parseWakeHint } from "../src/index.js";
-import { WakeReplayGuard } from "../src/wake.js";
 
 describe("parseWakeHint", () => {
   it("reads the event id from the first id field present, in the documented order", () => {
@@ -38,25 +36,5 @@ describe("isRaftSendTarget", () => {
     for (const target of ["general", "#", "dm:richard", "#a b", "", "raft:main"]) {
       expect(isRaftSendTarget(target)).toBe(false);
     }
-  });
-});
-
-describe("WakeReplayGuard", () => {
-  it("claims an id once inside the window and again after it", () => {
-    let now = 0;
-    const guard = new WakeReplayGuard(() => now, 1000);
-    expect(guard.claim("a")).toBe(true);
-    expect(guard.claim("a")).toBe(false);
-    now = 1001;
-    expect(guard.claim("a")).toBe(true);
-  });
-
-  it("forgets the oldest id past its capacity", () => {
-    const guard = new WakeReplayGuard(() => 0, 1000, 2);
-    guard.claim("a");
-    guard.claim("b");
-    guard.claim("c");
-    expect(guard.claim("a")).toBe(true);
-    expect(guard.claim("c")).toBe(false);
   });
 });

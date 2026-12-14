@@ -20,6 +20,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import {
   BasePlatformAdapter,
   channelConfigReaders,
+  createMemoryDeliveryLedger,
+  type DeliveryLedger,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
@@ -29,14 +31,11 @@ import { refuseAttachments } from "./refuse-attachments.js";
 import { resolveMessage } from "./resolve.js";
 import { runMessageSend } from "./send.js";
 import type { RaftAdapterOptions, RaftChild, RaftSpawn } from "./types.js";
-import {
-  isRaftSendTarget,
-  resolvedEvent,
-  type WakeHint,
-  WakeReplayGuard,
-  wakeEvent,
-} from "./wake.js";
+import { isRaftSendTarget, resolvedEvent, type WakeHint, wakeEvent } from "./wake.js";
 import { startWakeServer, type WakeOutcome, type WakeServer } from "./wake-server.js";
+
+/** Raft retries a wake it is not sure arrived; a repeated id inside this window is not handled again. */
+const WAKE_REPLAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const LABEL = "gateway-raft";
 const DEFAULT_REPLY_TIMEOUT_MS = 30_000;
@@ -71,7 +70,7 @@ export class RaftAdapter extends BasePlatformAdapter {
   private readonly spawnFn: RaftSpawn;
   private readonly opts: RaftAdapterOptions;
   private readonly now: () => number;
-  private readonly replay: WakeReplayGuard;
+  private readonly wakes: DeliveryLedger;
   private readonly runtimeSession = randomUUID();
   private handler: ((event: GatewayMessageEvent) => Promise<void>) | undefined;
   private bridge: RaftChild | undefined;
@@ -93,7 +92,7 @@ export class RaftAdapter extends BasePlatformAdapter {
     this.profile = opts.profile;
     this.spawnFn = opts.spawn ?? defaultSpawn;
     this.now = opts.now ?? Date.now;
-    this.replay = new WakeReplayGuard(this.now);
+    this.wakes = opts.wakes ?? createMemoryDeliveryLedger({ now: this.now });
   }
 
   /** `--profile <p>` when a profile is configured; otherwise the CLI reads `RAFT_PROFILE`. */
@@ -206,13 +205,16 @@ export class RaftAdapter extends BasePlatformAdapter {
    * is handled. An accepted hint is queued and answered at once: the bridge does not wait for the
    * agent's turn.
    */
-  private accept(hint: WakeHint): WakeOutcome {
+  private async accept(hint: WakeHint): Promise<WakeOutcome> {
     if (!this.connected) return "stopping";
     const handler = this.handler;
     if (handler === undefined) return "no_handler";
-    if (!this.replay.claim(hint.eventId)) return "duplicate";
+    if (!(await this.wakes.claim(hint.eventId, WAKE_REPLAY_WINDOW_MS))) return "duplicate";
     // Raft can wake for one message under two event ids; the message is answered once.
-    if (hint.messageId !== undefined && !this.replay.claim(`message:${hint.messageId}`)) {
+    if (
+      hint.messageId !== undefined &&
+      !(await this.wakes.claim(`message:${hint.messageId}`, WAKE_REPLAY_WINDOW_MS))
+    ) {
       return "duplicate";
     }
     const receivedAt = this.now();
