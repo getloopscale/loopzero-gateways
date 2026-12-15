@@ -415,6 +415,21 @@ describe("live-test readiness", () => {
       DeliveryRefusedError:
         "thrown by deliverQueued for a send no retry can fix; same reason as deliverQueued. " +
         "Covered by packages/gateway/tests/delivery/outbox.test.ts",
+      cardPlainText:
+        "pure function from a card to the text a notification shows, no I/O. Covered by " +
+        "packages/gateway/tests/delivery/outbound-cards.test.ts",
+      cardTableText:
+        "pure function from a card's table to aligned text, no I/O. Covered by " +
+        "packages/gateway/tests/delivery/outbound-cards.test.ts",
+      metricText:
+        "pure function from a card's metric to text, no I/O. Covered by the card tests of the " +
+        "Slack, Teams, Discord and Telegram adapters, which draw metrics with it",
+      cardSpecProblems:
+        "pure validation of a card, no I/O. Covered by " +
+        "packages/gateway/tests/delivery/outbound-cards.test.ts",
+      refuseUnsupportedCard:
+        "refuses a card before an adapter is called, so no platform sees it. Covered by " +
+        "packages/gateway/tests/delivery/outbound-cards.test.ts",
     };
 
     const { readdir, readFile } = await import("node:fs/promises");
