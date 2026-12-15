@@ -14,7 +14,7 @@ EventSub WebSocket and replies go out through Helix Send Chat Message.
 pnpm add loopzero-gateway loopzero-gateway-twitch
 ```
 
-The package has no runtime dependencies: the socket is Node's global `WebSocket` (Node 22.12 or
+The package has no runtime dependencies: the socket is Node's global `WebSocket` (Node 22.19 or
 later) and Helix is called with `fetch`.
 
 ## Quick start

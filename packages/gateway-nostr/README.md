@@ -16,7 +16,7 @@ pnpm add loopzero-gateway loopzero-gateway-nostr
 ```
 
 `nostr-tools` is a dependency of this package and installs with it. The sockets use Node's global
-`WebSocket` (Node 22.12 or later).
+`WebSocket` (Node 22.19 or later).
 
 ## Quick start
 

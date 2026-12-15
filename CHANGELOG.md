@@ -584,6 +584,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **repo:** the oldest supported Node is 22.19, in every manifest and in the hooks and CI. It was 22.12. A package publishes the new floor with its next version.
 - **gateway-raft:** the adapter speaks Raft's agent bridge (`raft agent bridge` with a wake channel
   endpoint, and `raft message send`). The `wakeArgs` and `replyArgs` options, `RAFT_WAKE_ARGS` and
   `parseRaftWake` are removed: they described commands Raft does not have.

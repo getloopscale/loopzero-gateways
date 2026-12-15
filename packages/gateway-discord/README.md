@@ -174,7 +174,7 @@ consumer: `@types/node@26` fails to compile without it and passes with it, and
 that already exists there.
 
 Two alternatives, if you would rather not add the file: pin `@types/node` to `^22`,
-which is what `engines.node: >=22.12.0` here is typechecked against, or set
+which is what `engines.node: >=22.19.0` here is typechecked against, or set
 `skipLibCheck: true` — most scaffolds do, though TypeScript's own default is `false`,
 which is why this is reachable at all.
 
