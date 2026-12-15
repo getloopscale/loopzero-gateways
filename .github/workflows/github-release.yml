@@ -1,0 +1,21 @@
+name: GitHub release
+
+# Publishes the GitHub Release of each version of this repository once npm serves it, with the
+# version's CHANGELOG.md section as notes. A version staged by release.yml becomes installable only
+# after `npm stage approve`, which no workflow sees, so this runs on a schedule and does nothing
+# until npm answers with the version. LoopGTM hears about each release through GitHub's webhook.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release:
+    uses: getloopscale/shared-workflows/.github/workflows/github-release.yml@v1 # zizmor: ignore[unpinned-uses] the shared workflows are called by their release tag
+    permissions:
+      contents: write # create the tag and the release
