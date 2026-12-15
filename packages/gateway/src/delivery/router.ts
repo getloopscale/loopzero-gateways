@@ -15,9 +15,11 @@ import type {
   OutboundButtonRows,
   SendResult,
 } from "../adapter/base.js";
+import type { CardSpec } from "../adapter/card.js";
 import type { PlatformName } from "../types/message-event.js";
 import { attachmentsOf, refuseUnsupportedAttachments } from "./attachments.js";
 import { buttonsOf, refuseUnsupportedButtons } from "./buttons.js";
+import { cardOf, refuseUnsupportedCard } from "./cards.js";
 
 /** Target for an outbound delivery. */
 export interface DeliveryTarget {
@@ -38,6 +40,8 @@ export interface DeliveryRequest extends DeliveryTarget {
   readonly attachments?: ReadonlyArray<OutboundAttachment>;
   /** Rows of buttons under the text; an empty list is left out (issue #4). */
   readonly buttons?: OutboundButtonRows;
+  /** A card to show after the text, which may then be empty (issue #18). */
+  readonly card?: CardSpec;
 }
 
 /**
@@ -52,6 +56,7 @@ export interface DeliveryRequest extends DeliveryTarget {
  *   declare `fileUpload`; a file over the declared limit is refused with `attachment_too_large`.
  * - `send` with buttons refuses with `buttons_unsupported` or `invalid_buttons`, calling no
  *   `sendMessage`, when the adapter's `capabilities.buttons` does not cover them.
+ * - `send` with a card refuses with `cards_unsupported` or `invalid_card` in the same way.
  *
  * @public
  */
@@ -77,10 +82,12 @@ export class DeliveryRouter {
       ...(req.replyTo !== undefined ? { replyTo: req.replyTo } : {}),
       ...attachmentsOf(req.attachments),
       ...buttonsOf(req.buttons),
+      ...cardOf(req.card),
     };
     return (
       refuseUnsupportedAttachments(adapter, outbound) ??
       refuseUnsupportedButtons(adapter, outbound) ??
+      refuseUnsupportedCard(adapter, outbound) ??
       adapter.sendMessage(outbound)
     );
   }

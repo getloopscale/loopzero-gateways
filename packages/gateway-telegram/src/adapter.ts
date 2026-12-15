@@ -19,14 +19,22 @@ import {
   type AdapterCapabilities,
   BasePlatformAdapter,
   type ButtonCapability,
+  type CardCapability,
+  type CardSpec,
   type FileUploadCapability,
   type OutboundMessage,
   type SendResult,
   type StreamingPreviewCapability,
 } from "loopzero-gateway";
 import { parseButtonPress, type TelegramButtonPress } from "./button-press.js";
+import { TELEGRAM_CARDS, telegramCard } from "./cards.js";
 import { type PolicyInput, shouldRespond } from "./group-policy.js";
-import { inlineKeyboardOf, isRefusal, TELEGRAM_BUTTONS } from "./inline-keyboard.js";
+import {
+  type InlineKeyboardMarkup,
+  inlineKeyboardOf,
+  isRefusal,
+  TELEGRAM_BUTTONS,
+} from "./inline-keyboard.js";
 import { buildEvent } from "./parse-inbound.js";
 import { deferDocument } from "./read-document.js";
 import { deferAudioFile, deferVoice } from "./read-voice.js";
@@ -191,6 +199,9 @@ export class TelegramAdapter extends BasePlatformAdapter {
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
     const keyboard = inlineKeyboardOf(out);
     if (isRefusal(keyboard)) return keyboard;
+    const refused = this.refuseCard(out);
+    if (refused !== undefined) return refused;
+    if (out.card != null) return this.sendCard(out, out.card, keyboard);
     if (hasAttachments(out)) return sendPhotos(this.bot.api, out);
     if (out.text.length === 0) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
@@ -226,6 +237,40 @@ export class TelegramAdapter extends BasePlatformAdapter {
       }
     }
     return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
+  }
+
+  /** Telegram shows a card as an HTML message, or as a photo with a caption. */
+  override readonly cardSupport: CardCapability = TELEGRAM_CARDS;
+
+  /** The text first, as a message of its own, then the card with its links and the buttons. */
+  private async sendCard(
+    out: OutboundMessage,
+    card: CardSpec,
+    keyboard: InlineKeyboardMarkup | Record<string, never>,
+  ): Promise<SendResult> {
+    const { card: _card, buttons: _buttons, ...text } = out;
+    if (out.text.length > 0) {
+      const sent = await this.sendMessage(text);
+      if (!sent.ok) return sent;
+    }
+    const chatId = Number(out.channel.id);
+    if (Number.isNaN(chatId)) {
+      return {
+        ok: false,
+        error: { code: "invalid_channel", message: `channel.id "${out.channel.id}" not numeric` },
+      };
+    }
+    const { html, photo } = telegramCard(card);
+    const options = cardOptions(out, card, keyboard);
+    try {
+      const sent =
+        photo === undefined
+          ? await this.bot.api.sendMessage(chatId, html, options)
+          : await this.bot.api.sendPhoto(chatId, photo, { ...options, caption: html });
+      return { ok: true, messageId: String(sent.message_id) };
+    } catch (err) {
+      return mapSendError(err);
+    }
   }
 
   /** Telegram sends each image of `out.attachments` through `sendPhoto` (B-674). */
@@ -268,7 +313,7 @@ export class TelegramAdapter extends BasePlatformAdapter {
    * the same text again as a second message.
    */
   override async editMessage(messageId: string, out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.editText(messageId, out);
+    return refuseAttachments(out) ?? this.refuseCardEdit(out) ?? this.editText(messageId, out);
   }
 
   private async editText(messageId: string, out: OutboundMessage): Promise<SendResult> {
@@ -562,6 +607,27 @@ function normalizeEvent(ctx: Context): TelegramMessageEvent | undefined {
   if (chat === undefined || msg === undefined) return undefined;
 
   return buildEvent(chat, msg, ctx.from, ctx);
+}
+
+/** The keyboard, thread and reply target of the message that shows `card`. */
+function cardOptions(
+  out: OutboundMessage,
+  card: CardSpec,
+  keyboard: InlineKeyboardMarkup | Record<string, never>,
+) {
+  const buttons = "reply_markup" in keyboard ? keyboard.reply_markup.inline_keyboard : [];
+  const rows = [...telegramCard(card).links, ...buttons].map((row) => [...row]);
+  return {
+    parse_mode: "HTML" as const,
+    ...(rows.length > 0 ? { reply_markup: { inline_keyboard: rows } } : {}),
+    ...(out.channel.topicId !== undefined
+      ? { message_thread_id: Number(out.channel.topicId) }
+      : {}),
+    // A text sent first already replies to the message.
+    ...(out.replyTo !== undefined && out.text.length === 0
+      ? { reply_parameters: { message_id: Number(out.replyTo) } }
+      : {}),
+  };
 }
 
 /**

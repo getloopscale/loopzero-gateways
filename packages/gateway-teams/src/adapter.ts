@@ -17,11 +17,15 @@
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type CardCapability,
+  type CardSpec,
+  cardPlainText,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
 } from "loopzero-gateway";
 import { activityFormat } from "./activity-format.js";
+import { TEAMS_CARDS, type TeamsCardAttachment, teamsCard } from "./cards.js";
 import { mapTeamsError } from "./errors.js";
 import { NO_RECIPIENT_WARNING, readBotMention } from "./mention-gate.js";
 import { normalizeTeamsActivity } from "./normalize.js";
@@ -37,7 +41,10 @@ interface TeamsAppLike {
   stop(): Promise<void>;
   send(
     conversationId: string,
-    activity: { type: "message"; text: string } | { type: "typing" },
+    activity:
+      | { type: "message"; text: string }
+      | { type: "message"; summary: string; attachments: TeamsCardAttachment[] }
+      | { type: "typing" },
   ): Promise<{ id: string }>;
   on(name: "activity", cb: (event: unknown) => void | Promise<void>): void;
   on(name: string, cb: (event: unknown) => void | Promise<void>): void;
@@ -259,11 +266,11 @@ export class TeamsAdapter extends BasePlatformAdapter {
   }
 
   async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.sendText(out);
+    return refuseAttachments(out) ?? this.refuseCard(out) ?? this.sendText(out);
   }
 
   private async sendText(out: OutboundMessage): Promise<SendResult> {
-    if (out.text.length === 0) {
+    if (out.text.length === 0 && out.card == null) {
       return {
         ok: false,
         error: { code: "empty_text", message: "Empty text rejected." },
@@ -276,19 +283,48 @@ export class TeamsAdapter extends BasePlatformAdapter {
       };
     }
     const parts = splitForTeams(out.text);
-    if (parts.length === 0) {
+    if (parts.length === 0 && out.card == null) {
       return {
         ok: false,
         error: { code: "empty_text", message: "Text reduced to zero parts after splitting." },
       };
     }
-    let lastActivityId: string | undefined;
+    const sent = await this.sendParts(out, parts);
+    return sent.ok && out.card != null ? this.sendCard(out.channel.id, out.card) : sent;
+  }
+
+  /** One activity per part; the last one's id, or the first failure, after which nothing is sent. */
+  private async sendParts(out: OutboundMessage, parts: readonly string[]): Promise<SendResult> {
+    let last: SendResult = { ok: true };
     for (const part of parts) {
       const sent = await this.sendPartHonouringFormat(out.channel.id, part, out.format);
-      if (sent.ok !== true) return sent;
-      lastActivityId = sent.messageId ?? lastActivityId;
+      if (!sent.ok) return sent;
+      if (sent.messageId !== undefined) last = sent;
     }
-    return lastActivityId !== undefined ? { ok: true, messageId: lastActivityId } : { ok: true };
+    return last;
+  }
+
+  /** Teams shows a card as an Adaptive Card. */
+  override readonly cardSupport: CardCapability = TEAMS_CARDS;
+
+  /** The card, in an activity of its own: Teams gives no promise about text beside an attachment. */
+  private async sendCard(channelId: string, card: CardSpec): Promise<SendResult> {
+    if (this.app === undefined) {
+      return {
+        ok: false,
+        error: { code: "not_connected", message: "TeamsAdapter not connected." },
+      };
+    }
+    try {
+      const sent = await this.app.send(channelId, {
+        type: "message",
+        summary: card.title ?? cardPlainText(card).slice(0, 200),
+        attachments: [teamsCard(card)],
+      });
+      return { ok: true, messageId: sent?.id };
+    } catch (err) {
+      return { ok: false, error: mapTeamsError(err) };
+    }
   }
 
   /** Teams shows a typing activity for a few seconds; the runner renews it while the turn runs. */
@@ -314,7 +350,7 @@ export class TeamsAdapter extends BasePlatformAdapter {
    * not retried as plain text: one request, one answer.
    */
   override async editMessage(messageId: string, out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.editText(messageId, out);
+    return refuseAttachments(out) ?? this.refuseCardEdit(out) ?? this.editText(messageId, out);
   }
 
   private async editText(messageId: string, out: OutboundMessage): Promise<SendResult> {

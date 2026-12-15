@@ -118,6 +118,13 @@ read is bounded at 20 MB (`getFile`'s limit); a failure rejects with `document n
 and never carries the download URL. A document delivered through a webhook carries no `files`,
 for the same reason as a voice note: only the polled path holds the token.
 
+## Cards
+
+Telegram has no cards, so `OutboundMessage.card` goes out as an HTML message after the text: labels in
+bold, a table as monospaced text, and each link as a button of its own row above the message's buttons.
+A card with an image is a photo with a caption of up to 1024 characters. See "Sending cards" in
+`loopzero-gateway`.
+
 ## Buttons and Mini Apps
 
 `OutboundMessage.buttons` goes out as `reply_markup.inline_keyboard`, one keyboard row per row, on

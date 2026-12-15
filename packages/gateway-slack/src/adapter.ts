@@ -36,6 +36,7 @@ export type BoltApp = InstanceType<typeof App>;
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type CardCapability,
   type FileUploadCapability,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
@@ -46,6 +47,7 @@ import {
 } from "loopzero-gateway";
 
 import { hasButtons, refuseSlackButtons, SLACK_BUTTONS } from "./buttons.js";
+import { SLACK_CARDS } from "./cards.js";
 import { mapSlackError } from "./errors.js";
 import {
   type BoltMessageBody,
@@ -71,6 +73,7 @@ import {
   addReaction,
   editPartsRefusal,
   postText,
+  refuseBlockCount,
   type SlackChatClient,
   updateText,
 } from "./web-calls.js";
@@ -248,7 +251,7 @@ export class SlackAdapter extends BasePlatformAdapter {
   }
 
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    const refused = refuseSlackButtons(out);
+    const refused = refuseSlackButtons(out) ?? this.refuseCard(out) ?? refuseBlockCount(out);
     if (refused !== undefined) return refused;
     if (hasAttachments(out) && hasButtons(out)) {
       // A file share carries no blocks, so the buttons would be dropped.
@@ -266,7 +269,7 @@ export class SlackAdapter extends BasePlatformAdapter {
     // call answer `not_connected` here and `empty_text` everywhere else, so a caller branching on
     // the code to separate bad input from an unavailable transport took the wrong branch on exactly
     // one platform (#42).
-    if (out.text.length === 0) {
+    if (out.text.length === 0 && out.card == null) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
     }
     // EC-6: also gate on `connected` — `this.app` is set synchronously before
@@ -338,6 +341,9 @@ export class SlackAdapter extends BasePlatformAdapter {
     }
   }
 
+  /** Slack shows a card as Block Kit blocks. */
+  override readonly cardSupport: CardCapability = SLACK_CARDS;
+
   /** Slack edits a sent message's text through `chat.update`. */
   override readonly supportsEdit = true;
 
@@ -359,7 +365,7 @@ export class SlackAdapter extends BasePlatformAdapter {
    * `chat.update` takes no `mrkdwn` argument, so the text is sent as it is for every format.
    */
   override async editMessage(messageId: string, out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.editText(messageId, out);
+    return refuseAttachments(out) ?? this.refuseCardEdit(out) ?? this.editText(messageId, out);
   }
 
   private async editText(messageId: string, out: OutboundMessage): Promise<SendResult> {

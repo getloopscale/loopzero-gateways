@@ -37,8 +37,10 @@ import {
   type OutboundMessage,
   type SendResult,
 } from "../adapter/base.js";
+import type { CardSpec } from "../adapter/card.js";
 import { attachmentsOf, refuseUnsupportedAttachments } from "../delivery/attachments.js";
 import { buttonsOf, refuseUnsupportedButtons } from "../delivery/buttons.js";
+import { cardOf, refuseUnsupportedCard } from "../delivery/cards.js";
 import {
   ProgressChecklist,
   type ProgressChecklistOptions,
@@ -68,6 +70,11 @@ export interface GatewayContext {
        * cover them (issue #4).
        */
       buttons?: OutboundButtonRows;
+      /**
+       * A card to show after the text, which may then be empty. Refused with `cards_unsupported`
+       * when the adapter shows none, or `invalid_card` when this one cannot be shown (issue #18).
+       */
+      card?: CardSpec;
     },
   ): Promise<SendResult>;
   /**
@@ -855,6 +862,7 @@ export class GatewayRunner {
           ...(opts?.format !== undefined ? { format: opts.format } : {}),
           ...attachmentsOf(opts?.attachments),
           ...buttonsOf(opts?.buttons),
+          ...cardOf(opts?.card),
         }),
       stream: (opts) => {
         // As for `reply`, the receiving adapter answers only for its own platform's events.
@@ -956,6 +964,7 @@ export class GatewayRunner {
         ? { ok: false, error: { code: "no_adapter", message: `no adapter for ${event.platform}` } }
         : (refuseUnsupportedAttachments(target, outbound) ??
           refuseUnsupportedButtons(target, outbound) ??
+          refuseUnsupportedCard(target, outbound) ??
           (await target.sendMessage(outbound)));
     await this.hookExecutor.firePostOutbound({ event, outbound, result });
     return result;

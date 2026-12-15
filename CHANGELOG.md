@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway:** a message can carry a card (`OutboundMessage.card`, `ctx.reply(text, { card })`): a title and sections of text, fields, metric, table, image or link. An adapter declares `capabilities.cards`; elsewhere the runner and the `DeliveryRouter` refuse it with `cards_unsupported`, and one the platform cannot show with `invalid_card`, whose `error.problems` lists why. `cardPlainText` gives the same content as text (#18).
+- **gateway-slack, gateway-teams, gateway-discord, gateway-telegram:** cards are drawn as Block Kit, an Adaptive Card, embeds and HTML (#18).
+- **gateway-agent:** `renderCardTool` lets the model send a card and returns every problem of one that cannot be sent, and `agentFor` receives the handler's context (#18).
 - **gateway:** `DeliveryLedger` records which inbound deliveries were handled, with `claim(key, ttlMs)` and `release(key)`; `createMemoryDeliveryLedger` keeps it in the process (#14).
 - **gateway-agent:** `createTrigger` takes `deliveries`, a ledger shared across restarts and processes, and `deliveryTtlMs` (default 24 hours), so a retried webhook whose id was already claimed answers 200 and does not run (#14).
 - **gateway-raft:** `RaftAdapter` takes `wakes`, a ledger for the 24-hour wake replay window, so a wake Raft retries after a restart is acknowledged as a duplicate (#14).

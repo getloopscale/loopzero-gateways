@@ -128,9 +128,9 @@ export function hasButtons(out: OutboundMessage): boolean {
   return out.buttons != null && out.buttons.length > 0;
 }
 
-/** The blocks of the message part that carries the buttons: its text, then one row per block. */
-export function buttonBlocks(text: string, out: OutboundMessage): SlackBlock[] {
-  const rows = (out.buttons ?? []).map(
+/** One block per row of buttons; none when there are no buttons. */
+export function buttonRows(out: OutboundMessage): SlackBlock[] {
+  return (out.buttons ?? []).map(
     (buttons, row): SlackBlock => ({
       type: "actions",
       elements: buttons.map((button, column): SlackButtonElement => {
@@ -145,8 +145,12 @@ export function buttonBlocks(text: string, out: OutboundMessage): SlackBlock[] {
       }),
     }),
   );
-  const textType = out.format === "markdown" ? "mrkdwn" : "plain_text";
-  return [{ type: "section", text: { type: textType, text } }, ...rows];
+}
+
+/** The message's text as the block above the card or the buttons. */
+export function textBlock(text: string, out: OutboundMessage): SlackBlock {
+  const type = out.format === "markdown" ? "mrkdwn" : "plain_text";
+  return { type: "section", text: { type, text } };
 }
 
 /** A press of a `callback` button, as Slack's `block_actions` payload carries it. */

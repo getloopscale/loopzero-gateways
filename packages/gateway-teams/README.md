@@ -153,6 +153,12 @@ message it drops.
 `requireMention: false` to keep that behaviour.
 
 
+## Cards
+
+`OutboundMessage.card` goes out as an Adaptive Card (schema 1.5) in an activity of its own, after the
+text. Its texts are sent as text runs, which Teams shows as written. See "Sending cards" in
+`loopzero-gateway`.
+
 ## Capabilities
 
 `adapter.capabilities.maxMessageChars` is `8000` (the splitter limit) and `threads` is `false`. See `loopzero-gateway` for the field meanings.

@@ -117,6 +117,26 @@ const runner = new GatewayRunner({
 });
 ```
 
+## `renderCardTool({ reply, name? })`
+
+A tool the model calls to send a card: a title and sections of text, fields, one metric, a table, an
+image or a link button, shown in each platform's own layout. `agentFor` receives the runner's context as
+its second argument, so the tool answers the same conversation:
+
+```ts
+createAgentHandler({
+  agentFor: async (event, context) => {
+    const tools = [renderCardTool({ reply: context.reply })];
+    const agent = await Agent.create({ ...agentOptions, tools });
+    return { agent, release: () => agent.dispose() };
+  },
+});
+```
+
+A card that is malformed or over the platform's limits is not sent. The model gets
+`{ sent: false, problems: [...] }`, with every problem, to fix it and call again. On a platform without
+cards it is told to answer in text. The tool does not mask `secrets` in what the model writes on a card.
+
 ## `gatewayDeliverPort(adapters, options?)` and `parseChannelTarget(spec)`
 
 `gatewayDeliverPort` adapts gateway adapters to the `DeliverPort` of the `loopzero-agents` scheduler. `adapters` is read on every send, so a platform that connects later is reached. The text is masked with `options.secrets`, rendered for the platform and sent to the channel as a group. A failure is `{ ok: false, error: { code } }`: `not_started` (no adapter for the platform), the adapter's refusal code, or `adapter_threw`.

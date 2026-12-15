@@ -53,7 +53,7 @@
   "peerDependencies": {
     "@slack/bolt": "^4.0.0 || ^5.0.0",
     "@slack/web-api": "^7.0.0",
-    "loopzero-gateway": ">=0.2.0 <1.0.0"
+    "loopzero-gateway": ">=0.7.0 <1.0.0"
   },
   "peerDependenciesMeta": {
     "@slack/web-api": {

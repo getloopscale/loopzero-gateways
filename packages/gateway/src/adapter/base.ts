@@ -12,10 +12,12 @@
  */
 
 import { refuseUnsupportedAttachments } from "../delivery/attachments.js";
+import { refuseUnsupportedCard } from "../delivery/cards.js";
 import { reportDiagnostic } from "../diagnostics.js";
 import { channelRendering } from "../text/channel-rendering.js";
 import type { SeenIds } from "../text/seen-ids.js";
 import type { MessageEvent as GatewayMessageEvent, PlatformName } from "../types/message-event.js";
+import type { CardCapability, CardSpec } from "./card.js";
 
 /**
  * An image an outbound message carries: its bytes and their media type (B-674).
@@ -149,6 +151,13 @@ export interface OutboundMessage {
    * dropped in silence. A direct `sendMessage` caller checks `capabilities.buttons` first.
    */
   readonly buttons?: OutboundButtonRows;
+  /**
+   * A card to show after the text, which may then be empty. Rendered only by an adapter that declares
+   * `capabilities.cards`; `GatewayRunner` and `DeliveryRouter` refuse it elsewhere with
+   * `cards_unsupported`, and one over the platform's limits with `invalid_card`, before
+   * `sendMessage`. A direct `sendMessage` caller checks `capabilities.cards` first.
+   */
+  readonly card?: CardSpec;
 }
 
 /**
@@ -161,6 +170,9 @@ export interface OutboundMessage {
  *   used, or not in this kind of channel. Nothing was sent.
  * - `invalid_buttons`: the rows are malformed (an empty row, a blank label, an unknown kind) or
  *   over a limit the adapter declares. Nothing was sent.
+ * - `cards_unsupported`: the adapter does not show cards. Nothing was sent.
+ * - `invalid_card`: the card is malformed, over a limit of the platform, or sent with attachments;
+ *   `error.problems` lists why. Nothing was sent.
  * - `invalid_attachment`: an attachment is malformed (no bytes, no file name, not an object).
  * - `attachment_too_large`: an attachment is over the platform's limit; for a file, the limit is
  *   `capabilities.files.maxBytes`. Nothing was sent.
@@ -179,6 +191,8 @@ export type SendErrorCode =
   | "attachments_unsupported"
   | "buttons_unsupported"
   | "invalid_buttons"
+  | "cards_unsupported"
+  | "invalid_card"
   | "invalid_attachment"
   | "attachment_too_large"
   | "rate_limit"
@@ -198,6 +212,8 @@ export interface SendError {
   readonly retryAfterMs?: number;
   /** The platform's own code, kept for logs. */
   readonly platformCode?: string;
+  /** Every problem of an `invalid_card`, so whoever wrote the card can fix them all at once. */
+  readonly problems?: readonly string[];
 }
 
 /**
@@ -276,6 +292,8 @@ export interface AdapterCapabilities {
   readonly files?: FileUploadCapability;
   /** Present when the adapter renders buttons under a message: which kinds, and how many. */
   readonly buttons?: ButtonCapability;
+  /** Present when the adapter shows cards: what it cannot show of a given one. */
+  readonly cards?: CardCapability;
   readonly typing: boolean;
   readonly reactions: boolean;
   readonly threads: boolean;
@@ -444,6 +462,21 @@ export abstract class BasePlatformAdapter {
   }
 
   /**
+   * The refusal of `out.card`, or `undefined` when there is none or it can be sent. An adapter that
+   * declares {@link cardSupport} calls it first in `sendMessage`.
+   */
+  protected refuseCard(out: OutboundMessage): SendResult | undefined {
+    return refuseUnsupportedCard(this, out);
+  }
+
+  /** `cards_unsupported` when an edit carries a card: an edit replaces text only. */
+  protected refuseCardEdit(out: OutboundMessage): SendResult | undefined {
+    if (out.card == null) return undefined;
+    const message = `${this.platform} adapter cannot put a card in an edit`;
+    return { ok: false, error: { code: "cards_unsupported", message } };
+  }
+
+  /**
    * The local checks every text-only `sendMessage` makes before a request, in this order:
    * `empty_text`, `not_connected`, then `invalid_channel` when `channel.valid` rejects the id.
    * Returns the refusal, or `undefined` when the message may be sent.
@@ -516,6 +549,7 @@ export abstract class BasePlatformAdapter {
       threads: false,
       ...(files !== undefined ? { files } : {}),
       ...(this.buttonSupport !== undefined ? { buttons: this.buttonSupport } : {}),
+      ...(this.cardSupport !== undefined ? { cards: this.cardSupport } : {}),
       ...(preview !== undefined ? { streamingPreview: preview } : {}),
     };
   }
@@ -533,6 +567,12 @@ export abstract class BasePlatformAdapter {
    * none; reported as `capabilities.buttons`. Set at construction, never changed by `connect()`.
    */
   readonly buttonSupport: ButtonCapability | undefined = undefined;
+
+  /**
+   * How {@link sendMessage} shows `out.card`, or `undefined` when it shows none; reported as
+   * `capabilities.cards`. Set at construction, never changed by `connect()`.
+   */
+  readonly cardSupport: CardCapability | undefined = undefined;
 
   /**
    * How this adapter previews a streamed reply, or `undefined` when it does not. Only an adapter

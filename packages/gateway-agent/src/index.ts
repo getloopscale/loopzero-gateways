@@ -38,6 +38,7 @@ export {
   payloadTemplate,
 } from "./payload-template.js";
 export { type ProgressOverrides, progressFor } from "./progress.js";
+export { type RenderCardToolOptions, renderCardTool } from "./render-card-tool.js";
 export {
   type AgentTextResult,
   runAgentText,

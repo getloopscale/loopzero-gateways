@@ -93,6 +93,13 @@ rest), with name, media type and size. `read()` downloads the attachment's signe
 `cdn.discordapp.com` or `media.discordapp.net`, bounded at 20 MiB for an image and 100 MiB for
 another file. Files need `loopzero-gateway` 0.2.0.
 
+## Cards
+
+`OutboundMessage.card` goes out as embeds on the last message of the text, with a table in a code block
+and each link as a button. Discord always shows an embed's description, fields and image in that order, so
+a card that mixes them differently takes more than one embed. `sendAs` refuses a card, since a persona's
+webhook shows no link buttons. See "Sending cards" in `loopzero-gateway`.
+
 ## Several personas, threads and "Add to Discord"
 
 An app whose bot speaks as several teammates posts each message under that teammate's name and

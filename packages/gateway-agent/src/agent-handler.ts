@@ -73,8 +73,12 @@ export interface RunningTurn {
  * @public
  */
 export interface AgentHandlerOptions {
-  /** The agent for this event's session (e.g. from SessionRouter + the SDK registry). */
-  agentFor(event: MessageEvent): Promise<AgentLease>;
+  /**
+   * The agent for this event's session (e.g. from SessionRouter + the SDK registry). `context` is the
+   * one the runner gave the handler, for a tool that answers the conversation itself, such as
+   * `renderCardTool({ reply: context.reply })`.
+   */
+  agentFor(event: MessageEvent, context: GatewayContext): Promise<AgentLease>;
   /** Prompt from the event. Default: event.text. */
   prompt?(event: MessageEvent): string;
   /**
@@ -456,7 +460,7 @@ export function createAgentHandler(options: AgentHandlerOptions): GatewayHandler
     let lease: AgentLease | undefined;
     let outcome: HandlerResult;
     try {
-      lease = await options.agentFor(event);
+      lease = await options.agentFor(event, ctx);
       outcome = await answer(options, event, ctx, lease.agent);
     } catch (error) {
       outcome = failureOf(error);

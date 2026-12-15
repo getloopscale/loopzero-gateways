@@ -11,6 +11,7 @@
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type CardCapability,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
@@ -19,6 +20,7 @@ import {
 } from "loopzero-gateway";
 
 import { refuseSlackButtons, SLACK_BUTTONS } from "./buttons.js";
+import { SLACK_CARDS } from "./cards.js";
 import { type BoltMessageBody, normalizeSlackEvent } from "./normalize.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { SLACK_MAX_TEXT, splitForSlack } from "./split.js";
@@ -26,6 +28,7 @@ import {
   addReaction,
   editPartsRefusal,
   postText,
+  refuseBlockCount,
   type SlackChatClient,
   type SlackPersona,
   updateText,
@@ -123,6 +126,9 @@ export class SlackWorkspaceAdapter extends BasePlatformAdapter {
 
   readonly platform = "slack" as const;
 
+  /** Slack shows a card as Block Kit blocks. */
+  override readonly cardSupport: CardCapability = SLACK_CARDS;
+
   /** Slack edits a sent message's text through `chat.update`. */
   override readonly supportsEdit = true;
 
@@ -186,9 +192,13 @@ export class SlackWorkspaceAdapter extends BasePlatformAdapter {
   }
 
   private async send(out: OutboundMessage, persona?: SlackPersona): Promise<SendResult> {
-    const refused = refuseAttachments(out) ?? refuseSlackButtons(out);
+    const refused =
+      refuseAttachments(out) ??
+      refuseSlackButtons(out) ??
+      this.refuseCard(out) ??
+      refuseBlockCount(out);
     if (refused !== undefined) return refused;
-    if (out.text.length === 0) {
+    if (out.text.length === 0 && out.card == null) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
     }
     return postText(await this.web(), out, persona);
@@ -196,7 +206,7 @@ export class SlackWorkspaceAdapter extends BasePlatformAdapter {
 
   /** Replaces the text of a message this app sent; a text of more than one part is refused. */
   override async editMessage(messageId: string, out: OutboundMessage): Promise<SendResult> {
-    const refused = refuseAttachments(out);
+    const refused = refuseAttachments(out) ?? this.refuseCardEdit(out);
     if (refused !== undefined) return refused;
     if (out.text.length === 0) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };

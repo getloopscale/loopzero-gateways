@@ -19,6 +19,12 @@ export {
   type StreamingPreviewCapability,
 } from "./adapter/base.js";
 export type {
+  CardCapability,
+  CardField,
+  CardSection,
+  CardSpec,
+} from "./adapter/card.js";
+export type {
   JsonRpcChild,
   RpcNotification,
   RpcOutcome,
@@ -86,6 +92,7 @@ export {
   refuseUnsupportedAttachments,
 } from "./delivery/attachments.js";
 export { refuseUnsupportedButtons } from "./delivery/buttons.js";
+export { cardSpecProblems, refuseUnsupportedCard } from "./delivery/cards.js";
 export {
   createMemoryDeliveryLedger,
   type DeliveryLedger,
@@ -210,6 +217,7 @@ export {
   type ScopedStrategyOptions,
   scopedStrategy,
 } from "./session/scoped-strategy.js";
+export { cardPlainText, cardTableText, metricText } from "./text/card-text.js";
 // Text
 export { type ChannelRendering, channelRendering } from "./text/channel-rendering.js";
 export {

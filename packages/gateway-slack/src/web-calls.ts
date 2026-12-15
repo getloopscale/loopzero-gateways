@@ -6,8 +6,15 @@
  * @internal
  */
 
-import type { OutboundMessage, SendResult } from "loopzero-gateway";
-import { buttonBlocks, hasButtons, SLACK_MAX_SECTION_TEXT, type SlackBlock } from "./buttons.js";
+import { cardPlainText, type OutboundMessage, type SendResult } from "loopzero-gateway";
+import {
+  buttonRows,
+  hasButtons,
+  SLACK_MAX_SECTION_TEXT,
+  type SlackBlock,
+  textBlock,
+} from "./buttons.js";
+import { cardBlocks, SLACK_MAX_BLOCKS, type SlackCardBlock } from "./cards.js";
 import { mapSlackError } from "./errors.js";
 import { splitForSlack } from "./split.js";
 
@@ -21,7 +28,7 @@ export interface SlackChatClient {
       mrkdwn?: boolean;
       username?: string;
       icon_url?: string;
-      blocks?: readonly SlackBlock[];
+      blocks?: ReadonlyArray<SlackBlock | SlackCardBlock>;
     }): Promise<{ ts?: string }>;
     update(args: { channel: string; ts: string; text: string }): Promise<unknown>;
   };
@@ -87,7 +94,7 @@ export async function postText(
     try {
       const resp = await client.chat.postMessage({
         ...postTarget(out, persona),
-        text: chunk,
+        text: chunk === "" ? fallbackText(out) : chunk,
         ...blocks,
       });
       if (typeof resp.ts === "string") lastId = resp.ts;
@@ -98,16 +105,41 @@ export async function postText(
   return { ok: true, ...(lastId !== undefined ? { messageId: lastId } : {}) };
 }
 
-/** The text's parts; a part carrying buttons is a section block, shorter than a message. */
+/** The text's parts; a part shown as a section block, over a card or buttons, is shorter than a message. */
 function partsOf(out: OutboundMessage): string[] {
-  return hasButtons(out)
+  if (out.text.length === 0) return [""];
+  return hasButtons(out) || out.card != null
     ? splitForSlack(out.text, SLACK_MAX_SECTION_TEXT)
     : splitForSlack(out.text);
 }
 
-/** The blocks of the last part: its text and the buttons under it, when there are buttons. */
-function lastPartBlocks(chunk: string, out: OutboundMessage): { blocks?: SlackBlock[] } {
-  return hasButtons(out) ? { blocks: buttonBlocks(chunk, out) } : {};
+/** What a notification shows for a card sent with no text: the card as text, cut to one part. */
+function fallbackText(out: OutboundMessage): string {
+  return out.card != null ? cardPlainText(out.card).slice(0, SLACK_MAX_SECTION_TEXT) : "";
+}
+
+/** The blocks of the last part: its text, the card and the buttons, when there is a card or buttons. */
+function lastPartBlocks(
+  chunk: string,
+  out: OutboundMessage,
+): { blocks?: Array<SlackBlock | SlackCardBlock> } {
+  if (!hasButtons(out) && out.card == null) return {};
+  return {
+    blocks: [
+      ...(chunk !== "" ? [textBlock(chunk, out)] : []),
+      ...(out.card != null ? cardBlocks(out.card) : []),
+      ...buttonRows(out),
+    ],
+  };
+}
+
+/** `invalid_card` when the card and the button rows together are over one message's blocks. */
+export function refuseBlockCount(out: OutboundMessage): SendResult | undefined {
+  if (out.card == null) return undefined;
+  const count = (lastPartBlocks(out.text, out).blocks ?? []).length;
+  if (count <= SLACK_MAX_BLOCKS) return undefined;
+  const message = `the card and the buttons take ${count} blocks, over Slack's limit of ${SLACK_MAX_BLOCKS}`;
+  return { ok: false, error: { code: "invalid_card", message, problems: [message] } };
 }
 
 /** Where a part goes and how it is signed: everything `chat.postMessage` takes but the text. */
@@ -115,7 +147,7 @@ function postTarget(out: OutboundMessage, persona: SlackPersona | undefined) {
   return {
     channel: out.channel.id,
     ...(out.channel.topicId !== undefined ? { thread_ts: out.channel.topicId } : {}),
-    // D281: plain | markdown only; Block Kit deferred to v1.x.
+    // D281: plain | markdown only.
     ...(out.format === "markdown" ? { mrkdwn: true } : {}),
     ...(persona !== undefined ? { username: persona.username } : {}),
     ...(persona?.iconUrl !== undefined ? { icon_url: persona.iconUrl } : {}),

@@ -244,6 +244,41 @@ An inbound event may carry `files`, a list of `InboundFile` shaped like `Inbound
 platform sent as a document rather than as a photo or a voice note. Nothing is downloaded until
 `read()` is called. Telegram (polled messages), Slack, Discord, Mattermost and Matrix fill it.
 
+## Sending cards
+
+`ctx.reply` and `DeliveryRouter.send` take an optional `card`, one description that each platform draws
+in its own layout. The text goes before it and may be empty.
+
+```ts
+import type { CardSpec } from "loopzero-gateway";
+
+const card: CardSpec = {
+  title: "Sales this week",
+  sections: [
+    { kind: "metric", label: "Orders", value: "42", change: "+12%" },
+    { kind: "table", columns: ["Region", "Total"], rows: [["North", "30"], ["South", "12"]] },
+    { kind: "link", label: "Open the report", url: "https://shop.example/report" },
+  ],
+};
+const sent = await ctx.reply("", { card });
+if (sent.error?.code === "cards_unsupported") await ctx.reply(cardPlainText(card));
+```
+
+A section is `text`, `fields`, `metric`, `table`, `image` or `link`. Every string is plain text: an
+adapter escapes what its platform reads as markup.
+
+| Platform | A card becomes | Limits checked before sending |
+| --- | --- | --- |
+| Slack | Block Kit blocks, with a `table` block | 100 rows with the header, 20 columns, 10000 characters in tables, 50 blocks |
+| Teams | an Adaptive Card in a message of its own | 80 KB, 20 columns, 6 links |
+| Discord | embeds, a table in a code block, links as buttons | 6000 characters, 10 embeds, 25 links |
+| Telegram | an HTML message, a table in `<pre>`, links as buttons | 4096 characters, or 1024 and one image when there is an image |
+
+An adapter that shows cards declares `capabilities.cards`, whose `problems(card)` lists what it cannot
+show. The runner and the router refuse a card elsewhere as `cards_unsupported`, and one that is
+malformed, over a limit or sent with attachments as `invalid_card`, with the list in
+`error.problems`. Nothing is sent either way. An edit does not take a card.
+
 ## Sending buttons
 
 `ctx.reply` and `DeliveryRouter.send` take an optional `buttons` field: rows of

@@ -108,6 +108,12 @@ needs `files:read`, and only from `files.slack.com`; a read is bounded at 20 MiB
 100 MiB for another file. A Slack Connect file that arrives as `file_access: "check_file_info"`,
 with no URL, is left out. Files need `loopzero-gateway` 0.2.0.
 
+## Cards
+
+`OutboundMessage.card` goes out as Block Kit blocks after the text: `header`, `section`, `table`, `image`
+and `actions`. Buttons go under the card, and the two together may take 50 blocks. A card over a Slack
+limit is refused as `invalid_card` before any request. See "Sending cards" in `loopzero-gateway`.
+
 ## Buttons
 
 `OutboundMessage.buttons` shows under the message as Block Kit `actions`, one block per row, with
@@ -197,7 +203,7 @@ as a boolean or `"true"`/`"false"`. Any other shape throws `GatewayConfiguration
 
 - **Socket Mode only** (D268) — HTTP webhook deferred to v1.x (D269).
 - **`requireMention: true` default for channels** (D285) — prevents cost explosion. Opt out with `requireMention: false`.
-- **Block Kit for buttons only** (D281), **no modals** (D282) — escape hatch via `adapter.getApp()` for advanced use.
+- **Block Kit for cards and buttons only** (D281), **no modals** (D282); the escape hatch is via `adapter.getApp()` for advanced use.
 - **Tool-aware send** — text only, max 4000 chars per chunk (D272). Multi-chunk responses preserve thread.
 
 ## License

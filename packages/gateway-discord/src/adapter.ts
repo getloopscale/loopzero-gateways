@@ -26,11 +26,13 @@ import type { DiscordMessageEvent, MessageEvent as GatewayMessageEvent } from "l
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type CardCapability,
   type FileUploadCapability,
   type OutboundMessage,
   type SendResult,
   type StreamingPreviewCapability,
 } from "loopzero-gateway";
+import { DISCORD_CARDS, type DiscordCard, discordCard } from "./cards.js";
 import {
   type ChannelWebhook,
   type DiscordPersona,
@@ -172,8 +174,13 @@ export class DiscordAdapter extends BasePlatformAdapter {
   }
 
   override async sendMessage(out: OutboundMessage): Promise<SendResult> {
+    const refused = this.refuseCard(out);
+    if (refused !== undefined) return refused;
     return hasAttachments(out) ? this.sendFiles(out) : this.sendText(out);
   }
+
+  /** Discord shows a card as embeds, with its links as buttons. */
+  override readonly cardSupport: CardCapability = DISCORD_CARDS;
 
   /** Discord sends images, audio clips and files as multipart attachments of a message. */
   override readonly supportsAttachments = true;
@@ -184,12 +191,13 @@ export class DiscordAdapter extends BasePlatformAdapter {
   override readonly fileUpload: FileUploadCapability = DISCORD_FILE_UPLOAD;
 
   private async sendText(out: OutboundMessage): Promise<SendResult> {
-    if (out.text.length === 0) {
+    if (out.text.length === 0 && out.card == null) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
     }
     const sendable = await this.sendableChannel(out.channel.id);
     if ("ok" in sendable) return sendable;
-    return this.post(sendable, out, renderMessages(out), []);
+    const chunks = out.text.length === 0 ? [undefined] : renderMessages(out);
+    return this.post(sendable, out, chunks, out.card != null ? discordCard(out.card) : {});
   }
 
   /**
@@ -204,7 +212,7 @@ export class DiscordAdapter extends BasePlatformAdapter {
     const sendable = await this.sendableChannel(out.channel.id);
     if ("ok" in sendable) return sendable;
     const chunks = out.text.length === 0 ? [undefined] : renderMessages(out);
-    return this.post(sendable, out, chunks, files);
+    return this.post(sendable, out, chunks, { files });
   }
 
   /** The channel `id` names when it can be sent to, or the refusal. */
@@ -231,17 +239,17 @@ export class DiscordAdapter extends BasePlatformAdapter {
     return sendable;
   }
 
-  /** One message per chunk, the files on the last; the reply target on the first. */
+  /** One message per chunk, the files or the card on the last; the reply target on the first. */
   private async post(
     sendable: SendableChannel,
     out: OutboundMessage,
     chunks: ReadonlyArray<string | undefined>,
-    files: readonly DiscordFilePayload[],
+    extra: MessageExtra,
   ): Promise<SendResult> {
     let lastId: string | undefined;
     for (const [index, chunk] of chunks.entries()) {
       const reply = index === 0 ? out.replyTo : undefined;
-      const attached = index === chunks.length - 1 ? files : [];
+      const attached = index === chunks.length - 1 ? extra : {};
       try {
         const msg = await sendable.send(messageInput(chunk, reply, attached));
         lastId = msg.id;
@@ -261,7 +269,7 @@ export class DiscordAdapter extends BasePlatformAdapter {
    * attachments are refused.
    */
   async sendAs(persona: DiscordPersona, out: OutboundMessage): Promise<SendResult> {
-    const refused = refuseAttachments(out);
+    const refused = refuseAttachments(out) ?? refusePersonaCard(out);
     if (refused !== undefined) return refused;
     if (out.text.length === 0) {
       return { ok: false, error: { code: "empty_text", message: "text is empty" } };
@@ -373,7 +381,7 @@ export class DiscordAdapter extends BasePlatformAdapter {
    * deliver as more than one message is refused as `edit_too_long` with no request.
    */
   override async editMessage(messageId: string, out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.editText(messageId, out);
+    return refuseAttachments(out) ?? this.refuseCardEdit(out) ?? this.editText(messageId, out);
   }
 
   private async editText(messageId: string, out: OutboundMessage): Promise<SendResult> {
@@ -535,13 +543,27 @@ export class DiscordAdapter extends BasePlatformAdapter {
 function messageInput(
   content: string | undefined,
   replyTo: string | undefined,
-  files: readonly DiscordFilePayload[],
+  extra: MessageExtra,
 ): Parameters<SendableChannel["send"]>[0] {
   return {
     ...(content !== undefined ? { content } : {}),
     ...(replyTo !== undefined ? { reply: { messageReference: replyTo } } : {}),
-    ...(files.length > 0 ? { files: [...files] } : {}),
+    ...(extra.files !== undefined && extra.files.length > 0 ? { files: [...extra.files] } : {}),
+    ...(extra.embeds !== undefined && extra.embeds.length > 0 ? { embeds: extra.embeds } : {}),
+    ...(extra.components !== undefined && extra.components.length > 0
+      ? { components: extra.components }
+      : {}),
   };
+}
+
+/** What goes with the last message of a text: its files, or the embeds and buttons of its card. */
+type MessageExtra = Partial<DiscordCard> & { readonly files?: readonly DiscordFilePayload[] };
+
+/** A persona's webhook shows embeds but no link buttons, so a card is refused there. */
+function refusePersonaCard(out: OutboundMessage): SendResult | undefined {
+  if (out.card == null) return undefined;
+  const message = "discord adapter cannot send a card as a persona";
+  return { ok: false, error: { code: "cards_unsupported", message } };
 }
 
 /** The answer of `startThread`: the new thread's id, or why there is none. */
