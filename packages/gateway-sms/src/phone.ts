@@ -44,3 +44,26 @@ export function normalizeE164(input: string, defaultCountry?: string): string {
   }
   return parsed.format("E.164");
 }
+
+/**
+ * Normalize a number a provider sent in international format, with or without the leading `+`.
+ *
+ * Plivo and Vonage post `14155550101` for `+14155550101`. Those digits already carry the country
+ * code, so `defaultCountry` must not be applied: read as national, they would gain a second country
+ * code (`+4914155550101` with `DE`) or be refused (`442079460018` with `US`).
+ *
+ * Throws the same `ConfigurationError` as {@link normalizeE164} on empty or invalid input.
+ */
+export function normalizeInternationalE164(input: string): string {
+  if (input.length === 0 || input.startsWith("+")) return normalizeE164(input);
+  try {
+    return normalizeE164(`+${input}`);
+  } catch {
+    // Report the number as the provider sent it, not with the `+` added here.
+    throw new ConfigurationError({
+      code: "invalid_phone_number",
+      message: `gateway-sms: invalid phone number ${JSON.stringify(input)}`,
+      detail: input,
+    });
+  }
+}
