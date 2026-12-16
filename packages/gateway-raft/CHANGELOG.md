@@ -1,5 +1,11 @@
 # loopzero-gateway-raft
 
+## 0.5.0
+
+### Minor Changes
+
+- 83cf114: The oldest supported Node is 22.19. It was 22.12.
+
 ## 0.4.0
 
 ### Minor Changes
