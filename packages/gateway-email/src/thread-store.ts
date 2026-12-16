@@ -39,7 +39,7 @@ export class ThreadStore {
   recordFromInbound(event: EmailMessageEvent): void {
     const ctx: ThreadContext = {
       subject: event.email.subject,
-      references: event.email.references ?? [],
+      references: event.email.references ?? referencesFromInReplyTo(event.email.inReplyTo),
       lastMessageId: event.email.messageId,
     };
     // FIFO eviction.
@@ -62,4 +62,14 @@ export class ThreadStore {
   clear(): void {
     this.map.clear();
   }
+}
+
+/**
+ * RFC 5322 section 3.6.4: a parent with no References but a single In-Reply-To id contributes that
+ * id, so the reply still points at the start of the conversation. With more than one id, the RFC
+ * builds References from the parent's Message-ID alone.
+ */
+function referencesFromInReplyTo(inReplyTo: string | undefined): readonly string[] {
+  if (inReplyTo === undefined || /\s/.test(inReplyTo)) return [];
+  return [inReplyTo];
 }
