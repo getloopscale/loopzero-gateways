@@ -80,7 +80,8 @@ export class VonageBackend implements SMSBackend {
       from: normalizeInternationalE164(payload.msisdn ?? payload.from ?? ""),
       to: normalizeInternationalE164(payload.to ?? ""),
       body: payload.text ?? "",
-      messageId: payload.messageId ?? payload["message-id"] ?? "",
+      // The SMS API names the id `messageId`; the Messages API names it `message_uuid`.
+      messageId: payload.messageId ?? payload["message-id"] ?? payload.message_uuid ?? "",
       receivedAt: Date.now(),
       raw: payload,
     };
