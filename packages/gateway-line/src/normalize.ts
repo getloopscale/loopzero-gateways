@@ -49,7 +49,7 @@ export function lineEventToMessageEvent(
   const channelType = mapSourceType(sourceType);
 
   const mentionees: string[] = [];
-  for (const m of event.message.mentionees ?? []) {
+  for (const m of event.message.mention?.mentionees ?? []) {
     if (m.userId !== undefined && m.userId.length > 0) mentionees.push(m.userId);
   }
 

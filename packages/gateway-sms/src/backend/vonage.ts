@@ -3,8 +3,7 @@
  *
  * - SDK: `@vonage/server-sdk` (peer-dep, optional).
  * - Signature: `Authorization: Bearer <JWT>` signed with the Signature
- *   Secret (NOT the API secret). The SDK exposes `Auth.verifySignature`
- *   for this purpose.
+ *   Secret (NOT the API secret); see `vonage-jwt.ts`.
  *
  * @internal
  */
@@ -14,6 +13,7 @@ import type { SignatureContext, SMSBackend, SMSInbound } from "../backend-types.
 import { BackendNotInstalledError } from "../errors.js";
 import { normalizeE164 } from "../phone.js";
 import type { VonageOptions } from "../types.js";
+import { isSignedWebhook } from "./vonage-jwt.js";
 
 interface VonageSmsClient {
   send(args: { to: string; from: string; text: string }): Promise<{
@@ -31,9 +31,6 @@ interface VonageModule {
     apiSecret: string;
     signatureSecret?: string;
   }) => VonageInstance;
-  Auth?: {
-    verifySignature?: (token: string, secret: string) => boolean;
-  };
 }
 
 async function loadVonage(): Promise<VonageModule> {
@@ -48,15 +45,14 @@ async function loadVonage(): Promise<VonageModule> {
 
 export class VonageBackend implements SMSBackend {
   readonly kind = "vonage" as const;
-  private mod: VonageModule | undefined;
   private vonage: VonageInstance | undefined;
 
   constructor(private readonly opts: VonageOptions) {}
 
   async connect(): Promise<boolean> {
     if (this.vonage !== undefined) return true;
-    this.mod = await loadVonage();
-    this.vonage = new this.mod.Vonage({
+    const { Vonage } = await loadVonage();
+    this.vonage = new Vonage({
       apiKey: this.opts.apiKey,
       apiSecret: this.opts.apiSecret,
       signatureSecret: this.opts.signatureSecret,
@@ -69,18 +65,8 @@ export class VonageBackend implements SMSBackend {
   }
 
   verifySignature(ctx: SignatureContext): boolean {
-    const auth = ctx.headers.authorization;
-    if (auth === undefined) return false;
-    const m = auth.match(/^Bearer\s+(.+)$/i);
-    if (m === null) return false;
-    const token = m[1] ?? "";
-    if (token.length === 0) return false;
-    if (this.mod?.Auth?.verifySignature === undefined) return false;
-    try {
-      return this.mod.Auth.verifySignature(token, this.opts.signatureSecret);
-    } catch {
-      return false;
-    }
+    const token = ctx.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    return token !== undefined && isSignedWebhook(token, this.opts.signatureSecret, ctx.rawBody);
   }
 
   parseInbound(ctx: SignatureContext): SMSInbound {

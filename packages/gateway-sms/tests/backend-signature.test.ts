@@ -1,5 +1,5 @@
 /**
- * Signature verification for the three SMS backends — the inbound webhook auth
+ * Signature verification for the Twilio and Plivo backends — the inbound webhook auth
  * boundary.
  *
  * This file exists because that boundary had NO test. No test imported
@@ -16,8 +16,8 @@
  *
  * Each provider SDK is mocked, because the assertion here is about THIS code:
  * that the right credential reaches the verifier, that a missing header is a
- * refusal rather than a pass, and that failure modes fail closed. The SDKs have
- * their own tests for the cryptography.
+ * refusal rather than a pass, and that failure modes fail closed. What each
+ * provider really signs is in `signed-callbacks.test.ts`.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,7 +26,6 @@ import type { SignatureContext } from "../src/backend-types.js";
 
 const validateRequest = vi.fn();
 const validateV3Signature = vi.fn();
-const vonageVerifySignature = vi.fn();
 
 vi.mock("twilio", () => {
   const factory = Object.assign(() => ({ messages: { create: vi.fn() } }), { validateRequest });
@@ -40,16 +39,8 @@ vi.mock("plivo", () => ({
   },
 }));
 
-vi.mock("@vonage/server-sdk", () => ({
-  Auth: { verifySignature: vonageVerifySignature },
-  Vonage: class {
-    sms = { send: vi.fn() };
-  },
-}));
-
 const { TwilioBackend } = await import("../src/backend/twilio.js");
 const { PlivoBackend } = await import("../src/backend/plivo.js");
-const { VonageBackend } = await import("../src/backend/vonage.js");
 
 function ctx(overrides: Partial<SignatureContext> = {}): SignatureContext {
   return {
@@ -63,7 +54,6 @@ function ctx(overrides: Partial<SignatureContext> = {}): SignatureContext {
 beforeEach(() => {
   validateRequest.mockReset();
   validateV3Signature.mockReset();
-  vonageVerifySignature.mockReset();
 });
 
 describe("TwilioBackend.verifySignature", () => {
@@ -199,66 +189,6 @@ describe("PlivoBackend.verifySignature", () => {
         ctx({ headers: { "x-plivo-signature-v3": "s", "x-plivo-signature-v3-nonce": "n" } }),
       ),
     ).toBe(false);
-  });
-});
-
-describe("VonageBackend.verifySignature", () => {
-  async function connected() {
-    const backend = new VonageBackend({
-      backend: "vonage",
-      publicUrl: "https://example.test/sms/inbound",
-      apiKey: "key",
-      apiSecret: "secret",
-      signatureSecret: "sig-secret-1",
-      fromNumber: "LoopZero",
-    });
-    await backend.connect();
-    return backend;
-  }
-
-  it("refuses when the Authorization header is absent", async () => {
-    const backend = await connected();
-    expect(backend.verifySignature(ctx())).toBe(false);
-    expect(vonageVerifySignature).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["not a bearer scheme", "Basic abc123"],
-    ["bearer with an empty token", "Bearer "],
-  ])("refuses when the header is %s", async (_label, authorization) => {
-    const backend = await connected();
-    expect(backend.verifySignature(ctx({ headers: { authorization } }))).toBe(false);
-    expect(vonageVerifySignature).not.toHaveBeenCalled();
-  });
-
-  it("verifies the JWT against the SIGNATURE secret, not the API secret", async () => {
-    // Vonage signs with the Signature Secret; verifying against the API secret
-    // would reject every genuine callback, or worse, accept on a shared value.
-    const backend = await connected();
-    vonageVerifySignature.mockReturnValue(true);
-
-    const ok = backend.verifySignature(ctx({ headers: { authorization: "Bearer jwt.abc.def" } }));
-
-    expect(ok).toBe(true);
-    const [token, secret] = vonageVerifySignature.mock.calls[0] as string[];
-    expect(token).toBe("jwt.abc.def");
-    expect(secret).toBe("sig-secret-1");
-  });
-
-  it("accepts the scheme case-insensitively, as HTTP requires", async () => {
-    const backend = await connected();
-    vonageVerifySignature.mockReturnValue(true);
-    expect(backend.verifySignature(ctx({ headers: { authorization: "bearer jwt.abc" } }))).toBe(
-      true,
-    );
-  });
-
-  it("fails closed when the verifier throws", async () => {
-    const backend = await connected();
-    vonageVerifySignature.mockImplementation(() => {
-      throw new Error("expired");
-    });
-    expect(backend.verifySignature(ctx({ headers: { authorization: "Bearer jwt" } }))).toBe(false);
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { TelegramAdapter } from "../src/adapter.js";
+import { parseInbound } from "../src/parse-inbound.js";
 
 function make(inbound?: "polling" | "webhook") {
   const adapter = new TelegramAdapter({ token: "fake:token", ...(inbound ? { inbound } : {}) });
@@ -40,5 +41,35 @@ describe("TelegramAdapter inbound mode", () => {
     const { adapter, init } = make("webhook");
     init.mockRejectedValue(new Error("bad"));
     expect(await adapter.connect()).toBe(false);
+  });
+
+  it.each([
+    [["1", "9"], ["1"]],
+    [undefined, ["1", "2"]],
+  ])("webhook: allowedUsers %j lets %j through, and never another bot", async (allowed, heard) => {
+    const adapter = new TelegramAdapter({
+      token: "fake:token",
+      inbound: "webhook",
+      ...(allowed === undefined ? {} : { allowedUsers: allowed }),
+    });
+    const seen: string[] = [];
+    adapter.onInbound(async (event) => void seen.push(event.sender.id));
+
+    for (const id of [1, 2, 9]) {
+      const event = parseInbound({
+        update_id: id,
+        message: {
+          message_id: id,
+          date: 1,
+          chat: { id: -10, type: "group", title: "T" },
+          from: { id, is_bot: id === 9, first_name: "T" },
+          text: "hi",
+        },
+      });
+      if (event === null) throw new Error("not parsed");
+      expect(await adapter.deliver(event)).toBe("ok");
+    }
+
+    expect(seen).toEqual(heard);
   });
 });

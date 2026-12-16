@@ -59,7 +59,7 @@ export interface TelegramAdapterOptions {
    * @issued-at BotFather, in Telegram itself, when the bot is created or its token regenerated.
    */
   readonly token: string;
-  /** Optional allow-list filter applied at the adapter level. */
+  /** User ids the bot listens to, by polling and by webhook. Empty or absent: everyone. */
   readonly allowedUsers?: ReadonlyArray<string>;
   /**
    * How updates arrive. `"polling"` (default) pulls them with long polling; `"webhook"` only marks
@@ -95,6 +95,12 @@ function policyInput(event: GatewayMessageEvent): PolicyInput {
     text: event.text,
     replyToFromId: typeof from?.id === "number" ? from.id : undefined,
   };
+}
+
+/** Reads `message.from.is_bot` of what `telegram.raw` holds: an update or a grammy `Context`. */
+function isFromBot(raw: unknown): boolean {
+  const update = raw as { message?: { from?: { is_bot?: unknown } } } | null | undefined;
+  return update?.message?.from?.is_bot === true;
 }
 
 /**
@@ -397,19 +403,19 @@ export class TelegramAdapter extends BasePlatformAdapter {
 
   private async handleInbound(ctx: Context): Promise<void> {
     if (this.handler === undefined) return;
-    // EC-K: ignore messages from other bots.
-    if (ctx.from?.is_bot === true) return;
-    if (this.allowedUsers.size > 0) {
-      const senderId = String(ctx.from?.id ?? "");
-      if (!this.allowedUsers.has(senderId)) return;
-    }
     const normalized = normalizeEvent(ctx);
-    if (normalized === undefined) return;
+    if (normalized === undefined || this.refusesSender(normalized)) return;
     const event = this.gateMention(normalized);
     if (event === undefined) return;
     await this.dispatchEvent(
       this.withDocument(ctx, this.withVoice(ctx, event as TelegramMessageEvent)),
     );
+  }
+
+  /** Other bots, and anyone outside `allowedUsers`; shared by the polled and webhook paths. */
+  private refusesSender(event: GatewayMessageEvent): boolean {
+    if (event.platform === "telegram" && isFromBot(event.telegram.raw)) return true;
+    return this.allowedUsers.size > 0 && !this.allowedUsers.has(event.sender.id);
   }
 
   /**
@@ -529,12 +535,14 @@ export class TelegramAdapter extends BasePlatformAdapter {
    * Deliver an event that arrived out of band — the ingest `onInbound` had no counterpart for (#83).
    *
    * One line over `runHandler`, which owns the containment: a handler is user code, its throw is
-   * named as the handler's failure rather than the platform's, and delivery continues.
+   * named as the handler's failure rather than the platform's, and delivery continues. A message
+   * from another bot or from someone outside `allowedUsers` answers `"ok"` with no handler call, as
+   * in polling mode.
    */
   override async deliver(
     event: GatewayMessageEvent,
   ): Promise<"ok" | "no_handler" | "handler_threw"> {
-    const gated = this.gateMention(event);
+    const gated = this.refusesSender(event) ? undefined : this.gateMention(event);
     if (gated === undefined) return "ok";
     return this.runHandler(this.handler, gated);
   }

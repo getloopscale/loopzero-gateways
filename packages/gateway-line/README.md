@@ -147,19 +147,19 @@ in `secrets`. `create` accepts `requireMention` as a boolean or `"true"`/`"false
 LINE distinguishes two outbound APIs:
 
 - **Reply API** (free, unlimited): use within 1 minute of the inbound event. Requires the one-shot `replyToken` that came with the event.
-- **Push API** (free up to 500/month then $$$): use any time, by `userId`.
+- **Push API** (free up to 500/month then $$$): use any time, by chat id.
 
 The adapter handles this automatically:
 
-1. Inbound event has `event.line.replyToken` → cached `(userId → token, 60s TTL)`.
-2. First outbound to that user consumes the token (Reply API).
-3. Subsequent outbound to that user (token expired) auto-falls-back to Push API (warn stderr).
+1. Inbound event has `event.line.replyToken` → cached `(channel.id → token, 60s TTL)`, so a token only answers the chat it came from.
+2. First outbound to that chat consumes the token (Reply API).
+3. Subsequent outbound to that chat (token expired) auto-falls-back to Push API (warn stderr).
 
 Cap: 1000 entries (LRU eviction).
 
 ## Mention guard (D409)
 
-LINE mentions are out-of-band — not inline `@text`. The webhook delivers them as `event.message.mentionees: [{ index, length, userId }]`. Adapter normalizes to `event.line.mentionees: string[]` (userId list). When `requireMention: true` (default) AND `botUserId` is configured, the adapter checks whether `botUserId in mentionees` before dispatching.
+LINE mentions are out-of-band — not inline `@text`. The webhook delivers them as `event.message.mention.mentionees: [{ index, length, type, userId }]`. Adapter normalizes to `event.line.mentionees: string[]` (userId list). When `requireMention: true` (default) AND `botUserId` is configured, the adapter checks whether `botUserId in mentionees` before dispatching.
 
 ```ts
 const adapter = new LineAdapter({
