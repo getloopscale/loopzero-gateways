@@ -715,6 +715,27 @@ describe("EmailAdapter", () => {
       await adapter.disconnect();
     });
 
+    it("a reply to a message with In-Reply-To and no References keeps the earlier id first", async () => {
+      // RFC 5322 section 3.6.4: when the parent has no References but one In-Reply-To id, the
+      // reply's References are that id followed by the parent's Message-ID. Dropping it cut the
+      // reply off from the start of the conversation in clients that group by References.
+      const { adapter, imap, smtp } = mk();
+      await adapter.connect();
+      adapter.onInbound(async () => {});
+      imap.push({
+        uid: 83,
+        source: rfc5322({ from: "alice@x.com", messageId: "m1@x.com", inReplyTo: "m0@x.com" }),
+        headers: new Map(),
+      });
+      await adapter._drainNow();
+      await adapter.sendMessage({
+        channel: { id: "alice@x.com", type: "dm", topicId: "m1@x.com" },
+        text: "reply",
+      });
+      expect(smtp.sent[0]?.references).toEqual(["m0@x.com", "m1@x.com"]);
+      await adapter.disconnect();
+    });
+
     it("maps SMTP auth failure to auth_failed", async () => {
       const { adapter, smtp } = mk();
       await adapter.connect();
