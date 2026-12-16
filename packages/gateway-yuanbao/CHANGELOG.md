@@ -1,5 +1,11 @@
 # loopzero-gateway-yuanbao
 
+## 0.2.1
+
+### Patch Changes
+
+- daca8dd: An empty required option throws `ConfigurationError` with the code `invalid_config` and the field in `detail`. It was a plain `Error`, which `createChannels` callers could not tell from a crash ([#20](https://github.com/getloopscale/loopzero-gateways/issues/20)).
+
 ## 0.2.0
 
 ### Minor Changes

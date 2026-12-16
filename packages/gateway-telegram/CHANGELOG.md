@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1
+
+### Patch Changes
+
+- daca8dd: A long message is never split between the two characters of `**`, `__` or `~~`, which left both parts with broken formatting ([#29](https://github.com/getloopscale/loopzero-gateways/issues/29)).
+- daca8dd: Commands, callback queries and other handlers registered through `getBot()` run, before `onInbound` and `onButtonPress`. One that does not call `next()` keeps the update to itself ([#28](https://github.com/getloopscale/loopzero-gateways/issues/28)).
+- 77ab497: Messages that arrive by webhook go through `allowedUsers` and the filter that ignores other bots, as polled ones do. `deliver()` skipped both, so anyone could reach the handler ([#27](https://github.com/getloopscale/loopzero-gateways/issues/27)).
+
 ## 0.5.0
 
 ### Minor Changes

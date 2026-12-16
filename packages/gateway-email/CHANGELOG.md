@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+### Patch Changes
+
+- daca8dd: A message whose `X-Auto-Response-Suppress` header asks for no automatic reply (`AutoReply`, alone or in a list) is dropped, as one with `All` already was ([#19](https://github.com/getloopscale/loopzero-gateways/issues/19)).
+
 ## 0.2.0
 
 ### Minor Changes

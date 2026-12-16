@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+### Patch Changes
+
+- daca8dd: Only the bot's own mention is removed from the text. Its display name was removed wherever it appeared, so "What is LoopScale?" lost its subject ([#26](https://github.com/getloopscale/loopzero-gateways/issues/26)).
+- daca8dd: Routes registered through `getApp()` run, and an invoke such as a message extension query gets their answer. The adapter kept every activity to itself ([#25](https://github.com/getloopscale/loopzero-gateways/issues/25)).
+
 ## 0.3.0
 
 ### Minor Changes
