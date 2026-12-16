@@ -29,6 +29,11 @@ export function mapChannelType(rawType: string, hasRootId: boolean): "dm" | "gro
   return "group";
 }
 
+/** Whether an event came from a direct message; its `channel.type` is `"thread"` for a reply there. */
+export function isDirect(event: MattermostMessageEvent): boolean {
+  return event.mattermost.channelType === "D";
+}
+
 /**
  * Turn a Mattermost post into a `MattermostMessageEvent`.
  *

@@ -27,12 +27,11 @@ export const __normalizeMarker: unique symbol = Symbol("normalize");
  * path for tests + callers who consume the raw text directly.
  */
 export function stripTeamsMentions(text: string, botDisplayName?: string): string {
-  // `<at ATTRS?>NAME</at>` — strip outer tags (with optional attributes), keep inner text.
-  let cleaned = text.replace(/<at(?:\s+[^>]*)?>([^<]*)<\/at>/gi, "$1");
-  if (botDisplayName !== undefined && botDisplayName.length > 0) {
-    const escaped = botDisplayName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    cleaned = cleaned.replace(new RegExp(escaped, "g"), "");
-  }
+  // `<at ATTRS?>NAME</at>`: the bot's own mention goes, another keeps its name. The bot's name
+  // outside a tag is something the user wrote.
+  const cleaned = text.replace(/<at(?:\s+[^>]*)?>([^<]*)<\/at>/gi, (_tag, name: string) =>
+    name.trim() === botDisplayName ? "" : name,
+  );
   return cleaned.replace(/\s+/g, " ").trim();
 }
 

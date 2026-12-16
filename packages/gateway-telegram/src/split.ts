@@ -31,7 +31,7 @@ export function splitForTelegram(text: string): string[] {
       remaining = afterRow;
       continue;
     }
-    const rawChunk = remaining.slice(0, boundary);
+    const rawChunk = remaining.slice(0, markerSafeCut(remaining, boundary));
     const balanced = balanceMarkdownPairs(rawChunk);
     // Forward progress is not negotiable. `balanceMarkdownPairs` trims back to
     // before an unbalanced marker, and when the only such marker sits at index 0
@@ -60,6 +60,15 @@ function findBoundary(remaining: string): number {
   let boundary = remaining.lastIndexOf("\n\n", SAFE_CHUNK);
   if (boundary < SAFE_CHUNK / 2) boundary = remaining.lastIndexOf("\n", SAFE_CHUNK);
   return boundary < SAFE_CHUNK / 2 ? SAFE_CHUNK : boundary;
+}
+
+/** `cut`, or one less when it would fall between the two characters of a `**`, `__` or `~~`. */
+function markerSafeCut(text: string, cut: number): number {
+  const ch = text[cut];
+  if (ch !== "*" && ch !== "_" && ch !== "~") return cut;
+  let run = cut;
+  while (run > 0 && text[run - 1] === ch) run -= 1;
+  return (cut - run) % 2 === 1 ? cut - 1 : cut;
 }
 
 /**

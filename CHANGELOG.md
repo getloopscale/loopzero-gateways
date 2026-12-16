@@ -118,6 +118,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING (behaviour):** all ten adapters now read `OutboundMessage.format`, where two did. A consumer passing `format: "markdown"` received plain text; it is now acted on wherever the platform can act on it — Telegram `parse_mode`, Slack `mrkdwn`, Teams `textFormat`. Matrix and Email cannot: `formatted_body` promises HTML, so markdown there would render literal asterisks and drop any `<tag>` in the text, and Email escapes markdown into a `<pre>` part rather than parsing it. Both say so once instead of faking it. Discord and Mattermost escape `*_`~` when `plain` is declared, so a user's literal asterisks stay literal. LINE, SMS and WhatsApp carry no formatting on their message type and now log once that the declared format was dropped, instead of discarding it in silence (#B-020)
 
 ### Fixed
+- **gateway-email:** A message whose `X-Auto-Response-Suppress` header asks for no automatic reply (`AutoReply`, alone or in a list) is dropped, as one with `All` already was (#19).
+- **gateway-zalo, gateway-qq, gateway-yuanbao:** An empty required option throws `ConfigurationError` with the code `invalid_config` and the field in `detail`. It was a plain `Error`, which `createChannels` callers could not tell from a crash (#20).
+- **gateway-mattermost:** A reply in a thread of a direct message reaches the handler without a mention. It was treated as a channel thread and dropped (#23).
+- **gateway-mattermost:** A mention that ends a sentence (`@bot.`) counts, and `@bot-ops` no longer counts as `@bot`. The list of mentioned users that the server sends with a post is read into `metadata.mentions` (#24).
+- **gateway-teams:** Routes registered through `getApp()` run, and an invoke such as a message extension query gets their answer. The adapter kept every activity to itself (#25).
+- **gateway-teams:** Only the bot's own mention is removed from the text. Its display name was removed wherever it appeared, so "What is LoopScale?" lost its subject (#26).
+- **gateway-telegram:** Commands, callback queries and other handlers registered through `getBot()` run, before `onInbound` and `onButtonPress`. One that does not call `next()` keeps the update to itself (#28).
+- **gateway-telegram:** A long message is never split between the two characters of `**`, `__` or `~~`, which left both parts with broken formatting (#29).
 - **gateway-telegram:** messages that arrive by webhook go through `allowedUsers` and the filter that ignores other bots, as polled ones do. `deliver()` skipped both (#27).
 - **gateway-line:** a reply uses the reply token of the chat it answers. A token of a group could answer, in the group, a direct message of the same person (#22).
 - **gateway-line:** mentions are read from `message.mention.mentionees`, where LINE sends them. With `botUserId` set, a group message that mentioned the bot was dropped (#21).

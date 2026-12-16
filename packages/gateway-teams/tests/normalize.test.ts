@@ -218,6 +218,11 @@ describe("normalizeTeamsActivity — preserves raw + timestamp", () => {
 });
 
 describe("stripTeamsMentions", () => {
+  it("keeps the bot's name where the user wrote it", () => {
+    const text = "<at>LoopScale</at> <at>Ana</at> What is LoopScale? And LoopScalePro?";
+    expect(stripTeamsMentions(text, "LoopScale")).toBe("Ana What is LoopScale? And LoopScalePro?");
+  });
+
   it("test_strip_mentions_removes_at_tags", () => {
     expect(stripTeamsMentions("<at>Bot</at> hi")).toBe("Bot hi");
   });

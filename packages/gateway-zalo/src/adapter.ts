@@ -22,6 +22,7 @@ import {
   fetchText,
   messageOf,
 } from "../../../shared/http-send-failure.js";
+import { ConfigurationError } from "./errors.js";
 import { deferZaloAudio } from "./read-audio.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { verifyZaloSignature } from "./signature.js";
@@ -68,12 +69,16 @@ export class ZaloAdapter extends BasePlatformAdapter {
   private connected = false;
   private readonly seen = new SeenIds();
 
-  /** @throws Error when `appId`, `oaSecretKey` or `accessToken` is empty */
+  /** @throws ConfigurationError when `appId`, `oaSecretKey` or `accessToken` is empty */
   constructor(opts: ZaloAdapterOptions) {
     super();
     for (const key of ["appId", "oaSecretKey", "accessToken"] as const) {
       if (typeof opts[key] !== "string" || opts[key] === "") {
-        throw new Error(`${LABEL}: opts.${key} is required`);
+        throw new ConfigurationError({
+          code: "invalid_config",
+          message: `${LABEL}: opts.${key} is required`,
+          detail: key,
+        });
       }
     }
     this.opts = opts;

@@ -13,7 +13,14 @@
  * @public
  */
 
-import { Bot, type Context, GrammyError } from "grammy";
+import {
+  Bot,
+  type BotConfig,
+  Composer,
+  type Context,
+  GrammyError,
+  type MiddlewareFn,
+} from "grammy";
 import type { MessageEvent as GatewayMessageEvent, TelegramMessageEvent } from "loopzero-gateway";
 import {
   type AdapterCapabilities,
@@ -103,6 +110,23 @@ function isFromBot(raw: unknown): boolean {
   return update?.message?.from?.is_bot === true;
 }
 
+/** A `Bot` that runs `last` after everything registered on it, whenever that was. */
+class GatewayBot extends Bot {
+  constructor(
+    token: string,
+    config: BotConfig<Context> | undefined,
+    private readonly last: Composer<Context>,
+  ) {
+    super(token, config);
+  }
+
+  override middleware(): MiddlewareFn<Context> {
+    const registered = super.middleware();
+    const last = this.last.middleware();
+    return (ctx, next) => registered(ctx, async () => void (await last(ctx, next)));
+  }
+}
+
 /**
  * Telegram gateway adapter — long-polls for updates by default, so inbound needs no public URL.
  * With `inbound: "webhook"` it does not poll; updates arrive through `deliver()`.
@@ -131,18 +155,20 @@ export class TelegramAdapter extends BasePlatformAdapter {
   constructor(opts: TelegramAdapterOptions) {
     super();
     this.apiBase = opts.apiBase === undefined ? undefined : opts.apiBase.replace(/\/+$/, "");
-    this.bot = new Bot(
+    const own = new Composer();
+    own.on("message", async (ctx) => this.handleInbound(ctx));
+    own.on("callback_query:data", async (ctx) => {
+      const press = parseButtonPress(ctx.update);
+      if (press !== null) await this.deliverButtonPress(press);
+    });
+    this.bot = new GatewayBot(
       opts.token,
       this.apiBase === undefined ? undefined : { client: { apiRoot: this.apiBase } },
+      own,
     );
     this.allowedUsers = new Set(opts.allowedUsers ?? []);
     this.inbound = opts.inbound ?? "polling";
     this.requireMention = opts.requireMention === true;
-    this.bot.on("message", async (ctx) => this.handleInbound(ctx));
-    this.bot.on("callback_query:data", async (ctx) => {
-      const press = parseButtonPress(ctx.update);
-      if (press !== null) await this.deliverButtonPress(press);
-    });
     this.bot.catch((err) => {
       process.stderr.write(`[telegram] bot error: ${(err.error as Error)?.message ?? err}\n`);
     });
@@ -153,6 +179,9 @@ export class TelegramAdapter extends BasePlatformAdapter {
    * grammy-specific event handlers that don't fit the portable
    * contract — `callbackQuery`, `bot.on(":voice")`, `bot.command(...)`,
    * etc. Register BEFORE calling `runner.start()`.
+   *
+   * These handlers come first, as grammy middleware does: one that does not call `next()` keeps the
+   * update from `onInbound` and `onButtonPress`. A webhook app that feeds `deliver()` bypasses them.
    *
    * @public
    */

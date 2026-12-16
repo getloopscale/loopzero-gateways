@@ -41,6 +41,15 @@ describe("hasMentionWithBoundary (EC-2)", () => {
     expect(hasMentionWithBoundary("apartheid", "loopzero")).toBe(false);
   });
 
+  it.each([
+    ["ask @loopzero.", true],
+    ["is it @loopzero... or not", true],
+    ["@loopzero-ops status", false],
+    ["@loopzero.ops status", false],
+  ])("%j → %s", (text, mentioned) => {
+    expect(hasMentionWithBoundary(text, "loopzero")).toBe(mentioned);
+  });
+
   it("ignores empty bot username", () => {
     expect(hasMentionWithBoundary("anything", "")).toBe(false);
   });

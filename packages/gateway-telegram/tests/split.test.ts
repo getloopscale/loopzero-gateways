@@ -57,6 +57,15 @@ describe("splitForTelegram (T5.1)", () => {
     expect(parts[1]?.startsWith(marker), "the span did not move to the next chunk").toBe(true);
   });
 
+  it.each(["**", "__", "~~"])("EC-J: never cuts a %s marker in half", (marker) => {
+    const bold = `${marker}hello${marker}`;
+    const opening = splitForTelegram(`${"a".repeat(3999)}${bold}${"b".repeat(100)}`);
+    expect(opening).toEqual(["a".repeat(3999), `${bold}${"b".repeat(100)}`]);
+
+    const closing = splitForTelegram(`${"a".repeat(3992)}${bold}${"b".repeat(100)}`);
+    expect(closing).toEqual(["a".repeat(3992), `${bold}${"b".repeat(100)}`]);
+  });
+
   it("EC-J: balances backticks when input is split-eligible", () => {
     const code = "`x` ".repeat(1500); // 6000 chars, balanced
     const parts = splitForTelegram(code);
