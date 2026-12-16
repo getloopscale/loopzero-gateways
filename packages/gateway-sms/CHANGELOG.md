@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+### Patch Changes
+
+- da11304: Plivo and Vonage inbound numbers sent without a leading `+` are read as international, which is how both providers send them. With `defaultCountry` set, a US sender was given that country's code (`+4914155550101` with `DE`), so the reply went to another number, and a number that was not valid in that country answered 400. `defaultCountry` now applies only to outbound recipients for these two backends ([#33](https://github.com/getloopscale/loopzero-gateways/issues/33)).
+- e81ac5d: An inbound SMS from the Vonage Messages API keeps its `message_uuid` as the event `id` and `sms.messageId`. Both were empty, so a retried webhook could not be told apart from a new message ([#34](https://github.com/getloopscale/loopzero-gateways/issues/34)).
+
 ## 0.2.1
 
 ### Patch Changes
