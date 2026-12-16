@@ -230,6 +230,41 @@ describe("MattermostAdapter inbound dispatch", () => {
     }
   });
 
+  it("takes an unmentioned reply in a thread of a direct message", async () => {
+    const adapter = new MattermostAdapter({ baseUrl: "https://x.com", accessToken: "tok" });
+    const channel = { id: "c-dm", team_id: "t-1", type: "D" };
+    const handle = makeMockHandle({ channels: { "c-dm": channel } });
+    installMockHandle(adapter, handle);
+    const received: MessageEvent[] = [];
+    adapter.onInbound(async (ev) => {
+      received.push(ev);
+    });
+    const posted = makeWSPostedMessage({ root_id: "p0", message: "and then?" });
+
+    handle.emitted[0]?.(posted);
+    await vi.waitFor(() => expect(received).toHaveLength(1));
+    const post = parsePostFromWS(posted);
+    if (post === undefined) throw new Error("not parsed");
+    await adapter.deliver(postToMessageEvent(post, channel, "alice"));
+
+    expect(received).toHaveLength(2);
+    for (const event of received) {
+      expect(event.channel).toEqual({ id: "c-dm", type: "thread", topicId: "p0" });
+      expect(event.addressed).toBeUndefined();
+    }
+  });
+
+  it("reads who a post mentions from the list beside it", () => {
+    const { data, event } = makeWSPostedMessage({ message: "hi all" });
+    const mentions = (listed: unknown) =>
+      parsePostFromWS({ event, data: { ...data, mentions: listed } } as WSMessage)?.metadata
+        ?.mentions;
+
+    expect(mentions('["u-bot","u-ana"]')).toEqual(["u-bot", "u-ana"]);
+    expect(mentions("not json")).toBeUndefined();
+    expect(mentions(undefined)).toBeUndefined();
+  });
+
   it("hands the handler a post's audio file as event.audio, not among files", async () => {
     const adapter = new MattermostAdapter({ baseUrl: "https://x.com", accessToken: "tok" });
     const handle = makeMockHandle({

@@ -23,6 +23,7 @@ import {
   fetchText,
   messageOf,
 } from "../../../shared/http-send-failure.js";
+import { ConfigurationError } from "./errors.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { verifyYuanbaoSignature } from "./signature.js";
 import { splitForYuanbao, YUANBAO_MESSAGE_LIMIT } from "./split.js";
@@ -75,12 +76,16 @@ export class YuanbaoAdapter extends BasePlatformAdapter {
   private readonly tokens = createTokenCache({ fetchToken: () => this.requestToken() });
   private readonly seen = new SeenIds();
 
-  /** @throws Error when `appId`, `appSecret` or `callbackSecret` is empty */
+  /** @throws ConfigurationError when `appId`, `appSecret` or `callbackSecret` is empty */
   constructor(opts: YuanbaoAdapterOptions) {
     super();
     for (const key of ["appId", "appSecret", "callbackSecret"] as const) {
       if (typeof opts[key] !== "string" || opts[key] === "") {
-        throw new Error(`${LABEL}: opts.${key} is required`);
+        throw new ConfigurationError({
+          code: "invalid_config",
+          message: `${LABEL}: opts.${key} is required`,
+          detail: key,
+        });
       }
     }
     this.opts = opts;

@@ -52,6 +52,15 @@ describe("isAutomatedSender (D332)", () => {
     expect(isAutomatedSender("alice@example.com", h)).toBe(true);
   });
 
+  it.each([
+    ["AutoReply", true],
+    ["DR, AutoReply", true],
+    ["OOF, RN", false],
+  ])("X-Auto-Response-Suppress: %s → %s", (value, dropped) => {
+    const headers = new Map([["X-Auto-Response-Suppress", value]]);
+    expect(isAutomatedSender("alice@example.com", headers)).toBe(dropped);
+  });
+
   it("blocks Microsoft X-Auto-Response-Suppress", () => {
     const h = new Map([["X-Auto-Response-Suppress", "All"]]);
     expect(isAutomatedSender("alice@example.com", h)).toBe(true);

@@ -24,6 +24,7 @@ import {
   fetchText,
   messageOf,
 } from "../../../shared/http-send-failure.js";
+import { ConfigurationError } from "./errors.js";
 import { deferQQAudio } from "./read-audio.js";
 import { refuseAttachments } from "./refuse-attachments.js";
 import { signQQ, verifyQQSignature } from "./signature.js";
@@ -98,11 +99,17 @@ export class QQAdapter extends BasePlatformAdapter {
   private readonly seen = new SeenIds();
   private readonly replyWindow = new Map<string, { msgId: string; seq: number }>();
 
-  /** @throws Error when `appId` or `appSecret` is empty */
+  /** @throws ConfigurationError when `appId` or `appSecret` is empty */
   constructor(opts: QQAdapterOptions) {
     super();
     const missing = (["appId", "appSecret"] as const).find((key) => !opts[key]);
-    if (missing !== undefined) throw new Error(`${LABEL}: opts.${missing} is required`);
+    if (missing !== undefined) {
+      throw new ConfigurationError({
+        code: "invalid_config",
+        message: `${LABEL}: opts.${missing} is required`,
+        detail: missing,
+      });
+    }
     this.opts = opts;
     this.doFetch = opts.fetch ?? defaultFetch;
     this.mediaFetch = opts.mediaFetch ?? ((url, init) => fetch(url, init));

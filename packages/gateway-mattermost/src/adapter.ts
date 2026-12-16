@@ -22,7 +22,12 @@ import {
 } from "./client.js";
 import { ConfigurationError } from "./errors.js";
 import { isBotMentioned, shouldRespond } from "./filters.js";
-import { mapChannelType, normalizeMattermostType, postToMessageEvent } from "./normalize.js";
+import {
+  isDirect,
+  mapChannelType,
+  normalizeMattermostType,
+  postToMessageEvent,
+} from "./normalize.js";
 import { deferAudio } from "./read-audio.js";
 import { deferFiles, deferImages } from "./read-images.js";
 import { refuseAttachments } from "./refuse-attachments.js";
@@ -232,7 +237,7 @@ export class MattermostAdapter extends BasePlatformAdapter {
     if (
       !shouldRespond({
         post,
-        channelType,
+        channelType: rawType === "D" ? "dm" : channelType,
         botUserId: handle.botUserId,
         botUsername: handle.botUsername,
         requireMention,
@@ -302,13 +307,17 @@ export class MattermostAdapter extends BasePlatformAdapter {
     if (handle === undefined || mm?.raw === undefined) return true;
     return shouldRespond({
       post: mm.raw,
-      channelType:
-        event.channel.type === "thread" ? "thread" : event.channel.type === "dm" ? "dm" : "group",
+      channelType: event.platform === "mattermost" && isDirect(event) ? "dm" : channelKind(event),
       botUserId: handle.botUserId,
       botUsername: handle.botUsername,
       requireMention: this.opts.requireMention ?? true,
     });
   }
+}
+
+function channelKind(event: GatewayMessageEvent): "dm" | "group" | "thread" {
+  const { type } = event.channel;
+  return type === "thread" || type === "dm" ? type : "group";
 }
 
 /** The event with `addressed` set from the post; a direct message is left unmarked. */
@@ -318,7 +327,8 @@ function withAddressed<E extends GatewayMessageEvent>(
   botUserId: string,
   botUsername: string,
 ): E {
-  if (event.channel.type === "dm") return event;
+  if (event.channel.type === "dm" || (event.platform === "mattermost" && isDirect(event)))
+    return event;
   return { ...event, addressed: isBotMentioned(post, botUserId, botUsername) };
 }
 
@@ -347,11 +357,28 @@ export function parsePostFromWS(msg: WSMessage): MattermostPost | undefined {
       root_id: typeof parsed.root_id === "string" ? parsed.root_id : "",
       message: parsed.message,
       create_at: typeof parsed.create_at === "number" ? parsed.create_at : 0,
-      metadata: parsed.metadata,
+      metadata: withMentions(parsed.metadata, msg.data.mentions),
     };
   } catch {
     return undefined;
   }
+}
+
+/** The server lists who a post mentions beside it, in `data.mentions`: user ids as a JSON string. */
+function withMentions(
+  metadata: MattermostPost["metadata"],
+  listed: unknown,
+): MattermostPost["metadata"] {
+  if (typeof listed !== "string") return metadata;
+  let ids: unknown;
+  try {
+    ids = JSON.parse(listed);
+  } catch {
+    return metadata;
+  }
+  if (!Array.isArray(ids)) return metadata;
+  const mentions = ids.filter((id): id is string => typeof id === "string");
+  return { ...metadata, mentions: [...(metadata?.mentions ?? []), ...mentions] };
 }
 
 interface MattermostRestError {

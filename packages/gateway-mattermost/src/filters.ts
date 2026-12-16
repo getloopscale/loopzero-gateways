@@ -21,6 +21,7 @@ import type { MattermostPost } from "./types.js";
 /** @knipignore — input shape for `shouldRespond`; useful for callers wrapping the filter pipeline. */
 export interface ShouldRespondOptions {
   readonly post: MattermostPost;
+  /** `"dm"` for a thread inside a direct message too; `isDirect` in normalize.ts tells. */
   readonly channelType: "dm" | "group" | "thread";
   readonly botUserId: string;
   readonly botUsername: string;
@@ -68,15 +69,14 @@ export function isBotMentioned(
 
 /**
  * Word-boundary match for `@${botUsername}`. Word boundaries land at
- * `\b` (start/end of `\w` regions), so `@loopzero` at the head of `@loopzeros`
- * does NOT match because `\b` falls after the final `o` only when the
- * NEXT char is a non-word char.
+ * the end of the username: letters, digits, `_`, `.` and `-` belong to one, except that Mattermost
+ * reads trailing `.` and `-` as punctuation. So `@loopzero.` matches and `@loopzero-ops` does not.
  *
  * @public — exported for unit tests + consumer-side reuse.
  */
 export function hasMentionWithBoundary(text: string, botUsername: string): boolean {
   // Escape regex metacharacters in username (Mattermost allows `.`, `_`, `-`).
   const safe = botUsername.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`(^|[^\\w])@${safe}(?![\\w.])`, "u");
+  const re = new RegExp(`(^|[^\\w])@${safe}(?![.-]*\\w)`, "u");
   return re.test(text);
 }

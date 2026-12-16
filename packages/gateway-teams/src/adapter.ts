@@ -46,8 +46,7 @@ interface TeamsAppLike {
       | { type: "message"; summary: string; attachments: TeamsCardAttachment[] }
       | { type: "typing" },
   ): Promise<{ id: string }>;
-  on(name: "activity", cb: (event: unknown) => void | Promise<void>): void;
-  on(name: string, cb: (event: unknown) => void | Promise<void>): void;
+  on(name: string, cb: (event: unknown) => unknown): void;
   // ExpressAdapter or other httpServerAdapter — opaque escape hatch.
   readonly server?: unknown;
   readonly http?: unknown;
@@ -175,7 +174,10 @@ export class TeamsAdapter extends BasePlatformAdapter {
     this.opts = opts;
   }
 
-  /** Escape hatch (D180-style) for advanced SDK features (Adaptive Cards, message extensions). */
+  /**
+   * Escape hatch (D180-style) for advanced SDK features (Adaptive Cards, message extensions).
+   * `undefined` until `connect()`. A route added here runs besides `onInbound`, not in place of it.
+   */
   getApp(): unknown {
     return this.app;
   }
@@ -219,6 +221,9 @@ export class TeamsAdapter extends BasePlatformAdapter {
           const m = err instanceof Error ? err.message : String(err);
           process.stderr.write(`[teams] inbound dispatch failed: ${m}\n`);
         });
+        // This route matches every activity, so a route registered through `getApp()` runs, and gives
+        // an invoke its answer, only when this one passes the activity on.
+        return (event as { next?: () => unknown } | undefined)?.next?.();
       });
       await this.app.initialize();
 

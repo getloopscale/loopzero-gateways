@@ -1,4 +1,9 @@
-import { configFromEnv, createChannels, createWebhookHandler } from "loopzero-gateway";
+import {
+  configFromEnv,
+  createChannels,
+  createWebhookHandler,
+  GatewayConfigurationError,
+} from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { describeWebhookChannel } from "../../../shared/webhook-channel-cases.js";
@@ -46,6 +51,14 @@ describe("yuanbaoChannel descriptor", () => {
     expect(() => yuanbaoChannel.create({ ...CONFIG, callbackSecret: "" })).toThrow(
       /callbackSecret/,
     );
+  });
+
+  it("refuses an empty required field with the shared configuration error", () => {
+    for (const key of Object.keys(CONFIG)) {
+      const create = () => yuanbaoChannel.create({ ...CONFIG, [key]: "" });
+      expect(create, key).toThrow(GatewayConfigurationError);
+      expect(create, key).toThrow(expect.objectContaining({ code: "invalid_config", detail: key }));
+    }
   });
 });
 

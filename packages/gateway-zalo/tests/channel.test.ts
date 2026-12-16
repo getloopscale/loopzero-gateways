@@ -1,4 +1,9 @@
-import { configFromEnv, createChannels, createWebhookHandler } from "loopzero-gateway";
+import {
+  configFromEnv,
+  createChannels,
+  createWebhookHandler,
+  GatewayConfigurationError,
+} from "loopzero-gateway";
 import { describe, expect, it } from "vitest";
 
 import { describeWebhookChannel } from "../../../shared/webhook-channel-cases.js";
@@ -54,6 +59,14 @@ describe("zaloChannel descriptor", () => {
     expect(zaloChannel.create(CONFIG)).toBeInstanceOf(ZaloAdapter);
     expect(() => zaloChannel.create({ ...CONFIG, appId: 1 })).toThrow(/config\.appId/);
     expect(() => zaloChannel.create({ ...CONFIG, oaSecretKey: "" })).toThrow(/oaSecretKey/);
+  });
+
+  it("refuses an empty required field with the shared configuration error", () => {
+    for (const key of Object.keys(CONFIG)) {
+      const create = () => zaloChannel.create({ ...CONFIG, [key]: "" });
+      expect(create, key).toThrow(GatewayConfigurationError);
+      expect(create, key).toThrow(expect.objectContaining({ code: "invalid_config", detail: key }));
+    }
   });
 });
 

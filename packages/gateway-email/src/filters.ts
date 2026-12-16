@@ -44,9 +44,9 @@ export function isAutomatedSender(fromAddress: string, headers: Map<string, stri
   if (typeof precedence === "string" && /bulk|list/i.test(precedence)) {
     return true;
   }
-  // Microsoft X-Auto-Response-Suppress
+  // Microsoft X-Auto-Response-Suppress: a list, where DR, RN, NRN and OOF are not about replies.
   const xAuto = lowered.get("x-auto-response-suppress");
-  if (typeof xAuto === "string" && /all/i.test(xAuto)) {
+  if (typeof xAuto === "string" && /\b(?:all|autoreply)\b/i.test(xAuto)) {
     return true;
   }
   return false;
