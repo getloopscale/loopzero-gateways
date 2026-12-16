@@ -11,7 +11,7 @@
 import type { SendResult } from "loopzero-gateway";
 import type { SignatureContext, SMSBackend, SMSInbound } from "../backend-types.js";
 import { BackendNotInstalledError } from "../errors.js";
-import { normalizeE164 } from "../phone.js";
+import { normalizeInternationalE164 } from "../phone.js";
 import type { VonageOptions } from "../types.js";
 import { isSignedWebhook } from "./vonage-jwt.js";
 
@@ -77,8 +77,8 @@ export class VonageBackend implements SMSBackend {
       payload = {};
     }
     return {
-      from: normalizeE164(payload.msisdn ?? payload.from ?? "", this.opts.defaultCountry),
-      to: normalizeE164(payload.to ?? "", this.opts.defaultCountry),
+      from: normalizeInternationalE164(payload.msisdn ?? payload.from ?? ""),
+      to: normalizeInternationalE164(payload.to ?? ""),
       body: payload.text ?? "",
       messageId: payload.messageId ?? payload["message-id"] ?? "",
       receivedAt: Date.now(),

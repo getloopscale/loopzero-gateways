@@ -48,6 +48,10 @@ export interface PlivoOptions {
    * and the `host` header.
    */
   readonly publicUrl: string;
+  /**
+   * Default country for outbound recipients given without a country code. Inbound numbers are not
+   * affected: the provider sends them in international format.
+   */
   readonly defaultCountry?: string;
 }
 
@@ -79,6 +83,10 @@ export interface VonageOptions {
    * and the `host` header.
    */
   readonly publicUrl: string;
+  /**
+   * Default country for outbound recipients given without a country code. Inbound numbers are not
+   * affected: the provider sends them in international format.
+   */
   readonly defaultCountry?: string;
 }
 

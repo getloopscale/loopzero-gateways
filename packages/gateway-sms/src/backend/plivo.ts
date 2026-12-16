@@ -12,7 +12,7 @@
 import type { SendResult } from "loopzero-gateway";
 import type { SignatureContext, SMSBackend, SMSInbound } from "../backend-types.js";
 import { BackendNotInstalledError } from "../errors.js";
-import { normalizeE164 } from "../phone.js";
+import { normalizeInternationalE164 } from "../phone.js";
 import type { PlivoOptions } from "../types.js";
 
 interface PlivoCreateResponse {
@@ -101,8 +101,8 @@ export class PlivoBackend implements SMSBackend {
       params = parseFormUrlEncoded(ctx.rawBody);
     }
     return {
-      from: normalizeE164(params.From ?? "", this.opts.defaultCountry),
-      to: normalizeE164(params.To ?? "", this.opts.defaultCountry),
+      from: normalizeInternationalE164(params.From ?? ""),
+      to: normalizeInternationalE164(params.To ?? ""),
       body: params.Text ?? params.text ?? "",
       messageId: params.MessageUUID ?? params.message_uuid ?? "",
       receivedAt: Date.now(),
