@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+### Patch Changes
+
+- 77ab497: Mentions are read from `message.mention.mentionees`, where LINE sends them. With `botUserId` set, a group message that mentioned the bot was dropped. In `LineWebhookEvent`, `message.mentionees` is replaced by `message.mention` ([#21](https://github.com/getloopscale/loopzero-gateways/issues/21)).
+- 77ab497: A LINE reply uses the reply token of the chat it answers. Tokens were kept by sender, so after a person wrote in a group, a pending answer to their direct message went to the group, and the group's own answer spent push quota ([#22](https://github.com/getloopscale/loopzero-gateways/issues/22)).
+
 ## 0.3.0
 
 ### Minor Changes

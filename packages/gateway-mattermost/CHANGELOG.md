@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+### Patch Changes
+
+- daca8dd: A reply in a thread of a direct message reaches the handler without a mention. It was treated as a channel thread and dropped ([#23](https://github.com/getloopscale/loopzero-gateways/issues/23)).
+- daca8dd: A mention that ends a sentence (`@bot.`) counts, and `@bot-ops` no longer counts as `@bot`. The list of mentioned users that the server sends with a post is read into `metadata.mentions` ([#24](https://github.com/getloopscale/loopzero-gateways/issues/24)).
+
 ## 0.3.0
 
 ### Minor Changes
