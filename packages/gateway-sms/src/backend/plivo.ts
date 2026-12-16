@@ -3,7 +3,7 @@
  *
  * - SDK: `plivo` (peer-dep, optional).
  * - Signature: `X-Plivo-Signature-V3` is HMAC-SHA256 of the request URL
- *   + nonce + body. `validateV3Signature` is exposed by the SDK; we
+ *   + the sorted form fields + nonce. `validateV3Signature` is exposed by the SDK; we
  *   delegate to avoid reimplementation.
  *
  * @internal
@@ -30,13 +30,13 @@ interface PlivoClient {
 
 interface PlivoModule {
   Client: new (authId?: string, authToken?: string) => PlivoClient;
-  // Real SDK signature: validateV3Signature(method, uri, nonce, authToken, v3Signature)
   validateV3Signature?: (
     method: string,
     uri: string,
     nonce: string,
     authToken: string,
     signature: string,
+    params?: Record<string, string>,
   ) => boolean;
 }
 
@@ -75,7 +75,14 @@ export class PlivoBackend implements SMSBackend {
     const nonce = ctx.headers["x-plivo-signature-v3-nonce"];
     if (signature === undefined || nonce === undefined) return false;
     try {
-      return this.mod.validateV3Signature("POST", ctx.url, nonce, this.opts.authToken, signature);
+      return this.mod.validateV3Signature(
+        "POST",
+        ctx.url,
+        nonce,
+        this.opts.authToken,
+        signature,
+        isJson(ctx) ? {} : parseFormUrlEncoded(ctx.rawBody),
+      );
     } catch {
       return false;
     }
@@ -84,7 +91,7 @@ export class PlivoBackend implements SMSBackend {
   parseInbound(ctx: SignatureContext): SMSInbound {
     let params: Record<string, string> = {};
     // Plivo posts JSON or form-encoded depending on application config.
-    if ((ctx.headers["content-type"] ?? "").includes("application/json")) {
+    if (isJson(ctx)) {
       try {
         params = JSON.parse(ctx.rawBody) as Record<string, string>;
       } catch {
@@ -118,6 +125,10 @@ export class PlivoBackend implements SMSBackend {
       return mapPlivoError(err);
     }
   }
+}
+
+function isJson(ctx: SignatureContext): boolean {
+  return (ctx.headers["content-type"] ?? "").includes("application/json");
 }
 
 function parseFormUrlEncoded(body: string): Record<string, string> {

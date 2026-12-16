@@ -1,8 +1,8 @@
 /**
  * Reply-token LRU cache (D407).
  *
- * `put(userId, token)` — store with 60s TTL.
- * `take(userId)` — atomic one-shot consume; second call returns undefined.
+ * `put(channelId, token)` — store with 60s TTL.
+ * `take(channelId)` — atomic one-shot consume; second call returns undefined.
  * `evictExpired()` — periodic GC; called internally before each take.
  *
  * Capacity 1000; oldest dropped when full.
@@ -26,15 +26,15 @@ export class ReplyTokenCache {
     this.capacity = opts?.capacity ?? DEFAULT_CAPACITY;
   }
 
-  put(userId: string, token: string): void {
+  put(channelId: string, token: string): void {
     if (this.cache.size >= this.capacity) this.evictOldest();
-    this.cache.set(userId, { token, expiresAt: Date.now() + this.ttlMs });
+    this.cache.set(channelId, { token, expiresAt: Date.now() + this.ttlMs });
   }
 
-  take(userId: string): string | undefined {
-    const entry = this.cache.get(userId);
+  take(channelId: string): string | undefined {
+    const entry = this.cache.get(channelId);
     if (entry === undefined) return undefined;
-    this.cache.delete(userId);
+    this.cache.delete(channelId);
     if (Date.now() >= entry.expiresAt) return undefined;
     return entry.token;
   }

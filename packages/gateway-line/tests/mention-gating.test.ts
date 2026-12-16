@@ -20,7 +20,7 @@ function lineEvent(source: "user" | "group", mentionees: string[]): GatewayMessa
       type: "text",
       id: "m1",
       text: "hello",
-      mentionees: mentionees.map((userId) => ({ index: 0, length: 1, userId })),
+      mention: { mentionees: mentionees.map((userId) => ({ index: 0, length: 1, userId })) },
     },
   };
   const event = lineEventToMessageEvent(raw);

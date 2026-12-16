@@ -578,7 +578,7 @@ describe("LineAdapter mention guard (D409)", () => {
             type: "text",
             id: "m-1",
             text: "@bot hi",
-            mentionees: [{ index: 0, length: 4, userId: "U-bot" }],
+            mention: { mentionees: [{ index: 0, length: 4, userId: "U-bot" }] },
           },
         },
       ],
@@ -631,7 +631,13 @@ describe("LineAdapter mention guard (D409)", () => {
         type: "text",
         id: "m-1",
         text,
-        ...(mentionees ? { mentionees: mentionees.map((userId) => ({ userId })) } : {}),
+        ...(mentionees
+          ? {
+              mention: {
+                mentionees: mentionees.map((userId) => ({ index: 0, length: 1, userId })),
+              },
+            }
+          : {}),
       },
     });
     await adapter.dispatchWebhookBody({

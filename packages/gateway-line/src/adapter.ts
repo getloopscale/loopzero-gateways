@@ -211,10 +211,8 @@ export class LineAdapter extends BasePlatformAdapter {
     handler: ((event: GatewayMessageEvent) => Promise<void>) | undefined,
   ): Promise<void> {
     if (normalized === undefined) return; // EC-4: silently skip non-message / non-text, non-audio
-    // Cache the reply token (one-shot, 60s TTL) keyed by SENDER userId (replies go to whoever spoke).
-    if (ev.replyToken !== undefined && normalized.sender.id.length > 0) {
-      this.replyCache.put(normalized.sender.id, ev.replyToken);
-    }
+    // The token answers the chat the message came from: a person's group token must not reach their DM.
+    if (ev.replyToken !== undefined) this.replyCache.put(normalized.channel.id, ev.replyToken);
     // Mention guard (D409).
     if (!this.passesMentionGuard(normalized)) return;
     if (handler === undefined) return;
@@ -249,8 +247,8 @@ export class LineAdapter extends BasePlatformAdapter {
   }
 
   /** Used by tests to seed the reply cache (no other path exposes raw cache). */
-  _cacheReplyToken(userId: string, token: string): void {
-    this.replyCache.put(userId, token);
+  _cacheReplyToken(channelId: string, token: string): void {
+    this.replyCache.put(channelId, token);
   }
 
   /**

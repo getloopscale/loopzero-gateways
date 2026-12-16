@@ -27,7 +27,7 @@ export interface LineAdapterOptions {
   readonly channelAccessToken: string;
   /**
    * Bot's own LINE user id (`Uxxx...`). When set + `requireMention: true`,
-   * the adapter checks `botUserId in event.message.mentionees`.
+   * the adapter checks `botUserId in event.message.mention.mentionees`.
    * When unset, the mention guard is disabled.
    */
   readonly botUserId?: string;
@@ -100,11 +100,17 @@ export interface LineMessage {
   readonly type: "text" | "image" | "audio" | "video" | "sticker" | "location" | (string & {});
   readonly id?: string;
   readonly text?: string;
-  readonly mentionees?: ReadonlyArray<{
-    readonly index: number;
-    readonly length: number;
-    readonly userId?: string;
-  }>;
+  /** Present when the text mentions someone. */
+  readonly mention?: {
+    readonly mentionees: ReadonlyArray<{
+      readonly index: number;
+      readonly length: number;
+      /** `user`, or `all` for the whole group. */
+      readonly type?: "user" | "all" | (string & {});
+      /** Absent for `all`, and for a user who did not consent to share their profile. */
+      readonly userId?: string;
+    }>;
+  };
   /** Audio, video: the length in milliseconds; LINE does not always include it. */
   readonly duration?: number;
   /** Image, audio, video: where the content is hosted. */

@@ -9,7 +9,7 @@ function textEvent(overrides: Partial<LineWebhookEvent> = {}): LineWebhookEvent 
     timestamp: 1700000000000,
     source: { type: "user", userId: "U-alice" },
     replyToken: "rtok",
-    message: { type: "text", id: "m-1", text: "hi", mentionees: [] },
+    message: { type: "text", id: "m-1", text: "hi", mention: { mentionees: [] } },
     ...overrides,
   };
 }
@@ -109,7 +109,7 @@ describe("lineEventToMessageEvent — happy paths", () => {
           type: "text",
           id: "m-1",
           text: "@bot hi",
-          mentionees: [{ index: 0, length: 4, userId: "U-bot" }],
+          mention: { mentionees: [{ index: 0, length: 4, userId: "U-bot" }] },
         },
       }),
     );
@@ -127,7 +127,7 @@ describe("lineEventToMessageEvent — happy paths", () => {
           type: "text",
           id: "m-1",
           text: "@all hi",
-          mentionees: [{ index: 0, length: 4 }], // no userId
+          mention: { mentionees: [{ index: 0, length: 4 }] }, // no userId
         },
       }),
     );
