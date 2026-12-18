@@ -17,10 +17,10 @@ import { ConfigurationError } from "./errors.js";
 
 const SIGNATURE_HEADER = "x-zevent-signature";
 
-function invalid(key: string): ConfigurationError {
+function invalid(key: string, expected = "a string"): ConfigurationError {
   return new ConfigurationError({
     code: "invalid_config",
-    message: `gateway-zalo: config.${key} must be a string`,
+    message: `gateway-zalo: config.${key} must be ${expected}`,
     detail: key,
   });
 }
@@ -52,7 +52,7 @@ const { requiredString, optionalEntry } = stringConfigReaders(invalid);
  * reports `"malformed"` for a payload that is not a JSON object, dispatching nothing; it reports
  * `"no_handler"` when a text message arrived and none is subscribed, and `"delivered"` otherwise
  * (an event that is not a text message, or is for another app, is acknowledged and skipped).
- * `create` refuses a field that is not a string, and the adapter refuses an empty one.
+ * `create` refuses a field that is not a string or an empty required string.
  *
  * @public
  */

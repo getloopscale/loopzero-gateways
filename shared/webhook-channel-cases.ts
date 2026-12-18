@@ -165,6 +165,22 @@ function envBindingCases(t: WebhookChannelTools, spec: WebhookChannelSpec): void
         t.expect((thrown as Error).message).toContain(key);
       },
     );
+
+    t.it.each(spec.required)(
+      "throws invalid_config naming %s for an empty string",
+      (key: string) => {
+        let thrown: unknown;
+        try {
+          spec.descriptor.create({ ...strings, [key]: "" });
+        } catch (err) {
+          thrown = err;
+        }
+        t.expect(thrown).toBeInstanceOf(spec.errorClass);
+        t.expect((thrown as Error & { code: string }).code).toBe("invalid_config");
+        t.expect((thrown as Error & { detail?: string }).detail).toBe(key);
+        t.expect((thrown as Error).message).toContain(key);
+      },
+    );
   });
 }
 

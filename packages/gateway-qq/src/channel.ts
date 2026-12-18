@@ -20,10 +20,10 @@ const TIMESTAMP_HEADER = "x-signature-timestamp";
 
 type Headers = Readonly<Record<string, string | undefined>>;
 
-function invalid(key: string): ConfigurationError {
+function invalid(key: string, expected = "a string"): ConfigurationError {
   return new ConfigurationError({
     code: "invalid_config",
-    message: `gateway-qq: config.${key} must be a string`,
+    message: `gateway-qq: config.${key} must be ${expected}`,
     detail: key,
   });
 }
@@ -55,7 +55,7 @@ const { requiredString, optionalEntry } = stringConfigReaders(invalid);
  * `verify`. `webhook.handle`, which `createWebhookHandler` uses, answers it with the signed
  * `plain_token` JSON and sends every other request through verify and ingest.
  *
- * `create` refuses a field that is not a string, and the adapter refuses an empty one.
+ * `create` refuses a field that is not a string or an empty required string.
  *
  * @public
  */

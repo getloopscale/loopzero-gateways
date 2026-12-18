@@ -5,22 +5,22 @@
  * own error builder, so each package still throws its own `ConfigurationError`.
  */
 type Config = Readonly<Record<string, unknown>>;
-type Invalid = (key: string) => Error;
+type Invalid = (key: string, expected?: string) => Error;
 
 function requiredString(invalid: Invalid, config: Config, key: string): string {
   const value = config[key];
-  if (typeof value !== "string") throw invalid(key);
+  if (typeof value !== "string" || value === "") throw invalid(key, "a non-empty string");
   return value;
 }
 
 function optionalString(invalid: Invalid, config: Config, key: string): string | undefined {
   const value = config[key];
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== "string") throw invalid(key);
+  if (typeof value !== "string") throw invalid(key, "a string");
   return value;
 }
 
-/** Readers that throw `invalid(key)` for a value that is not a string. */
+/** Readers that throw `invalid(key, expected)` for a non-string or empty required value. */
 export function stringConfigReaders(invalid: Invalid) {
   return {
     requiredString: (config: Config, key: string) => requiredString(invalid, config, key),

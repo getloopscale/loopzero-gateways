@@ -58,7 +58,15 @@ describe("zaloChannel descriptor", () => {
   it("creates an adapter, and refuses a non-string or empty field", () => {
     expect(zaloChannel.create(CONFIG)).toBeInstanceOf(ZaloAdapter);
     expect(() => zaloChannel.create({ ...CONFIG, appId: 1 })).toThrow(/config\.appId/);
-    expect(() => zaloChannel.create({ ...CONFIG, oaSecretKey: "" })).toThrow(/oaSecretKey/);
+    let thrown: unknown;
+    try {
+      zaloChannel.create({ ...CONFIG, oaSecretKey: "" });
+    } catch (err) {
+      thrown = err;
+    }
+    expect(thrown).toBeInstanceOf(ConfigurationError);
+    expect(thrown).toBeInstanceOf(GatewayConfigurationError);
+    expect(thrown).toMatchObject({ code: "invalid_config", detail: "oaSecretKey" });
   });
 
   it("refuses an empty required field with the shared configuration error", () => {
