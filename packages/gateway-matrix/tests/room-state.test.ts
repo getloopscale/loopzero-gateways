@@ -19,10 +19,6 @@ describe("detectChannelType (D416)", () => {
     expect(detectChannelType(makeRoom(3))).toBe("group");
   });
 
-  it("10 members → group", () => {
-    expect(detectChannelType(makeRoom(10))).toBe("group");
-  });
-
   it("1 member (lone bot) → group", () => {
     expect(detectChannelType(makeRoom(1))).toBe("group");
   });

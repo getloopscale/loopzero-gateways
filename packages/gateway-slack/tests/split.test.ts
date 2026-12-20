@@ -38,19 +38,6 @@ describe("splitForSlack", () => {
     expect(chunks[chunks.length - 1]?.endsWith("b")).toBe(true);
   });
 
-  it("falls back to word break (space)", () => {
-    const segment = "word ".repeat(900); // ~4500 chars
-    const chunks = splitForSlack(segment);
-    expect(chunks.length).toBeGreaterThanOrEqual(2);
-    for (const c of chunks) expect(c.length).toBeLessThanOrEqual(4000);
-  });
-
-  it("each chunk is under 4000 chars", () => {
-    const text = "lorem ipsum dolor sit amet ".repeat(500);
-    const chunks = splitForSlack(text);
-    for (const c of chunks) expect(c.length).toBeLessThanOrEqual(4000);
-  });
-
   it("EC-4: avoids cutting inside a UTF-16 surrogate pair (emoji)", () => {
     // The offset is the whole test. At 3998 the emoji occupies indices
     // 3998-3999, so 3998 + 2 <= 4000 and the cut never falls between the

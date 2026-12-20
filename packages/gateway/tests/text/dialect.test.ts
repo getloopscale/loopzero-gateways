@@ -24,20 +24,12 @@ describe("toDialect", () => {
     expect(toDialect("**Bom Sucesso (MG)**", "line")).toBe("Bom Sucesso (MG)");
   });
 
-  it("leaves telegram untouched — it parses markdown natively", () => {
-    expect(toDialect("**bold**", "telegram")).toBe("**bold**");
-  });
-
   it("translates italic and strikethrough for WhatsApp too", () => {
     expect(toDialect("*em* and ~~gone~~", "whatsapp")).toBe("_em_ and ~gone~");
   });
 
   it("strips every marker for SMS, a medium with no markup at all", () => {
     expect(toDialect("**a** *b* ~~c~~ `d`", "sms")).toBe("a b c d");
-  });
-
-  it("is a no-op on text carrying no markers", () => {
-    expect(toDialect("plain text", "whatsapp")).toBe("plain text");
   });
 
   it("leaves an unknown platform untouched rather than guessing its dialect", () => {

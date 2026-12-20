@@ -103,15 +103,6 @@ describe("TelegramAdapter.sendMessage with an audio attachment", () => {
     noCalls();
   });
 
-  it("an audio attachment over 52428800 bytes is refused with 0 calls", async () => {
-    const result = await adapter.sendMessage(
-      out("x", [audio(new Uint8Array(MAX_AUDIO_BYTES + 1))]),
-    );
-
-    expect(result).toMatchObject({ ok: false, error: { code: "invalid_attachment" } });
-    noCalls();
-  });
-
   it("52428800 bytes is sent and 52428801 is refused", async () => {
     const atBound = await adapter.sendMessage(out("x", [audio(new Uint8Array(MAX_AUDIO_BYTES))]));
     expect(atBound).toEqual({ ok: true, messageId: "42" });

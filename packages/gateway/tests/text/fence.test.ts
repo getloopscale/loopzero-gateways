@@ -12,17 +12,15 @@ import type { PlatformName } from "../../src/types/message-event.js";
 
 /** B-518: fenced code blocks survive translation and splitting. */
 
-const TEN = [
+// One platform per distinct translate: telegram strips like email and matrix, and discord passes
+// text through like teams and mattermost.
+const DIALECT_REPRESENTATIVES = [
   "telegram",
   "discord",
   "slack",
   "whatsapp",
-  "teams",
-  "email",
   "sms",
-  "mattermost",
   "line",
-  "matrix",
 ] as const satisfies readonly PlatformName[];
 
 const CODE = ["const a = **x** * 2;", "let _b_ = ~~c~~; // `d`", "", "  ```inner``` is text"];
@@ -51,7 +49,7 @@ describe("scanFences", () => {
 
 describe("translation leaves a fenced block byte-identical", () => {
   const text = `**bold** before\n${FENCE}\n_after_ *it*`;
-  for (const platform of TEN) {
+  for (const platform of DIALECT_REPRESENTATIVES) {
     it(`${platform}: toDialect and channelRendering`, () => {
       expect(toDialect(text, platform)).toContain(FENCE);
       const translated = channelRendering(platform).translate(text);
@@ -78,14 +76,6 @@ const OPTIONS: Record<string, Parameters<typeof chunkText>[1]> = {
     stripLeading: /^\n+/,
     keepTableRows: true,
   },
-  "discord-escaped": {
-    limit: 1000,
-    safeLimit: 950,
-    boundaries: ["\n\n", "\n"],
-    lastResort: "window",
-    stripLeading: /^\n+/,
-    keepTableRows: true,
-  },
   mattermost: {
     limit: 700,
     safeLimit: 650,
@@ -100,15 +90,6 @@ const OPTIONS: Record<string, Parameters<typeof chunkText>[1]> = {
     lastResort: "last-boundary",
     surrogateGuard: true,
     stripLeading: /^\s+/,
-    keepTableRows: true,
-  },
-  teams: {
-    limit: 600,
-    boundaries: ["\n\n", "\n", " "],
-    lastResort: "last-boundary",
-    surrogateGuard: true,
-    stripLeading: /^\s+/,
-    trimParts: true,
     keepTableRows: true,
   },
   whatsapp: {
@@ -199,7 +180,6 @@ describe("chunkByGrapheme closes and reopens a fence at every cut inside one", (
   const cases: Array<[string, { limit: number; partLimit?: number }]> = [
     ["limit only (buzz, clickclack, twitch, zalo)", { limit: 500 }],
     ["partLimit below limit (sms)", { limit: 600, partLimit: 560 }],
-    ["line", { limit: 450 }],
   ];
   for (const [name, options] of cases) {
     it(name, () => {

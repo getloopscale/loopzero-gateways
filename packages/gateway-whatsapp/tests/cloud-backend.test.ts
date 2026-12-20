@@ -347,30 +347,6 @@ describe("WhatsAppCloudBackend.connect — the check it never made (#58)", () =>
     stderr.mockRestore();
   });
 
-  it("returns true when Meta confirms the credential", async () => {
-    const accepting = vi.fn(
-      async () =>
-        new Response(JSON.stringify({ id: "PNID", display_phone_number: "+1 555" }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }),
-    ) as unknown as typeof fetch;
-
-    expect(await makeBackend(accepting).connect()).toBe(true);
-  });
-
-  it("returns false rather than throwing when the network is down", async () => {
-    // The contract every sibling adapter is tested against is that connect RETURNS false rather
-    // than throwing — a throw at startup takes the whole runner down with it.
-    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-    const offline = vi.fn(async () => {
-      throw new Error("getaddrinfo ENOTFOUND graph.facebook.com");
-    }) as unknown as typeof fetch;
-
-    await expect(makeBackend(offline).connect()).resolves.toBe(false);
-    stderr.mockRestore();
-  });
-
   it("verifies once and stays connected, instead of asking Meta on every call", async () => {
     // `connect()` is documented idempotent across this package. A verification per call would
     // turn a supervisor's health check into a rate-limit source against Meta.

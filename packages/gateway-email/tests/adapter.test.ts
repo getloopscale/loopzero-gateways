@@ -193,16 +193,18 @@ describe("EmailAdapter", () => {
   });
 
   describe("constructor", () => {
+    // The empty string takes the `length === 0` branch of the same check for every key, so one key
+    // stands for it; the missing cases below pin each key as required.
+    it("throws TypeError when address is empty", () => {
+      expect(() => {
+        new EmailAdapter({ ...VALID_OPTS, address: "" });
+      }).toThrow(/^EmailAdapter: address is required and must be a non-empty string$/);
+    });
     for (const key of ["address", "password", "imapHost", "smtpHost"] as const) {
       // The message, not just the type: all four fields raise the SAME TypeError from the same loop,
       // so the type alone would still pass if the check reported the wrong field — and the field name
       // is the entire content of the diagnostic for whoever mis-configured the adapter.
       const named = new RegExp(`^EmailAdapter: ${key} is required and must be a non-empty string$`);
-      it(`throws TypeError when ${key} is empty`, () => {
-        expect(() => {
-          new EmailAdapter({ ...VALID_OPTS, [key]: "" });
-        }).toThrow(named);
-      });
       it(`throws TypeError when ${key} is missing`, () => {
         const opts = { ...VALID_OPTS } as Record<string, string>;
         delete opts[key];

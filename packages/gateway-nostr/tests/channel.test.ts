@@ -92,11 +92,11 @@ describe("nostrChannel conversions", () => {
 
 describe("nostrChannel null and programmatic fields", () => {
   const base = { secretKey: KEY, relays: ["wss://r.example"] };
-  for (const key of ["ignoreBefore", "socketFactory", "client"]) {
-    it(`refuses an explicit null ${key}`, () => {
-      expect(() => nostrChannel.create({ ...base, [key]: null })).toThrow(new RegExp(key));
-    });
-  }
+  // rejectBlank refuses `null` on one line for every key (`value === null`), so one key stands
+  // for all of them; the per-key empty-string cases below cover the key list.
+  it("refuses an explicit null ignoreBefore", () => {
+    expect(() => nostrChannel.create({ ...base, ignoreBefore: null })).toThrow(/ignoreBefore/);
+  });
   it("refuses a client without the relay methods", () => {
     expect(() => nostrChannel.create({ ...base, client: {} })).toThrow(/client/);
   });

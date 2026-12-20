@@ -181,13 +181,6 @@ describe("readVoice bounds", () => {
     vi.useRealTimers();
   });
 
-  it("a download that returns more than 20971520 bytes is dropped", async () => {
-    const big = async () => new Response(new Uint8Array(MAX_VOICE_BYTES + 4096));
-    const read = await readVoice(fakeContext({ file_id: "v1", duration: 1 }), TOKEN, big);
-
-    expect(read).toEqual({ reason: "too_large" });
-  });
-
   it("20971520 bytes is read and 20971521 is dropped", async () => {
     const exact = async () => new Response(new Uint8Array(MAX_VOICE_BYTES));
     const over = async () => new Response(new Uint8Array(MAX_VOICE_BYTES + 1));

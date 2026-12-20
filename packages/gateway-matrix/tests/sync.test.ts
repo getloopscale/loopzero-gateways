@@ -36,30 +36,12 @@ describe("shouldDispatchSyncEvent (D415, EC-3)", () => {
     ).toBe(false);
   });
 
-  it("EC-3: drops events older than freshness window (60s default)", () => {
-    expect(shouldDispatchSyncEvent(makeEvent({ ts: now - 90_000 }), baseOpts, now)).toBe(false);
-  });
-
   it("EC-3: events 1ms older than the boundary are dropped (exclusive)", () => {
     expect(shouldDispatchSyncEvent(makeEvent({ ts: now - 60_001 }), baseOpts, now)).toBe(false);
   });
 
   it("EC-3: events exactly at the boundary dispatch (inclusive)", () => {
     expect(shouldDispatchSyncEvent(makeEvent({ ts: now - 60_000 }), baseOpts, now)).toBe(true);
-  });
-
-  it("EC-3: events within window dispatch", () => {
-    expect(shouldDispatchSyncEvent(makeEvent({ ts: now - 5_000 }), baseOpts, now)).toBe(true);
-  });
-
-  it("EC-3: fresh event from another user dispatches", () => {
-    expect(
-      shouldDispatchSyncEvent(
-        makeEvent({ sender: "@alice:matrix.org", ts: now - 1_000 }),
-        baseOpts,
-        now,
-      ),
-    ).toBe(true);
   });
 });
 

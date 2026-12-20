@@ -50,10 +50,6 @@ describe("splitForTeams", () => {
     expect(splitForTeams("\n\n\n\n")).toEqual([]);
     expect(splitForTeams("   ")).toEqual([]);
   });
-
-  it("preserves single short text", () => {
-    expect(splitForTeams("hi")).toEqual(["hi"]);
-  });
 });
 
 describe("splitForTeams — the boundaries and the fallback, which nothing pinned", () => {

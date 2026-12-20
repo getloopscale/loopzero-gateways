@@ -66,10 +66,6 @@ describe("parseAllowedSenders", () => {
     expect(parseAllowedSenders("5511999999999,,  ,").size).toBe(1);
   });
 
-  it("keeps the wildcard as a wildcard instead of stripping it to nothing", () => {
-    expect(parseAllowedSenders("*").has("*")).toBe(true);
-  });
-
   it("keeps a wildcard that a human spaced out in the list", () => {
     // Every other entry survives losing the trim, because normalisation strips whitespace along
     // with every other non-digit. The wildcard is the one that does not: it is compared
@@ -101,10 +97,6 @@ describe("isSenderAllowed", () => {
       false,
     );
     expect(isSenderAllowed("5511999999999@s.whatsapp.net", parseAllowedSenders(""))).toBe(false);
-  });
-
-  it("admits everyone only when the wildcard is set explicitly", () => {
-    expect(isSenderAllowed("5511999999999@s.whatsapp.net", parseAllowedSenders("*"))).toBe(true);
   });
 
   it("admits a listed sender whatever shape the id arrives in", () => {

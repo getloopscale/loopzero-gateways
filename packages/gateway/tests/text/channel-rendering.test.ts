@@ -122,11 +122,16 @@ describe("channelRendering", () => {
     }
   });
 
-  it.each(ALL_PLATFORMS)("returns the same output on every call for %s", (platform) => {
-    const text = "**Oi!** _a_ ~~b~~ `c` 👋";
-    const { translate } = channelRendering(platform);
-    expect(translate(text)).toBe(translate(text));
-  });
+  // One platform per distinct translate in the table: the STRIP, line and sms dialects, the two
+  // single-character ones and identity. Every other platform shares one of these functions.
+  it.each(["telegram", "line", "sms", "whatsapp", "slack", "discord"] as const)(
+    "returns the same output on every call for %s",
+    (platform) => {
+      const text = "**Oi!** _a_ ~~b~~ `c` 👋";
+      const { translate } = channelRendering(platform);
+      expect(translate(text)).toBe(translate(text));
+    },
+  );
 
   it("refuses a platform it does not know", () => {
     // A JavaScript caller, or one holding a name from a newer adapter, can reach this. Returning

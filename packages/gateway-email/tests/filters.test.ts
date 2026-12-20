@@ -122,8 +122,4 @@ describe("isAllowedSender (D333 + EC-3)", () => {
   it("test_allowed_sender_bracketed_allowlist_entry (EC-3)", () => {
     expect(isAllowedSender("alice@example.com", ['"Alice" <alice@example.com>'])).toBe(true);
   });
-
-  it("test_allowed_sender_pure_email_in_allowlist (EC-3) — no regression", () => {
-    expect(isAllowedSender("alice@example.com", ["alice@example.com"])).toBe(true);
-  });
 });

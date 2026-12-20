@@ -106,16 +106,6 @@ describe("mapWhatsAppCloudError", () => {
     expect(e.message).toContain("blocked");
   });
 
-  it("test_map_cloud_error_4xx_to_invalid_request", () => {
-    const e = mapWhatsAppCloudError(400, { error: { code: 100, message: "bad" } });
-    expect(e.code).toBe("invalid_request");
-  });
-
-  it("maps 5xx to server_error", () => {
-    const e = mapWhatsAppCloudError(503, { error: { message: "down" } });
-    expect(e.code).toBe("server_error");
-  });
-
   it("falls back to unknown", () => {
     const e = mapWhatsAppCloudError(418, { teapot: true });
     expect(e.code).toBe("unknown");

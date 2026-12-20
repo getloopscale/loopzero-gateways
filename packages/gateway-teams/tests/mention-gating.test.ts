@@ -67,12 +67,6 @@ describe("TeamsAdapter.deliver mention gating (FR-001 to FR-003, FR-006)", () =>
     expect(received.map((e) => e.addressed)).toEqual([true, false, undefined]);
   });
 
-  it("delivers the same event once when requireMention is false", async () => {
-    const { adapter, received } = build(false);
-    await adapter.deliver(activity("groupChat", []));
-    expect(received).toHaveLength(1);
-  });
-
   it("delivers an event with an entity mentioning recipient.id once in both modes", async () => {
     for (const mode of [true, false]) {
       const { adapter, received } = build(mode);

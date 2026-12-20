@@ -122,20 +122,21 @@ describe("TeamsAdapter.editMessage", () => {
     expect(updateActivity).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    [404, "invalid_request"],
-    [429, "rate_limit"],
-    [403, "auth_failed"],
-  ])("maps a %i refusal through mapTeamsError without throwing (E4)", async (status, code) => {
-    const { adapter, updateActivity } = await connected();
-    updateActivity.mockRejectedValueOnce(Object.assign(new Error(`refused ${status}`), { status }));
+  it.each([[404, "invalid_request"]])(
+    "maps a %i refusal through mapTeamsError without throwing (E4)",
+    async (status, code) => {
+      const { adapter, updateActivity } = await connected();
+      updateActivity.mockRejectedValueOnce(
+        Object.assign(new Error(`refused ${status}`), { status }),
+      );
 
-    const result = await adapter.editMessage("a1", out("hello"));
+      const result = await adapter.editMessage("a1", out("hello"));
 
-    expect(result.ok).toBe(false);
-    expect(result.error?.code).toBe(code);
-    expect(updateActivity).toHaveBeenCalledTimes(1);
-  });
+      expect(result.ok).toBe(false);
+      expect(result.error?.code).toBe(code);
+      expect(updateActivity).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("maps a refusal on the activities fallback without throwing (E4)", async () => {
     const { adapter, update } = await connected("activities");
