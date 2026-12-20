@@ -3,8 +3,7 @@
  *
  * This is the gateway's half of LoopZero's channel seam. `handleChannelWebhook` validates the
  * signature and hands the app `payload: unknown`, stating that the `loopzero-gateway-*` package
- * translates it — see `docs/adr/0001-message-event-closed-union.md` for why the event shape is
- * fixed in core rather than extended per adapter.
+ * translates it.
  *
  * The mapping lives HERE and nowhere else. `adapter.ts` reaches for the same `buildEvent` from its
  * polling loop, so a webhook-delivered update and a polled one cannot drift into two dialects of

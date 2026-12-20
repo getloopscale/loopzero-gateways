@@ -6,8 +6,6 @@
  * `\n\n` → `\n` → ` ` boundary preference, UTF-16 surrogate-pair guard
  * (EC-4), leading-whitespace strip on continuation. Output is byte-identical
  * to the previous hand-rolled implementation (pinned by `tests/split.test.ts`).
- *
- * @internal
  */
 
 import { chunkText } from "loopzero-gateway";

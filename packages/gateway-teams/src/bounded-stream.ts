@@ -1,8 +1,6 @@
 /**
  * Reading a body stream with a size limit: the request body and a key-set document both come from
  * a party the verifier does not trust to stop.
- *
- * @internal
  */
 
 import { Buffer } from "node:buffer";

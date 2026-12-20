@@ -23,8 +23,6 @@
  * The access token travels in the query string. The read goes through `deferInboundAudio`, which
  * drops the `fetch` error and names only a reason code, so neither the URL nor the token reaches an
  * error message.
- *
- * @internal
  */
 
 import { type AudioRequestRefusal, deferInboundAudio } from "../media/inbound-audio.js";

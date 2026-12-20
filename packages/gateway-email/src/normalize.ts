@@ -3,8 +3,6 @@
  *
  * EC-2 absorbed: body capped at `maxBodyChars` (default 50000).
  * EC-5 absorbed: subject fallback to `"(no subject)"`.
- *
- * @internal
  */
 
 import type { EmailMessageEvent } from "loopzero-gateway";

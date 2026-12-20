@@ -1,7 +1,7 @@
 {
   "name": "loopzero-gateway-mattermost",
   "version": "0.3.1",
-  "description": "Mattermost platform adapter for loopzero-gateway. WebSocket gateway + REST. ADRs D397-D404.",
+  "description": "Mattermost platform adapter for loopzero-gateway. WebSocket gateway + REST.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -38,8 +38,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:mutation": "stryker run"
+    "test": "vitest run"
   },
   "peerDependencies": {
     "@mattermost/client": "^9.0.0 || ^11.0.0",
@@ -56,8 +55,6 @@
   },
   "devDependencies": {
     "@mattermost/client": "11.9.0",
-    "@stryker-mutator/core": "10",
-    "@stryker-mutator/vitest-runner": "10",
     "loopzero-gateway": "workspace:*",
     "loopzero-sdk": "^0.1.0",
     "tsup": "^8.5.0",

@@ -4,9 +4,7 @@
  *
  * `hand-wired.ts` writes the per-platform joins an app wrote before B-018: two constructors, the
  * LINE signature check and the LINE dispatch. `descriptor-wired.ts` builds both from descriptors
- * with no per-platform branch. `measure-app-joinery.mjs --compare` counts the branch sites of each;
- * this suite is what keeps the comparison honest, because a fixture that drops a join to lower its
- * count must still pass every test here.
+ * with no per-platform branch. Both must pass every test here.
  *
  * Offline by construction. Telegram's bot API is answered by a grammy transformer and LINE's by a
  * global `fetch` stub, and both throw on any request they were not written for, so a push where a

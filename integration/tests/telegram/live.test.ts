@@ -138,8 +138,7 @@ describeLiveInbound(TELEGRAM, "inbound round trip", () => {
     // first version of this file got that wrong.
     //
     // `TELEGRAM_TEST_SESSION` is an MTProto session string for a throwaway user
-    // account, minted once by `pnpm --filter loopzero-gateway-integration
-    // session:telegram`. After that one login there is no human in the loop.
+    // account.
     const session = optional("TELEGRAM_TEST_SESSION");
     if (session === undefined) {
       // DELIBERATELY UNSET, decided 2026-08-17 — not a task nobody got to.

@@ -1,8 +1,6 @@
 /**
  * The check every inbound request passes before anything reads its body as an event (FR-025):
  * an RS256 ID token signed by a key from Google's published set, for this app, from Chat.
- *
- * @internal
  */
 
 import { type JwksKeySet, verifyRs256Jwt } from "loopzero-gateway";

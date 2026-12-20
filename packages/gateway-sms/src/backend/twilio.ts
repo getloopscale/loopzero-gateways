@@ -5,8 +5,6 @@
  *   that pick other backends don't pay the cost.
  * - Signature: `X-Twilio-Signature` is HMAC-SHA1 of `(fullUrl + sortedParams)`.
  *   We delegate to `twilio.validateRequest` so we don't reimplement.
- *
- * @internal
  */
 
 import type { SendResult } from "loopzero-gateway";

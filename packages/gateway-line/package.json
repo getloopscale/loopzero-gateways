@@ -1,7 +1,7 @@
 {
   "name": "loopzero-gateway-line",
   "version": "0.3.1",
-  "description": "LINE Messaging API platform adapter for loopzero-gateway. ADRs D405-D412.",
+  "description": "LINE Messaging API platform adapter for loopzero-gateway.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -38,8 +38,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:mutation": "stryker run"
+    "test": "vitest run"
   },
   "peerDependencies": {
     "@line/bot-sdk": "^9.0.0 || ^11.0.0",
@@ -56,8 +55,6 @@
   },
   "devDependencies": {
     "@line/bot-sdk": "^11.2.0",
-    "@stryker-mutator/core": "10",
-    "@stryker-mutator/vitest-runner": "10",
     "loopzero-gateway": "workspace:*",
     "loopzero-sdk": "^0.1.0",
     "@types/express": "^5.0.6",

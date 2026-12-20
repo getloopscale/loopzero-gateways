@@ -1,9 +1,8 @@
 /**
  * Mattermost — an audio file a person posts reaches the handler as `event.audio` (row H-2).
  *
- * Runs against the server `pnpm --filter loopzero-gateway-integration mattermost:up` boots, under
- * the same gate as the rest of this folder (`INTEGRATION_LIVE=1` and the MATTERMOST_* variables
- * the bootstrap writes). The probe account uploads a WAV through `POST /api/v4/files` and posts it;
+ * Runs under the same gate as the rest of this folder (`INTEGRATION_LIVE=1` and the MATTERMOST_*
+ * variables). The probe account uploads a WAV through `POST /api/v4/files` and posts it;
  * the adapter receives the post over its websocket and must hand the handler an `audio` whose
  * `read()` answers the uploaded bytes, fetched with the bot's token from `GET /api/v4/files/<id>`.
  */

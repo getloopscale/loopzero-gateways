@@ -10,8 +10,6 @@
  *     (only `"thread_broadcast"` and `"file_share"` are kept among subtypes).
  *   - EC-3 / D285: public-channel messages without an `@bot` mention,
  *     unless `requireMention === false`.
- *
- * @internal
  */
 
 import type { SlackMessageEvent } from "loopzero-gateway";

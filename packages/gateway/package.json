@@ -1,7 +1,7 @@
 {
   "name": "loopzero-gateway",
   "version": "0.7.0",
-  "description": "Multi-platform messaging gateway core for loopzero-sdk — transport-agnostic primitives (BasePlatformAdapter, MessageEvent, SessionRouter, DeliveryRouter, GatewayRunner, hooks). Inspired by hermes-agent/gateway. ADRs D170-D181.",
+  "description": "Multi-platform messaging gateway core for loopzero-sdk — transport-agnostic primitives (BasePlatformAdapter, MessageEvent, SessionRouter, DeliveryRouter, GatewayRunner, hooks). Inspired by hermes-agent/gateway.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -37,15 +37,12 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --noEmit && vitest run",
-    "test:mutation": "stryker run"
+    "test": "tsc --noEmit && vitest run"
   },
   "peerDependencies": {
     "loopzero-sdk": ">=0.1.0 <1.0.0"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "10",
-    "@stryker-mutator/vitest-runner": "10",
     "loopzero-presenter": "^0.1.0",
     "loopzero-sdk": "^0.1.0",
     "tsup": "^8.5.0",

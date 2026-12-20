@@ -1,10 +1,8 @@
 /**
- * Mattermost — live tests against a real server, booted for the run.
+ * Mattermost — live tests against a real server.
  *
  * Mattermost is self-hosted software, so a real server IS the platform, the same
- * way it is for Matrix. Nothing here needs a credential from anyone: the
- * bootstrap creates the instance, the accounts, the team and the channel, and
- * `mattermost:down` destroys all of it.
+ * way it is for Matrix.
  *
  * What that does NOT cover is Mattermost Cloud's own configuration — an
  * enterprise instance with different permission defaults could behave
@@ -211,9 +209,7 @@ describeLiveInbound(MATTERMOST, "inbound round trip", () => {
     // three platforms taught that lesson the hard way before this one.
     const senderToken = optional("MATTERMOST_TEST_SENDER_TOKEN");
     if (senderToken === undefined) {
-      expect
-        .soft(senderToken, "run `pnpm --filter loopzero-gateway-integration mattermost:up` first")
-        .toBeUndefined();
+      expect.soft(senderToken, "set MATTERMOST_TEST_SENDER_TOKEN first").toBeUndefined();
       return;
     }
 

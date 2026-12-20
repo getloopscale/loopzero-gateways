@@ -10,18 +10,7 @@
     "integration:watch": "vitest",
     "readiness": "vitest run tests/readiness.test.ts",
     "test:unit": "vitest run tests/unit tests/readiness.test.ts",
-    "typecheck": "tsc --noEmit",
-    "env:example": "tsx scripts/env-example.ts",
-    "discover:telegram": "tsx scripts/discover-telegram.ts",
-    "session:telegram": "tsx scripts/mint-telegram-session.ts",
-    "bootstrap:telegram": "tsx scripts/bootstrap-telegram.ts",
-    "matrix:up": "tsx scripts/bootstrap-matrix.ts",
-    "matrix:down": "tsx scripts/teardown-docker.ts matrix",
-    "mattermost:up": "tsx scripts/bootstrap-mattermost.ts",
-    "mattermost:down": "tsx scripts/teardown-docker.ts mattermost",
-    "nextcloud-talk:up": "tsx scripts/bootstrap-nextcloud-talk.ts",
-    "nextcloud-talk:down": "tsx scripts/teardown-docker.ts nextcloud-talk",
-    "capture:line": "tsx scripts/capture-line-user.ts"
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@line/bot-sdk": "^9.0.0",
@@ -65,7 +54,6 @@
     "nodemailer": "^9.0.6",
     "nostr-tools": "^2.25.2",
     "telegram": "^2.26.22",
-    "tsx": "^4.19.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.11",
     "ws": "^8.21.3"

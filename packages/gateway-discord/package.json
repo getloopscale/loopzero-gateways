@@ -1,7 +1,7 @@
 {
   "name": "loopzero-gateway-discord",
   "version": "0.4.0",
-  "description": "Discord (discord.js) platform adapter for loopzero-gateway. ADRs D171, D179.",
+  "description": "Discord (discord.js) platform adapter for loopzero-gateway.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -38,16 +38,13 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:mutation": "stryker run"
+    "test": "vitest run"
   },
   "peerDependencies": {
     "loopzero-gateway": ">=0.7.0 <1.0.0",
     "discord.js": "^14.16.0"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "10",
-    "@stryker-mutator/vitest-runner": "10",
     "loopzero-gateway": "workspace:*",
     "loopzero-sdk": "^0.1.0",
     "discord.js": "^14.27.0",

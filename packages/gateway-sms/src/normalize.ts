@@ -4,8 +4,6 @@
  * `from` and `to` are already E.164 (backend.parseInbound enforces this).
  * `channel.id` is `from` because SMS conversations are flat per-pair
  * (D394 — no threading).
- *
- * @internal
  */
 
 import type { SMSMessageEvent } from "loopzero-gateway";

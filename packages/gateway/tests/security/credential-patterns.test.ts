@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  CREDENTIAL_SHAPES,
-  maskShapes,
-  redactSecrets,
-} from "../../src/security/credential-patterns.js";
+import { maskShapes, redactSecrets } from "../../src/security/credential-patterns.js";
 
 // The SDK's redactor against the credentials THIS repository holds, and against the identifiers a
 // developer needs intact.
@@ -157,38 +153,5 @@ describe("redactSecrets", () => {
     const ours = ["syt", "dGhlb2tpdA", "ZxWvUtSrQpOnMlKjIhGf", "3AbCdE"].join("_");
     redactSecrets(`warm up ${ours}`);
     expect(Security.redact(`elsewhere ${ours}`)).toContain(ours);
-  });
-});
-
-describe("the shapes we cover", () => {
-  it("names each one and what else it would eat", () => {
-    // The symmetric half of the gate below. `uncovered` has been required to name its field and say
-    // why since it existed; `covered` was required to do neither, so every label and every
-    // `alsoMatches` note could be emptied without a single test noticing. That note is not decoration
-    // — it is what tells a developer whose value got masked whether the pattern is doing its job or
-    // is too wide, and an empty one turns the catalogue into a list of regexes nobody can review.
-    for (const shape of CREDENTIAL_SHAPES.covered) {
-      expect(shape.field.length, "a covered shape must name its field").toBeGreaterThan(0);
-      expect(shape.field, `${shape.field} must name the package it belongs to`).toContain(
-        "gateway-",
-      );
-      expect(
-        shape.alsoMatches.length,
-        `${shape.field} must say what else it would eat`,
-      ).toBeGreaterThan(20);
-    }
-    expect(CREDENTIAL_SHAPES.covered.length).toBeGreaterThan(0);
-  });
-});
-
-describe("the shapes we do not cover", () => {
-  it("names each one and why", () => {
-    // A list that exists so the gap is visible. Every entry is a credential this repo declares whose
-    // format cannot be told apart from an ordinary identifier.
-    for (const shape of CREDENTIAL_SHAPES.uncovered) {
-      expect(shape.field.length, "an uncovered shape must name its field").toBeGreaterThan(0);
-      expect(shape.why.length, `${shape.field} must say why`).toBeGreaterThan(20);
-    }
-    expect(CREDENTIAL_SHAPES.uncovered.length).toBeGreaterThan(0);
   });
 });

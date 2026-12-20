@@ -20,8 +20,6 @@
  * lands in one place instead of wherever its types had spread. Depending on all of `WASocket`
  * to call three of its members is the interface-segregation problem stated plainly
  * (`rules/architecture.md`).
- *
- * @internal
  */
 
 import { Readable } from "node:stream";

@@ -199,7 +199,3 @@ LINE caps text messages at 5000 chars. The adapter splits longer text into surro
 | Image/audio/video/sticker inbound | Filtered (EC-4) | Read via `event.line.raw` if needed |
 | Quick replies | Deferred | — |
 | Rich menu | Deferred | — |
-
-## ADRs
-
-D405 – D412 in `.claude/knowledge-base/adrs/`.

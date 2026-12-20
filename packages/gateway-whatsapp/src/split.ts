@@ -7,8 +7,6 @@
  * so consecutive newlines don't yield empty `sendMessage` calls Meta rejects).
  * Output is byte-identical to the previous implementation (pinned by
  * `tests/split.test.ts`).
- *
- * @internal
  */
 
 import { chunkText } from "loopzero-gateway";

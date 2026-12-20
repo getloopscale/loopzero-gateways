@@ -15,8 +15,6 @@
  * equivalence test in `tests/split-tables.test.ts`). A cut that falls inside a Markdown table row
  * which fits in a part moves back to the start of that row (B-556). The rule is core
  * `splitKeepingRows`, shared with gateway-line. The `(i/N) ` prefix (and its reserved width) stays here since it is SMS-specific.
- *
- * @internal
  */
 
 import { chunkByGrapheme, splitKeepingRows } from "loopzero-gateway";

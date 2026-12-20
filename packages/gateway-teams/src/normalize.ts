@@ -1,8 +1,6 @@
 /**
  * Normalize a `@microsoft/teams.api` `MessageActivity` into our portable
  * `TeamsMessageEvent` (ADR D318 + EC-3 + EC-4 + EC-9 absorbed).
- *
- * @internal
  */
 
 import type { TeamsMessageEvent } from "loopzero-gateway";

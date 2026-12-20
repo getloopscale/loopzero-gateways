@@ -2,8 +2,6 @@
  * The Web API calls both Slack adapters make once a message is known to be sendable: post a text in
  * parts, replace a sent text, add a reaction. Each caller checks its own input and connection
  * first, in its own order; these only call Slack and map its errors.
- *
- * @internal
  */
 
 import { cardPlainText, type OutboundMessage, type SendResult } from "loopzero-gateway";

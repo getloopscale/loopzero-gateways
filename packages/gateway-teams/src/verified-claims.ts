@@ -1,12 +1,10 @@
 /**
  * The decisions `teamsActivityVerifier` makes without the SDK: option validation, reading the
  * bearer token, parsing the body, decoding the verified token's claims, and the four checks that
- * run after the SDK accepted the token (ADR-0003).
+ * run after the SDK accepted the token.
  *
  * Pure on purpose: no I/O and no SDK import, so the package's mutation run covers every security
  * decision here, and the orchestration in `activity-verifier.ts` stays outside it.
- *
- * @internal
  */
 
 import { Buffer } from "node:buffer";

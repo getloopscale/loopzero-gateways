@@ -1,7 +1,7 @@
 /**
  * A held key-set copy that lists the token's key answers at once, and is read again in the
  * background only once it is an hour old. Below the hour a listed key costs no read at all, so a
- * sender cannot turn genuine-looking traffic into requests to Microsoft (B-420, ADR-0005).
+ * sender cannot turn genuine-looking traffic into requests to Microsoft (B-420).
  *
  * The verifier starts a read by calling `fetch` before its first `await`, so counting `fetch` calls
  * right after `verify` resolves tells whether a read started, with no wait for the background read

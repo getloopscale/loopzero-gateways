@@ -1,5 +1,5 @@
 /**
- * The kind of a caught failure, for a refusal or a key-set message (ADR-0005).
+ * The kind of a caught failure, for a refusal or a key-set message.
  *
  * @internal
  */

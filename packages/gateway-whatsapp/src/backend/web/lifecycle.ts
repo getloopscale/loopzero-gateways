@@ -2,8 +2,6 @@
  * Bridge subprocess lifecycle (ADR D305, D313). PID file lock + stale-process
  * cleanup. EC-5 absorbed: verifies cmdline before killing (otherwise we may
  * kill an unrelated process the OS recycled the PID for).
- *
- * @internal
  */
 
 import { type ChildProcess, execSync, spawn } from "node:child_process";

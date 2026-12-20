@@ -1,8 +1,7 @@
 /**
  * Telegram and LINE wired by hand, the way an app wired them before B-018 (FR-006).
  *
- * The fixture `measure-app-joinery.mjs --compare` reads as the "before" file. It carries the four
- * per-platform joins NFR-004 counts, each pinned by AC-007: the two constructors, the LINE signature
+ * It carries the four per-platform joins NFR-004 counts, each pinned by AC-007: the two constructors, the LINE signature
  * check with `verifyLineSignature`, and the LINE dispatch with `dispatchWebhookBody` (the one public
  * path that caches the reply token). Each channel's required fields are checked before its
  * constructor runs, since an absent LINE option reaches `.length` and throws a TypeError

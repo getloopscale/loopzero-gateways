@@ -2,11 +2,11 @@
  * `teamsActivityVerifier`: refuse an inbound Teams activity on an app's own HTTP route unless its
  * RS256 signature verifies under a published key, the Microsoft SDK validated its token, the
  * token's `aud`, `serviceurl` and `tid` claims match this app, and the activity's `channelId` is
- * `msteams` (ADR-0003, ADR-0005).
+ * `msteams`.
  *
  * The verifier reads the published key sets itself and checks the signature before the SDK is
  * asked, so the timing of every key-set request a sender can cause is decided here rather than by
- * the SDK's private key cache (ADR-0005). The SDK still reads the key again for a token whose
+ * the SDK's private key cache. The SDK still reads the key again for a token whose
  * signature verified; when that read fails, the refusal is `key_set_unavailable`. Issuer, audience, expiry and `serviceurl` stay the SDK validator's, which
  * the SDK root does not export: it is read from `@microsoft/teams.apps/dist/middleware/index.js`,
  * as `InboundActivityTokenValidator` (2.1.x) or `ServiceTokenValidator` (2.0.x). The claim checks

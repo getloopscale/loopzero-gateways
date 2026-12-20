@@ -1,8 +1,7 @@
 /**
  * Whether the server a platform was provisioned against is answering right now.
  *
- * Credentials cannot answer this. For the two Docker-backed platforms the credentials are written
- * BY the bootstrap script, so finding them in `.env` proves the container was once up and says
+ * Credentials cannot answer this. Finding them in `.env` proves the server was once up and says
  * nothing about now — measured 2026-08-28, when readiness reported Matrix and Mattermost `[ready]`
  * against stopped containers and the live suite spent two minutes failing 16 tests to discover it.
  *

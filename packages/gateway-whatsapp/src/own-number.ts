@@ -1,8 +1,6 @@
 /**
  * The fail-closed precondition of the adapter methods a route calls with an unfiltered Cloud
- * envelope (docs/adr/0006).
- *
- * @internal
+ * envelope.
  */
 
 import type { WhatsAppMessageEvent } from "loopzero-gateway";

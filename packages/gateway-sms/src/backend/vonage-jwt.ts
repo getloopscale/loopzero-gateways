@@ -3,8 +3,6 @@
  *
  * `@vonage/server-sdk` does not export the check. Its `@vonage/jwt` has one, which looks at the
  * signature alone; `payload_hash` is what ties the token to this body.
- *
- * @internal
  */
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";

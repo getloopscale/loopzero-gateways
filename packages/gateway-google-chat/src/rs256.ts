@@ -1,8 +1,6 @@
 /**
  * Outbound RS256 signing with `node:crypto` only (plan D2). Inbound verification is the core
  * `verifyRs256Jwt`.
- *
- * @internal
  */
 
 import { Buffer } from "node:buffer";

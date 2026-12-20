@@ -11,8 +11,6 @@
  * `ConfigurationError` extends the shared core `GatewayConfigurationError`
  * base (roadmap M2); the SDK still consumes structured errors via
  * `metadata.code`. Behavior byte-identical (pinned by `tests/errors.test.ts`).
- *
- * @internal — re-exported by `src/index.ts`.
  */
 
 import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";

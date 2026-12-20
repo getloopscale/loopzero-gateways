@@ -132,7 +132,7 @@ be listed under OAuth2 in the Developer Portal.
 ## Limitations
 
 - **Text-trigger commands only.** Proper Discord slash commands (registered via Application Commands API) are out of scope — use `event.text.startsWith("!cmd")` for now.
-- **WebSocket only** (ADR D179). No webhook-based bot mode.
+- **WebSocket only**. No webhook-based bot mode.
 - **Voice channels** not exposed via `MessageEvent`. Use `event.discord?.raw` for advanced cases.
 
 ## Known issue: `@types/node@26` and type-aware lint

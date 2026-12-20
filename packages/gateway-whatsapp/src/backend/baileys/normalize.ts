@@ -10,8 +10,6 @@
  * arrives straight off a socket from a library that has shipped a message-spoofing advisory
  * (`GHSA-qvv5-jq5g-4cgg`), so a malformed or hostile envelope is an expected case, not an
  * exceptional one — and a throw here would take down whatever is dispatching.
- *
- * @internal
  */
 
 import type { InboundAudio } from "loopzero-gateway";

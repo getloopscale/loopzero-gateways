@@ -4,7 +4,7 @@
  * in the background, so a key endpoint that hangs adds no wait to it; only a token whose `kid` the
  * copy lacks waits for a read. A read that ends, however it ends, is followed by no other read for
  * the read interval, so an endpoint that hangs until the read times out cannot drive reads back to
- * back (B-420, ADR-0005).
+ * back (B-420).
  */
 
 import { randomUUID } from "node:crypto";

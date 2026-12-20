@@ -4,8 +4,6 @@
  * - SDK: `@vonage/server-sdk` (peer-dep, optional).
  * - Signature: `Authorization: Bearer <JWT>` signed with the Signature
  *   Secret (NOT the API secret); see `vonage-jwt.ts`.
- *
- * @internal
  */
 
 import type { SendResult } from "loopzero-gateway";

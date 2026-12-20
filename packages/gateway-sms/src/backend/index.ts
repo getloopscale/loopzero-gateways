@@ -1,7 +1,5 @@
 /**
  * Backend factory — picks the right impl from `opts.backend`.
- *
- * @internal
  */
 
 import type { SMSBackend } from "../backend-types.js";

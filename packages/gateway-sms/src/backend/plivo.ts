@@ -5,8 +5,6 @@
  * - Signature: `X-Plivo-Signature-V3` is HMAC-SHA256 of the request URL
  *   + the sorted form fields + nonce. `validateV3Signature` is exposed by the SDK; we
  *   delegate to avoid reimplementation.
- *
- * @internal
  */
 
 import type { SendResult } from "loopzero-gateway";

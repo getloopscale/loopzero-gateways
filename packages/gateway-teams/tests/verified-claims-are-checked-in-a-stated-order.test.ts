@@ -1,5 +1,5 @@
 /**
- * The pure decisions behind `teamsActivityVerifier` (plan T2.1, ADR-0003): option validation,
+ * The pure decisions behind `teamsActivityVerifier` (plan T2.1): option validation,
  * bearer extraction, body parsing, claim decoding and the three claim checks in the order
  * `aud` → `serviceurl` → tenant. No key server and no SDK: these run on plain values.
  */

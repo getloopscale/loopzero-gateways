@@ -9,8 +9,6 @@
  *
  * `formatted_body` follows the rule `sendMessage` follows: only `format: "html"` may declare
  * `org.matrix.custom.html`, because the declaration promises every client the field IS HTML.
- *
- * @internal
  */
 
 import type { OutboundMessage } from "loopzero-gateway";

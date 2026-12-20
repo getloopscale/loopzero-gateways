@@ -1,8 +1,6 @@
 /**
  * `WhatsAppCloudClient` — typed `fetch` wrapper for Meta WhatsApp Business
  * Cloud API (ADR D304). No Meta SDK; we own the wire.
- *
- * @internal
  */
 
 import type { WhatsAppCredentialCheck, WhatsAppSendResult } from "../../backend-types.js";
