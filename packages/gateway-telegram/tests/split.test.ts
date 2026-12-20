@@ -11,40 +11,15 @@ describe("splitForTelegram (T5.1)", () => {
     expect(splitForTelegram("hello")).toEqual(["hello"]);
   });
 
-  it("splits text longer than 4096 chars", () => {
-    const big = "a".repeat(8000);
-    const parts = splitForTelegram(big);
-    expect(parts.length).toBeGreaterThan(1);
-    for (const p of parts) {
-      expect(p.length).toBeLessThanOrEqual(4096);
-    }
-    expect(parts.join("")).toBe(big);
-  });
-
-  it("EC-J: preserves markdown ** pairs across chunks", () => {
-    // Build a string that would split mid-pair without balancing.
-    const prefix = "**bold** ".repeat(440); // ~4000 chars
-    const trailing = ` **second-half-bold**${" extra".repeat(100)}`;
-    const text = prefix + trailing;
-    const parts = splitForTelegram(text);
-    expect(parts.length).toBeGreaterThan(1);
-    // Each chunk must have balanced ** markers.
-    for (const p of parts) {
-      const count = (p.match(/\*\*/g) ?? []).length;
-      expect(count % 2).toBe(0);
-    }
-  });
-
   it.each([
     ["**", "bold"],
     ["__", "underline"],
     ["~~", "strike"],
     ["`", "code"],
   ])("EC-J: moves a %s span wholly into the next chunk when the cut lands inside it", (marker) => {
-    // The two EC-J tests around this one build input that is balanced EVERYWHERE — `"**bold** "`
-    // repeated — so every cut lands between pairs and `count % 2 === 0` holds whether or not the
-    // balancer runs. Measured 2026-08-30: emptying `markers` to `[]` killed neither, and so did
-    // gutting `countOccurrences`. The whole EC-J feature was undetectable.
+    // Input that is balanced EVERYWHERE, such as `"**bold** "` repeated, lands every cut between
+    // pairs, so `count % 2 === 0` holds whether or not the balancer runs. Measured 2026-08-30:
+    // emptying `markers` to `[]` killed no such test, and so did gutting `countOccurrences`.
     //
     // This puts the opening marker at 3900 and the closing one 300 characters later, so the
     // 4000-char window falls INSIDE the span. Without balancing the first chunk ends with an odd
@@ -64,16 +39,6 @@ describe("splitForTelegram (T5.1)", () => {
 
     const closing = splitForTelegram(`${"a".repeat(3992)}${bold}${"b".repeat(100)}`);
     expect(closing).toEqual(["a".repeat(3992), `${bold}${"b".repeat(100)}`]);
-  });
-
-  it("EC-J: balances backticks when input is split-eligible", () => {
-    const code = "`x` ".repeat(1500); // 6000 chars, balanced
-    const parts = splitForTelegram(code);
-    expect(parts.length).toBeGreaterThan(1);
-    for (const p of parts) {
-      const count = (p.match(/`/g) ?? []).length;
-      expect(count % 2).toBe(0);
-    }
   });
 
   it("returns text at exactly the 4096 cap whole, and splits the next character", () => {

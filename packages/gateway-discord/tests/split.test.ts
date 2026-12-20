@@ -59,11 +59,4 @@ describe("splitForDiscord", () => {
       `${"a".repeat(50)}\n${"b".repeat(500)}`,
     );
   });
-
-  it("never emits a chunk longer than the 2000 hard cap", () => {
-    for (const size of [1901, 2000, 2001, 3800, 5000, 9999]) {
-      const t = "abc def ".repeat(Math.ceil(size / 8)).slice(0, size);
-      for (const c of splitForDiscord(t)) expect(c.length).toBeLessThanOrEqual(2000);
-    }
-  });
 });

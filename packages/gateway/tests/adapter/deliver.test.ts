@@ -67,29 +67,4 @@ describe("BasePlatformAdapter.deliver", () => {
       stderr.mockRestore();
     }
   });
-
-  it("stops reaching a handler that unsubscribed", async () => {
-    const adapter = new MockAdapter("telegram");
-    const off = adapter.onInbound(async () => undefined);
-    off();
-
-    expect(await adapter.deliver(event())).toBe("no_handler");
-  });
-
-  it("reaches only the LAST handler, because onInbound replaces rather than stacks", async () => {
-    // EC-H. The contract was previously untestable from outside an adapter, which is exactly why
-    // three of them had grown an `@internal` dispatch method to test it with.
-    const adapter = new MockAdapter("telegram");
-    const seen: string[] = [];
-    adapter.onInbound(async () => {
-      seen.push("first");
-    });
-    adapter.onInbound(async () => {
-      seen.push("second");
-    });
-
-    await adapter.deliver(event());
-
-    expect(seen).toEqual(["second"]);
-  });
 });

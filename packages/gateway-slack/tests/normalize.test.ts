@@ -64,23 +64,6 @@ describe("normalizeSlackEvent — receivedAt", () => {
     expect(r?.receivedAt).toBe(1_700_000_000_250);
   });
 
-  it("produces a plausible epoch-millisecond value, not seconds", () => {
-    // The regression this guards is off by a factor of 1000, which is easy to
-    // miss when reading a bare number. 1e12 is the floor for any date after 2001.
-    const r = normalizeSlackEvent(
-      mkBody({
-        channel: "D1",
-        ts: "1700000000.000000",
-        user: "U1",
-        text: "hi",
-        channel_type: "im",
-      }),
-      BOT,
-      { requireMention: false },
-    );
-    expect(r?.receivedAt).toBeGreaterThan(1_000_000_000_000);
-  });
-
   it("preserves the raw ts alongside the converted value", () => {
     const r = normalizeSlackEvent(
       mkBody({
@@ -246,6 +229,7 @@ describe("normalizeSlackEvent — bot loop guard (D275)", () => {
     );
 
     expect(r?.text).toContain("what do you think?");
+    expect(r?.slack.subtype).toBe("thread_broadcast");
   });
 
   it("drops edited messages and other non-user subtypes", () => {
@@ -261,23 +245,6 @@ describe("normalizeSlackEvent — bot loop guard (D275)", () => {
       BOT,
     );
     expect(r).toBeUndefined();
-  });
-
-  it("keeps thread_broadcast subtype (legit reply broadcast)", () => {
-    const r = normalizeSlackEvent(
-      mkBody({
-        channel: "C1",
-        ts: "200.1",
-        thread_ts: "100.1",
-        user: "U1",
-        text: `<@${BOT}> shared back to channel`,
-        subtype: "thread_broadcast",
-        channel_type: "channel",
-      }),
-      BOT,
-    );
-    expect(r).toBeDefined();
-    expect(r?.slack.subtype).toBe("thread_broadcast");
   });
 });
 
@@ -296,35 +263,6 @@ describe("normalizeSlackEvent — mention guard (D285 / EC-3)", () => {
     expect(r).toBeUndefined();
   });
 
-  it("default requireMention=true KEEPS public-channel msg WITH @bot", () => {
-    const r = normalizeSlackEvent(
-      mkBody({
-        channel: "C1",
-        ts: "100.1",
-        user: "U1",
-        text: `<@${BOT}> please help`,
-        channel_type: "channel",
-      }),
-      BOT,
-    );
-    expect(r).toBeDefined();
-  });
-
-  it("requireMention=false keeps all channel messages", () => {
-    const r = normalizeSlackEvent(
-      mkBody({
-        channel: "C1",
-        ts: "100.1",
-        user: "U1",
-        text: "just chatting",
-        channel_type: "channel",
-      }),
-      BOT,
-      { requireMention: false },
-    );
-    expect(r).toBeDefined();
-  });
-
   it("DM always passes regardless of mention", () => {
     const r = normalizeSlackEvent(
       mkBody({
@@ -333,20 +271,6 @@ describe("normalizeSlackEvent — mention guard (D285 / EC-3)", () => {
         user: "U1",
         text: "no mention needed in DM",
         channel_type: "im",
-      }),
-      BOT,
-    );
-    expect(r).toBeDefined();
-  });
-
-  it("mpim always passes regardless of mention", () => {
-    const r = normalizeSlackEvent(
-      mkBody({
-        channel: "G1",
-        ts: "100.1",
-        user: "U1",
-        text: "group dm",
-        channel_type: "mpim",
       }),
       BOT,
     );

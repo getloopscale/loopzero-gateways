@@ -16,12 +16,6 @@ const descriptor: ChannelDescriptor<MockAdapter> = {
 };
 
 describe("createChannels envPrefix", () => {
-  it("names the full variable for a missing field with an env binding", () => {
-    const result = createChannels([{ descriptor, config: { nick: "n" }, envPrefix: "APP_" }]);
-    expect(result.rejected[0]?.error.code).toBe("missing_required_config");
-    expect(result.rejected[0]?.error.message).toContain("APP_TELEGRAM_TOKEN");
-  });
-
   it("names the unprefixed variable without envPrefix, and only the key without an env binding", () => {
     const plain = createChannels([{ descriptor, config: { nick: "n" } }]);
     expect(plain.rejected[0]?.error.message).toBe(

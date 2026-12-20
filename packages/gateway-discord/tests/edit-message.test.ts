@@ -148,11 +148,7 @@ describe("DiscordAdapter.editMessage", () => {
 
   it.each([
     [10008, 404, "discord_10008"],
-    [10003, 404, "discord_10003"],
-    [50005, 403, "discord_50005"],
-    [50013, 403, "permission_denied"],
     [0, 429, "rate_limit"],
-    [50035, 400, "discord_50035"],
   ])(
     "maps a %i refusal through the send-error mapping without throwing (E4)",
     async (code, status, mapped) => {

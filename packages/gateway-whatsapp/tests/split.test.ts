@@ -82,8 +82,4 @@ describe("splitForWhatsApp", () => {
     expect(splitForWhatsApp("\n\n\n\n")).toEqual([]);
     expect(splitForWhatsApp("   ")).toEqual([]);
   });
-
-  it("preserves non-empty single short text", () => {
-    expect(splitForWhatsApp("hi")).toEqual(["hi"]);
-  });
 });

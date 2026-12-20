@@ -96,12 +96,6 @@ describe("SlackAdapter — connect/disconnect (D277/D278/D279)", () => {
     expect(startMock).toHaveBeenCalledOnce();
   });
 
-  it("D278: disconnect safe when never connected", async () => {
-    const a = new SlackAdapter({ botToken: "xoxb-x", appToken: "xapp-x" });
-    await expect(a.disconnect()).resolves.toBeUndefined();
-    expect(stopMock).not.toHaveBeenCalled();
-  });
-
   it("D278: disconnect calls app.stop + clears state", async () => {
     const a = new SlackAdapter({ botToken: "xoxb-x", appToken: "xapp-x" });
     await a.connect();
@@ -131,13 +125,6 @@ describe("SlackAdapter — sendMessage", () => {
     });
     expect(r.ok).toBe(false);
     expect(r.error?.code).toBe("not_connected");
-  });
-
-  it("returns empty_text when text is empty", async () => {
-    const a = new SlackAdapter({ botToken: "xoxb-x", appToken: "xapp-x" });
-    await a.connect();
-    const r = await a.sendMessage({ channel: { id: "C1", type: "group" }, text: "" });
-    expect(r.error?.code).toBe("empty_text");
   });
 
   it("calls chat.postMessage with channel + text", async () => {

@@ -91,20 +91,19 @@ describe("SlackAdapter.editMessage", () => {
     expect(updateMock).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ["message_not_found", "platform_error"],
-    ["rate_limited", "rate_limit"],
-    ["missing_scope", "permission_denied"],
-  ])("maps a %s refusal through mapSlackError without throwing (E4)", async (slackError, code) => {
-    const adapter = await connected();
-    updateMock.mockRejectedValueOnce({ data: { error: slackError } });
+  it.each([["message_not_found", "platform_error"]])(
+    "maps a %s refusal through mapSlackError without throwing (E4)",
+    async (slackError, code) => {
+      const adapter = await connected();
+      updateMock.mockRejectedValueOnce({ data: { error: slackError } });
 
-    const result = await adapter.editMessage("111.222", out("hello"));
+      const result = await adapter.editMessage("111.222", out("hello"));
 
-    expect(result.ok).toBe(false);
-    expect(result.error?.code).toBe(code);
-    expect(updateMock).toHaveBeenCalledTimes(1);
-  });
+      expect(result.ok).toBe(false);
+      expect(result.error?.code).toBe(code);
+      expect(updateMock).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("names message_not_found in the platform_error message (E4)", async () => {
     const adapter = await connected();

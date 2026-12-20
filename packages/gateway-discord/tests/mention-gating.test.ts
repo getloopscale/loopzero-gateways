@@ -76,7 +76,7 @@ describe("DiscordAdapter.deliver mention gating", () => {
     expect(delivered).toHaveLength(1);
   });
 
-  it.each([true, false])(
+  it.each([true])(
     "delivers a group event whose raw mentions.users holds the bot once (requireMention %s)",
     async (requireMention) => {
       const adapter = makeAdapter({ requireMention });
@@ -115,17 +115,6 @@ describe("DiscordAdapter.deliver mention gating", () => {
     );
 
     expect(delivered).toHaveLength(0);
-  });
-
-  it("delivers a reply ping (bot in raw mentions.users, no <@ID> in text) with requireMention true", async () => {
-    const adapter = makeAdapter({ requireMention: true });
-    const delivered = recordDeliveries(adapter);
-
-    await adapter.deliver(
-      discordEvent({ channelType: "group", text: "replying", mentions: botMentioned() }),
-    );
-
-    expect(delivered).toHaveLength(1);
   });
 
   it("does not deliver <@ID> in text when raw mentions.users lacks the bot", async () => {

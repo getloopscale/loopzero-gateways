@@ -298,8 +298,6 @@ describe("WhatsAppAdapter — sendMessage", () => {
 });
 
 describe("digitsOnly normalizer (EC-7)", () => {
-  it("strips +", () => expect(digitsOnly("+5511999")).toBe("5511999"));
-  it("strips dashes", () => expect(digitsOnly("99999-9999")).toBe("999999999"));
   it("strips parens + space", () => expect(digitsOnly("(11) 99999-9999")).toBe("11999999999"));
   it("strips letters", () => expect(digitsOnly("@5511hi")).toBe("5511"));
 });

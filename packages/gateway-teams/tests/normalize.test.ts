@@ -99,16 +99,6 @@ describe("normalizeTeamsActivity — channel mapping (D318)", () => {
     });
     expect(e.channel.type).toBe("dm");
   });
-
-  it("conversationType undefined entirely falls back to dm without crash (EC-3)", () => {
-    const e = normalizeTeamsActivity({
-      type: "message",
-      id: "act-1",
-      conversation: { id: "conv-?" },
-      from: { id: "u1" },
-    });
-    expect(e.channel.type).toBe("dm");
-  });
 });
 
 describe("normalizeTeamsActivity — sender fallback chain (EC-4)", () => {

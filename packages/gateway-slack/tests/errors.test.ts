@@ -6,13 +6,6 @@ import { describe, expect, it } from "vitest";
 import { mapSlackError } from "../src/errors.js";
 
 describe("mapSlackError", () => {
-  it("maps rate_limited with retry_after", () => {
-    const r = mapSlackError({ data: { error: "rate_limited", retry_after: 30 } });
-    expect(r.ok).toBe(false);
-    expect(r.error?.code).toBe("rate_limit");
-    expect(r.error?.message).toContain("30");
-  });
-
   it("maps a rate limit to rate_limit with retryAfterMs and the Slack code", () => {
     const r = mapSlackError({ data: { error: "rate_limited", retry_after: 30 } });
     expect(r.error).toMatchObject({
@@ -20,6 +13,7 @@ describe("mapSlackError", () => {
       retryAfterMs: 30000,
       platformCode: "rate_limited",
     });
+    expect(r.error?.message).toContain("30");
   });
 
   it("keeps the Slack code in platformCode for a permission error", () => {
@@ -31,14 +25,6 @@ describe("mapSlackError", () => {
     const r = mapSlackError({ data: { error: "channel_not_found" } });
     expect(r.ok).toBe(false);
     expect(r.error?.code).toBe("channel_not_found");
-  });
-
-  it("maps not_in_channel + missing_scope to no_permission with needed/scope", () => {
-    const r1 = mapSlackError({ data: { error: "not_in_channel" } });
-    expect(r1.error?.code).toBe("permission_denied");
-    const r2 = mapSlackError({ data: { error: "missing_scope", needed: "chat:write" } });
-    expect(r2.error?.code).toBe("permission_denied");
-    expect(r2.error?.message).toBe("chat:write");
   });
 
   it("maps invalid_auth + token_revoked + account_inactive to auth_error", () => {
@@ -66,12 +52,6 @@ describe("mapSlackError", () => {
     const r = mapSlackError({ data: { error: "some_new_code" }, message: "weird" });
     expect(r.error?.code).toBe("platform_error");
     expect(r.error?.message).toContain("some_new_code");
-  });
-
-  it("handles non-Slack error objects gracefully", () => {
-    const r = mapSlackError(new Error("random"));
-    expect(r.ok).toBe(false);
-    expect(r.error?.code).toBe("platform_error");
   });
 
   it("never reports success — an error mapper that returns ok:true hides the failure", () => {

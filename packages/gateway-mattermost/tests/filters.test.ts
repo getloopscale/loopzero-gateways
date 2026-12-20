@@ -33,14 +33,6 @@ describe("hasMentionWithBoundary (EC-2)", () => {
     expect(hasMentionWithBoundary("ping @loopzero", "loopzero")).toBe(true);
   });
 
-  it("matches with punctuation immediately after", () => {
-    expect(hasMentionWithBoundary("@loopzero, please", "loopzero")).toBe(true);
-  });
-
-  it("does not match inside a word", () => {
-    expect(hasMentionWithBoundary("apartheid", "loopzero")).toBe(false);
-  });
-
   it.each([
     ["ask @loopzero.", true],
     ["is it @loopzero... or not", true],

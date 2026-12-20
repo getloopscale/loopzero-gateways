@@ -93,11 +93,11 @@ describe("nextcloudTalkChannel conversions", () => {
 
 describe("nextcloudTalkChannel null and programmatic fields", () => {
   const base = { baseUrl: "https://c.example", secret: SECRET };
-  for (const key of ["port", "path", "connectTimeoutMs", "app", "fetch"]) {
-    it(`refuses an explicit null ${key}`, () => {
-      expect(() => nextcloudTalkChannel.create({ ...base, [key]: null })).toThrow(new RegExp(key));
-    });
-  }
+  // rejectBlank refuses `null` on one line for every key (`value === null`), so one key stands
+  // for all of them; the per-key empty-string cases below cover the key list.
+  it("refuses an explicit null port", () => {
+    expect(() => nextcloudTalkChannel.create({ ...base, port: null })).toThrow(/port/);
+  });
   it("refuses a function that is not an Express app (no post method)", () => {
     expect(() => nextcloudTalkChannel.create({ ...base, app: () => undefined })).toThrow(/app/);
   });

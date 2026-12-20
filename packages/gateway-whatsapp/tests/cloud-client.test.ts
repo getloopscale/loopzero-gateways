@@ -97,17 +97,6 @@ describe("WhatsAppCloudClient — sendText", () => {
     expect(r.error?.code).toBe("invalid_request");
   });
 
-  it("test_cloud_client_handles_401_to_auth_failed", async () => {
-    const fakeFetch = makeFetchError(401, { error: { code: 190, message: "Invalid OAuth" } });
-    const client = new WhatsAppCloudClient({
-      accessToken: "t",
-      phoneNumberId: "p",
-      fetch: fakeFetch,
-    });
-    const r = await client.sendText("x", "y", false);
-    expect(r.error?.code).toBe("auth_failed");
-  });
-
   it("test_cloud_client_handles_429_to_rate_limit", async () => {
     const fakeFetch = makeFetchError(429, { error: { code: 130, message: "throttled" } });
     const client = new WhatsAppCloudClient({

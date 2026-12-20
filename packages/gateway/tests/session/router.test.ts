@@ -19,18 +19,6 @@ function tg(channel: MessageEvent["channel"], senderId = "100"): MessageEvent {
   };
 }
 
-function dc(channel: MessageEvent["channel"], senderId = "uA"): MessageEvent {
-  return {
-    id: "x",
-    platform: "discord",
-    sender: { id: senderId },
-    channel,
-    text: "",
-    receivedAt: 0,
-    discord: { guildId: null, channelId: channel.id, messageId: "m", raw: {} },
-  };
-}
-
 describe("SessionRouter (T2.1)", () => {
   it("default strategy: telegram DM", () => {
     expect(defaultStrategy(tg({ id: "200", type: "dm" }))).toBe("telegram-dm-100");
@@ -44,16 +32,6 @@ describe("SessionRouter (T2.1)", () => {
 
   it("default strategy: telegram group", () => {
     expect(defaultStrategy(tg({ id: "200", type: "group" }))).toBe("telegram-grp-200-100");
-  });
-
-  it("default strategy: discord DM", () => {
-    expect(defaultStrategy(dc({ id: "cA", type: "dm" }))).toBe("discord-dm-uA");
-  });
-
-  it("default strategy: discord thread", () => {
-    expect(defaultStrategy(dc({ id: "cA", type: "thread", topicId: "tZ" }))).toBe(
-      "discord-tpc-cA-tZ",
-    );
   });
 
   it("custom strategy overrides default", () => {

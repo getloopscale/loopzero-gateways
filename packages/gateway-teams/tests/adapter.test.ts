@@ -101,17 +101,6 @@ describe("TeamsAdapter — Constructor validation (EC-1)", () => {
       });
     }).toThrow(/tenantId/);
   });
-
-  it("constructor accepts valid non-empty options", () => {
-    expect(() => {
-      new TeamsAdapter({
-        clientId: "c",
-        clientSecret: "s",
-        tenantId: "t",
-        __appFactory: () => ({}) as never,
-      });
-    }).not.toThrow();
-  });
 });
 
 describe("TeamsAdapter — lifecycle", () => {

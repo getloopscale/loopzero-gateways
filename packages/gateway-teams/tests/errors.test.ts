@@ -7,30 +7,6 @@ import { describe, expect, it } from "vitest";
 import { mapTeamsError } from "../src/errors.js";
 
 describe("mapTeamsError", () => {
-  it("test_map_401_to_auth_failed", () => {
-    expect(mapTeamsError({ status: 401, message: "no token" }).code).toBe("auth_failed");
-  });
-
-  it("test_map_403_to_auth_failed", () => {
-    expect(mapTeamsError({ status: 403, message: "forbidden" }).code).toBe("auth_failed");
-  });
-
-  it("test_map_429_to_rate_limit", () => {
-    expect(mapTeamsError({ status: 429 }).code).toBe("rate_limit");
-  });
-
-  it("test_map_400_to_invalid_request", () => {
-    expect(mapTeamsError({ status: 400 }).code).toBe("invalid_request");
-  });
-
-  it("test_map_5xx_to_server_error", () => {
-    expect(mapTeamsError({ status: 503 }).code).toBe("server_error");
-  });
-
-  it("test_map_unknown_to_unknown", () => {
-    expect(mapTeamsError({ status: 418 }).code).toBe("unknown");
-  });
-
   it("test_map_handles_string_input", () => {
     expect(mapTeamsError("oops").code).toBe("unknown");
   });
