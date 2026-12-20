@@ -3,8 +3,6 @@
  *
  * Cloud follows Meta error codes (https://developers.facebook.com/docs/graph-api/guides/error-handling).
  * Web follows whatsapp-web.js error strings.
- *
- * @internal
  */
 
 import { GatewayConfigurationError, type GatewayConfigurationErrorOptions } from "loopzero-gateway";

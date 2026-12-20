@@ -1,6 +1,6 @@
 # loopzero-gateway-slack
 
-Slack platform adapter for `loopzero-gateway`. Adoption Roadmap #7; ADRs D267-D285.
+Slack platform adapter for `loopzero-gateway`.
 
 
 ## How inbound arrives

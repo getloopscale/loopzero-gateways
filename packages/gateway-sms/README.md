@@ -133,10 +133,6 @@ pnpm --filter loopzero-gateway-sms test
 
 The live smoke sends one real SMS through Twilio's API (test creds work; they cost ~$0.01/SMS in production accounts). Skip by leaving `SMS_LIVE_SMOKE` unset (default).
 
-## ADRs
-
-D389 – D396 in `.claude/knowledge-base/adrs/`.
-
 ## Channel descriptor
 
 `smsChannel` is a `ChannelDescriptor` for `createChannels` and `configFromEnv`. It builds the

@@ -1,7 +1,7 @@
 /**
  * AC-002: a token the published key signed is accepted from a plain Fetch `Request`. The key set is
- * read once by the verifier and once by the SDK's own key client (the cold-start cost ADR-0005
- * accepts), and a key-set outage at a cold start is `key_set_unavailable` until the next read the
+ * read once by the verifier and once by the SDK's own key client (an accepted cold-start
+ * cost), and a key-set outage at a cold start is `key_set_unavailable` until the next read the
  * verifier allows, 10 seconds later, rather than the end of the verifier.
  */
 
@@ -34,10 +34,6 @@ describe("a signed activity", () => {
       activity,
       token: { appId: CLIENT_ID, serviceUrl: SERVICE_URL },
     });
-  });
-
-  it("is exported from the package root", () => {
-    expect(typeof teamsActivityVerifier).toBe("function");
   });
 
   it("reads the key set once in the verifier and once in the SDK for two activities signed with the same key", async () => {

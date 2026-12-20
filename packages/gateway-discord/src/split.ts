@@ -7,8 +7,6 @@
  * boundary preference, newline-only leading strip, no surrogate guard. Output
  * is byte-identical to the previous implementation (pinned by
  * `tests/split.test.ts`).
- *
- * @internal
  */
 
 import { chunkText } from "loopzero-gateway";

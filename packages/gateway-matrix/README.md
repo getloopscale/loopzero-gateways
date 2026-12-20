@@ -233,7 +233,3 @@ const { adapters, rejected } = createChannels([{ descriptor: matrixChannel, conf
 `MATRIX_ENCRYPTION_STORE_DIR` turns on end-to-end encryption with that directory as the crypto store, and `MATRIX_ENCRYPTION_PASSWORD` derives the store key from a password; a password without a directory throws `invalid_config`. For a 32-byte `storageKey`, pass the `encryption` object instead, and not together with the two variables. Both need the optional peer `indexeddbshim`, as in [Encrypted rooms](#encrypted-rooms).
 
 The `APP_` prefix is the app's choice. A value of the wrong type throws `invalid_config` naming the key; a list may be an array or a comma-separated string, a boolean `true`/`false` or the same strings, a number a number or a digit string.
-
-## ADRs
-
-D413 – D421 in `.claude/knowledge-base/adrs/`.

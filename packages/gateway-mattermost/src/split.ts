@@ -16,8 +16,6 @@
  * splits on code points via the core chunker, which is the closest the JS side
  * gets without walking graphemes; a message of astral-plane characters could
  * still exceed the server's count, which is why the window leaves headroom.
- *
- * @internal
  */
 
 import { chunkText } from "loopzero-gateway";

@@ -12,9 +12,8 @@
  * does NOT cover is federation between servers, or matrix.org's own quirks — and
  * that limit is worth stating rather than letting a green tick imply otherwise.
  *
- * Boot it with `pnpm --filter loopzero-gateway-integration matrix:up` before running,
- * and `matrix:down` after. Without it these skip on the missing MATRIX_* vars,
- * like any other unconfigured platform.
+ * Without a homeserver these skip on the missing MATRIX_* vars, like any other
+ * unconfigured platform.
  */
 
 import { MatrixAdapter } from "loopzero-gateway-matrix";
@@ -130,15 +129,13 @@ describeLiveInbound(MATRIX, "inbound round trip", () => {
     // before a handler sees it.
     //
     // This also exercises EC-3, the freshness window. The room already has
-    // history from the bootstrap, and the adapter must ignore that backlog on
+    // history from earlier runs, and the adapter must ignore that backlog on
     // initial sync while still delivering what arrives after — a distinction a
     // fake sync stream cannot pose, because a fake replays only what the test
     // hands it.
     const senderToken = optional("MATRIX_TEST_SENDER_TOKEN");
     if (senderToken === undefined) {
-      expect
-        .soft(senderToken, "run `pnpm --filter loopzero-gateway-integration matrix:up` first")
-        .toBeUndefined();
+      expect.soft(senderToken, "set MATRIX_TEST_SENDER_TOKEN first").toBeUndefined();
       return;
     }
 

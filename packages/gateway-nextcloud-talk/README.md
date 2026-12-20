@@ -104,8 +104,7 @@ also passed. This verifies the gateway reply path without platform code in the a
 It does not verify a live LoopClaw model reply.
 
 A real-account send-and-receive run was not performed in that environment: Docker was
-unavailable and no real-account credentials were supplied. To run the existing live suite,
-follow `integration/scripts/bootstrap-nextcloud-talk.ts` and run
+unavailable and no real-account credentials were supplied. To run the existing live suite, run
 `pnpm --filter loopzero-gateway-integration exec vitest run tests/nextcloud-talk`.
 Record the date and observed receive and reply results after that run succeeds.
 

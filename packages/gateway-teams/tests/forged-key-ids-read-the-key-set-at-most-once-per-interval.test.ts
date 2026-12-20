@@ -2,7 +2,7 @@
  * A token's `kid` is chosen by whoever sent the request. The verifier looks it up in the key set it
  * read itself, reads that set at most once per 10 seconds whatever is sent, and checks the RS256
  * signature before the SDK is asked, so a forged `kid` never reaches a key client that would fetch
- * the set for it (ADR-0005).
+ * the set for it.
  */
 
 import { Buffer } from "node:buffer";

@@ -18,9 +18,6 @@
  * file, while narrowing still holds over platforms declared here and elsewhere alike. Entries that
  * are not well-formed event shapes agreeing with their own key are excluded rather than admitted.
  *
- * It was closed until 2026-08-23. `docs/adr/0001-message-event-closed-union.md` records why, and
- * `docs/adr/0002-platform-event-registry.md` records what changed and what the guard costs.
- *
  * @public
  */
 
@@ -387,8 +384,8 @@ export interface MatrixMessageEvent extends BaseMessageEvent {
  * **This is an `interface` on purpose, and it must stay one.** An interface can be extended from
  * another package through declaration merging; a type alias cannot. That single property is what
  * lets a gateway be authored, published and consumed without editing this file — the capability
- * B-008 measured as impossible (`TS2416`, compiled against the published declaration) and ADR-0002
- * decided to unlock. Collapsing it back into a type alias would silently remove that capability
+ * B-008 measured as impossible (`TS2416`, compiled against the published declaration) and this
+ * interface unlocks. Collapsing it back into a type alias would silently remove that capability
  * while every test in this package still passed.
  *
  * A third-party gateway registers itself from its own package:
@@ -483,8 +480,7 @@ type LiteralKeysOf<R> = keyof {
 };
 
 /**
- * A registry entry joins {@link MessageEvent} only if it is a real event shape
- * (`docs/adr/0002-platform-event-registry.md`).
+ * A registry entry joins {@link MessageEvent} only if it is a real event shape.
  *
  * Measured, not anticipated: without this guard a single entry typed `any` collapses the whole
  * union, and `tsc --strict` then accepts `event.completelyMadeUpField.nested.nonsense` on EVERY

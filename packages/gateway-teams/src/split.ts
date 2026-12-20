@@ -5,8 +5,6 @@
  * window, `\n\n` → `\n` → ` ` boundary preference, UTF-16 surrogate-pair guard,
  * leading-whitespace strip, `trimParts` (EC-8 empty-part filter). Output is
  * byte-identical to the previous implementation (pinned by `tests/split.test.ts`).
- *
- * @internal
  */
 
 import { chunkText } from "loopzero-gateway";

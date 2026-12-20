@@ -1,7 +1,5 @@
 /**
  * Map Slack API errors to canonical `SendResult` codes (ADR D273).
- *
- * @internal
  */
 
 import type { SendResult } from "loopzero-gateway";

@@ -16,8 +16,6 @@
  * `facebook.com` or `whatsapp.net`. Any other URL is refused with `untrusted_host` and nothing is
  * sent. The read goes through `deferInboundAudio`: at most 20 MiB within 30 s, and a failure that
  * rejects with `InboundAudioReadError` naming a reason code, never the token or the URL.
- *
- * @internal
  */
 
 import { type AudioRequestRefusal, deferInboundAudio, type InboundAudio } from "loopzero-gateway";

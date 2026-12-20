@@ -4,8 +4,6 @@
  * The codes and the `data` shape are `imsg`'s own (its `docs/rpc.md` at `e07f914`, relayed by the
  * B-355 discovery). None of them is retried here: an uncertain send may already be on the
  * recipient's phone, and only the caller can decide whether a second copy is acceptable.
- *
- * @internal
  */
 
 import type { SendResult } from "loopzero-gateway";

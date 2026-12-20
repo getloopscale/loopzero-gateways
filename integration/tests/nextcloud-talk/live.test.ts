@@ -1,9 +1,8 @@
 /**
- * Nextcloud Talk — live round trip against a real Nextcloud server, booted for the run.
+ * Nextcloud Talk — live round trip against a real Nextcloud server.
  *
- * `nextcloud-talk:up` starts the server in Docker, installs Talk, makes a conversation and a bot
- * whose webhook is this adapter's listener on the host, and writes NEXTCLOUD_TALK_* into
- * `integration/.env`. The suite then writes in the conversation as `admin`, waits for that message
+ * The server has Talk, a conversation and a bot whose webhook is this adapter's listener on the
+ * host, described by NEXTCLOUD_TALK_* in `integration/.env`. The suite writes in the conversation as `admin`, waits for that message
  * to reach the adapter through Talk's signed webhook, answers as the bot, and finds the answer in
  * the conversation's history. It prints the run date and both message ids as the record of the
  * run.

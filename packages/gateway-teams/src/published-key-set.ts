@@ -1,8 +1,6 @@
 /**
- * The published key sets the verifier reads itself (ADR-0005): where each one is, how it is read,
+ * The published key sets the verifier reads itself: where each one is, how it is read,
  * and the cache that decides when a read may happen, whatever a sender sends.
- *
- * @internal
  */
 
 import { createPublicKey, type JsonWebKey, type KeyObject } from "node:crypto";
@@ -196,7 +194,7 @@ export interface PublishedKeySet {
 
 /**
  * One published key set: the core `jwksKeySet` cache (max-age, shared in-flight read, read floor,
- * stale-while-revalidate) over a fetch that applies this verifier's read rules (ADR-0005): the
+ * stale-while-revalidate) over a fetch that applies this verifier's read rules: the
  * URL the cloud configured with no redirect, a bounded body, a document with at least one and at
  * most {@link MAX_KEYS_PER_SET} usable keys. The fetch keeps each key's `endorsements`, which the
  * core cache does not carry, and fails a read with a message that names the cause and never the

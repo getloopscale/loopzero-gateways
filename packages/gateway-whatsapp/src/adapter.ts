@@ -412,7 +412,7 @@ export class WhatsAppAdapter extends BasePlatformAdapter {
    * The adapter's backend must declare its `phoneNumberId`. `fromCloud` and any
    * `WhatsAppCloudBackend` do; a backend that wraps one by delegation must expose the field too.
    * Without it there is no number to compare, and every number of the Meta app would reach this
-   * adapter's agent, so this method fails closed instead (docs/adr/0006).
+   * adapter's agent, so this method fails closed instead.
    *
    * The route that receives the webhook verifies `X-Hub-Signature-256` first (with
    * `verifyWebhookSignature`, or loopzero's `whatsapp()` route validator); this method does not. Meta redelivers on timeout, and

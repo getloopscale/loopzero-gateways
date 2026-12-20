@@ -1,7 +1,7 @@
 /**
  * Telegram and LINE wired from their descriptors, with no per-platform branch (FR-006 of B-018).
  *
- * The fixture `measure-app-joinery.mjs --compare` reads as the "after" file. It builds every
+ * It builds every
  * adapter through `createChannels`, routes a webhook by the descriptor's `platform` (a map lookup,
  * never a comparison with a name) and verifies and ingests it through the descriptor's `webhook`
  * part. Adding a channel is one more entry in `descriptors`.
@@ -10,9 +10,8 @@
  * descriptors locally, and this assignment to the core's `ChannelDescriptor` is where the two must
  * agree or the integration typecheck fails.
  *
- * The file declares its own contract types rather than importing them from `hand-wired.ts`: the
- * detector counts every relative import as a site it cannot see into (D3), and an app wired from
- * descriptors has no "before" file to import from. The shared suite passes both fixtures through
+ * The file declares its own contract types rather than importing them from `hand-wired.ts`: an app
+ * wired from descriptors has no "before" file to import from. The shared suite passes both fixtures through
  * one `ChannelWiring` type, so the typecheck fails if the two contracts drift apart.
  */
 

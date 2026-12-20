@@ -4,8 +4,6 @@
  * Wraps `libphonenumber-js` (full — accepts mobile + toll-free; the
  * `/mobile` sub-bundle was inadequate because it rejects toll-free
  * US 1-800 numbers).
- *
- * @internal
  */
 
 import { parsePhoneNumberFromString } from "libphonenumber-js";

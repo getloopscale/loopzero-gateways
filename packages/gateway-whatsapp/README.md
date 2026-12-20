@@ -4,7 +4,7 @@ WhatsApp platform adapter for `loopzero-gateway`. Three backends behind one
 `WhatsAppBackend` interface: the Meta WhatsApp Business Cloud API, a `whatsapp-web.js`
 subprocess bridge, and a `baileys` socket.
 
-Pre-1.0 contract per ADR D314 — breaking changes allowed within 0.x.
+Pre-1.0 contract — breaking changes allowed within 0.x.
 
 
 ## How inbound arrives

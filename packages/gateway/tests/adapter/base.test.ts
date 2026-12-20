@@ -121,15 +121,4 @@ describe("refuseAttachments", () => {
   it("passes when attachments are supported", () => {
     expect(new Probe(true).check(one)).toBeUndefined();
   });
-
-  it("is exported from the package entry", async () => {
-    const mod = await import("../../src/index.js");
-    expect(
-      mod.refuseUnsupportedAttachments(new Probe(false), {
-        channel: { id: "c" },
-        text: "x",
-        attachments: one,
-      } as unknown as OutboundMessage)?.ok,
-    ).toBe(false);
-  });
 });

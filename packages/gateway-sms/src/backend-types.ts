@@ -1,8 +1,6 @@
 /**
  * Backend contract — what each provider impl (twilio / plivo / vonage)
  * must satisfy so `SMSAdapter` can drive it generically.
- *
- * @internal
  */
 
 import type { SendResult } from "loopzero-gateway";

@@ -3,8 +3,6 @@
  * per inbound `Message-ID`; consumed on outbound to reconstruct threading headers.
  *
  * Capped at 1000 entries with FIFO eviction (matches WhatsApp / Teams pattern).
- *
- * @internal
  */
 
 import type { EmailMessageEvent } from "loopzero-gateway";

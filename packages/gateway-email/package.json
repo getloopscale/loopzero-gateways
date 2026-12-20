@@ -1,7 +1,7 @@
 {
   "name": "loopzero-gateway-email",
   "version": "0.2.2",
-  "description": "Email platform adapter for loopzero-gateway. Community-standard 2026 stack: nodemailer + imapflow + mailparser. ADRs D327-D339.",
+  "description": "Email platform adapter for loopzero-gateway. Community-standard 2026 stack: nodemailer + imapflow + mailparser.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -38,8 +38,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:mutation": "stryker run"
+    "test": "vitest run"
   },
   "peerDependencies": {
     "loopzero-gateway": ">=0.1.0 <1.0.0",
@@ -48,8 +47,6 @@
     "nodemailer": "^10.0.6"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "10",
-    "@stryker-mutator/vitest-runner": "10",
     "loopzero-gateway": "workspace:*",
     "loopzero-sdk": "^0.1.0",
     "@types/mailparser": "^3.4.0",

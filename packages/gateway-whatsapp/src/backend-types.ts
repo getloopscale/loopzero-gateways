@@ -2,8 +2,6 @@
  * Backend abstraction (ADR D303). Lets `WhatsAppAdapter` stay backend-agnostic
  * while we ship both Cloud (Meta API) and Web (`whatsapp-web.js` subprocess)
  * implementations side by side.
- *
- * @internal
  */
 
 import type { InboundAudio } from "loopzero-gateway";

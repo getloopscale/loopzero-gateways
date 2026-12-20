@@ -16,10 +16,8 @@
  *     -> the handler replies through ctx.reply()
  *     -> the reply lands back on the platform
  *
- * Matrix is the host because it needs no credential from anyone: `pnpm
- * matrix:up` boots Continuwuity in Docker with a bot, a probe account and a
- * room. So this suite runs anywhere the other Docker-backed ones do, including
- * CI, and it costs nothing.
+ * Matrix is the host because it needs no credential from anyone: a homeserver
+ * you run with a bot, a probe account and a room is enough, and it costs nothing.
  *
  * The probe account is what makes it real. A bot cannot drive its own inbound —
  * every platform in this package drops messages it sent itself, which is the
@@ -50,7 +48,7 @@ function makeAdapter(): MatrixAdapter {
     homeserverUrl: required("MATRIX_HOMESERVER_URL"),
     accessToken: required("MATRIX_ACCESS_TOKEN"),
     userId: required("MATRIX_USER_ID"),
-    // The room already holds fixture traffic from bootstrap and from the
+    // The room already holds fixture traffic from earlier runs and from the
     // sibling suite. Without a narrow window the runner would answer all of it
     // on start, which is noise here and a loop in production.
     freshnessWindowMs: 60_000,

@@ -1,5 +1,5 @@
 /**
- * The SDK validator is the only judge of a token's issuer on the Bot Framework path (ADR-0005), so
+ * The SDK validator is the only judge of a token's issuer on the Bot Framework path, so
  * nothing a caller puts in the options may stand in for it. A `__validatorModule` field, own or
  * inherited from a prototype, used to replace the SDK's middleware module, and a probe used one to
  * get a token with a foreign issuer accepted (B-420, loop-code-review LCR0121). The options now

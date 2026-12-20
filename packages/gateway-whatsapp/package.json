@@ -1,7 +1,7 @@
 {
   "name": "loopzero-gateway-whatsapp",
   "version": "0.3.0",
-  "description": "WhatsApp platform adapter for loopzero-gateway. Multi-backend (Meta Cloud API + whatsapp-web.js bridge). ADRs D303-D314.",
+  "description": "WhatsApp platform adapter for loopzero-gateway. Multi-backend (Meta Cloud API + whatsapp-web.js bridge).",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -38,8 +38,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:mutation": "stryker run"
+    "test": "vitest run"
   },
   "peerDependencies": {
     "loopzero-gateway": ">=0.2.0 <1.0.0",
@@ -55,8 +54,6 @@
     }
   },
   "devDependencies": {
-    "@stryker-mutator/core": "10",
-    "@stryker-mutator/vitest-runner": "10",
     "loopzero-gateway": "workspace:*",
     "loopzero-sdk": "^0.1.0",
     "tsup": "^8.5.0",

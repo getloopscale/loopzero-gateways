@@ -2,7 +2,7 @@
 
 Microsoft Teams platform adapter for `loopzero-gateway`. Built on the modern `@microsoft/teams.apps` v2 SDK.
 
-Status: **0.x, pre-1.0**. Pre-1.0 contract per ADR D324: breaking changes allowed within 0.x.
+Status: **0.x, pre-1.0**. Pre-1.0 contract: breaking changes allowed within 0.x.
 
 ## How inbound arrives
 
@@ -116,7 +116,7 @@ genuine tokens into `invalid_token`. A 404 or a `keys`-less document points at y
 for a token whose signature verified (its client keeps a key for 10 minutes), and when that read
 fails the answer is also `key_set_unavailable`, not `invalid_token`. That read and its timeout
 belong to the SDK, so bound the `verify` call with your route's own timeout. The limits are per verifier, not per client: put your own
-per-client rate limit in front of the route as well (ADR-0003, ADR-0005).
+per-client rate limit in front of the route as well.
 
 What else to expect from the verifier:
 

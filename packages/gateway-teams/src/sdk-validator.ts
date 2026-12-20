@@ -1,9 +1,7 @@
 /**
  * The Microsoft SDK token validator, as the verifier reaches it: loaded once from the SDK's
- * middleware module by an unpublished path (ADR-0003), handed a logger that writes nothing, and
+ * middleware module by an unpublished path, handed a logger that writes nothing, and
  * asked for its verdict on one token. Every failure is a value, never a rejection.
- *
- * @internal
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -16,7 +14,7 @@ import {
   type TeamsCloudEndpoints,
 } from "./verifier-contract.js";
 
-/** The SDK module the validator is read from. Unpublished path: ADR-0003. */
+/** The SDK module the validator is read from. Unpublished path. */
 const MIDDLEWARE_MODULE = "@microsoft/teams.apps/dist/middleware/index.js";
 
 const WHICH_VALIDATOR = `${MIDDLEWARE_MODULE} exporting InboundActivityTokenValidator or ServiceTokenValidator`;

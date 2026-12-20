@@ -1,5 +1,5 @@
 /**
- * Matrix end-to-end encryption, live against the homeserver `matrix:up` boots.
+ * Matrix end-to-end encryption, live against a Matrix homeserver.
  *
  * The probe is a second matrix-js-sdk client with its own Rust crypto (in memory, a fresh device
  * per run), because only a client that encrypts can put an encrypted message in a room. It creates
@@ -31,7 +31,7 @@ import { platformById } from "../../src/platforms.js";
 
 const MATRIX = platformById("matrix");
 
-/** The password `scripts/bootstrap-matrix.ts` registers both accounts with. */
+/** The password both test accounts are registered with. */
 const PASSWORD = "integration-local";
 
 /** A new device for `user`: its access token and device id. */

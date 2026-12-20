@@ -1,7 +1,5 @@
 /**
  * IMAP client wrapper around `imapflow`. Supports IDLE + polling fallback.
- *
- * @internal
  */
 
 import { type FetchMessageObject, ImapFlow } from "imapflow";

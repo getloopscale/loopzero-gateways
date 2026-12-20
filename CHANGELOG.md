@@ -112,6 +112,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **gateway-qq:** a C2C voice message reaches the handler as `event.audio`, even without text, read from its WAV conversion (or its SILK original) over HTTPS with no credential, only when read.
 
 ### Changed
+- **gateway-email, gateway-slack, gateway-sms, gateway-teams, gateway-whatsapp:** the published declarations compile with `skipLibCheck: false` as the build emits them. A module header tagged `@internal` was attached by TypeScript to the `import` under it, so `stripInternal` removed that import and the declarations named types they never imported. The tag is gone from those headers, and the post-build step that patched the output, `tools/repair-dts-imports.mjs`, is removed (#29).
+- **gateway-whatsapp, gateway-email, gateway-teams, gateway-slack, gateway-sms, gateway-line, gateway-matrix, gateway-mattermost, gateway-discord, gateway-telegram, gateway:** the package descriptions no longer cite internal decision ids.
 - **gateway-raft:** the `WakeReplayGuard` class in `src/wake.ts`, which was not exported from the package entry, is replaced by the gateway's in-memory `DeliveryLedger` (#14).
 - **gateway-agent, gateway-raft:** the `loopzero-gateway` peer range now starts at 0.6.0, the first core that exports `createMemoryDeliveryLedger`; an older core would install and then fail at import (#14).
 - **gateway:** a hook's automatic reply that the runner refuses is also written to stderr as `auto-reply refused: <code>: <message>`; before, only `post_outbound` hooks saw the refusal (#4).

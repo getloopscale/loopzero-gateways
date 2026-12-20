@@ -56,9 +56,8 @@ export interface PlatformSpec {
   /**
    * Env var holding a base URL that must ANSWER for this platform to run.
    *
-   * Only for platforms whose server we provision ourselves: there, the credentials are written by
-   * the bootstrap script, so their presence proves the container was once up rather than that it is
-   * up now. A platform hosted by someone else declares nothing here — its server being down is not
+   * Only for platforms whose server we run ourselves: there, the presence of the credentials proves
+   * the server was once up rather than that it is up now. A platform hosted by someone else declares nothing here — its server being down is not
    * a local precondition anyone can act on.
    */
   readonly reachableVia?: string;
@@ -101,7 +100,7 @@ function platform(entry: string): PlatformSpec {
 const FIRST_ROWS: readonly string[] = [
   `telegram :: Telegram :: connection
 credential: TELEGRAM_BOT_TOKEN :: Bot token, \`<id>:<secret>\` :: Message @BotFather → /newbot (or /token for an existing bot)
-target: TELEGRAM_TEST_CHAT_ID :: Numeric chat id the test may post into :: Create a throwaway group, add the bot, send it one message, then read the id from getUpdates (\`pnpm --filter loopzero-gateway-integration discover:telegram\`)`,
+target: TELEGRAM_TEST_CHAT_ID :: Numeric chat id the test may post into :: Create a throwaway group, add the bot, send it one message, then read the id from getUpdates`,
   `discord :: Discord :: connection
 credential: DISCORD_BOT_TOKEN :: Bot token :: discord.com/developers/applications → your app → Bot → Reset Token
 target: DISCORD_TEST_CHANNEL_ID :: Channel id the bot may post into :: Create a throwaway server, invite the bot with Send Messages, enable Developer Mode, right-click the channel → Copy Channel ID
@@ -112,17 +111,17 @@ credential: SLACK_APP_TOKEN :: App-level token, \`xapp-…\`, scope \`connection
 target: SLACK_TEST_CHANNEL_ID :: Channel id, \`C…\` :: Create a throwaway channel, invite the bot, then View channel details → bottom
 caveat: Socket Mode must be ON for inbound; without it the app token is accepted but no events arrive. The inbound probe additionally needs SLACK_TEST_USER_TOKEN — an \`xoxp-\` token from the app's chat:write USER scope — because a message posted with the BOT token is dropped by the loop guard.`,
   `matrix :: Matrix :: connection
-credential: MATRIX_HOMESERVER_URL :: Homeserver base URL — provisioned, not created by hand :: pnpm --filter loopzero-gateway-integration matrix:up
-credential: MATRIX_ACCESS_TOKEN :: Bot access token — provisioned :: pnpm --filter loopzero-gateway-integration matrix:up
-credential: MATRIX_USER_ID :: Bot mxid — provisioned :: pnpm --filter loopzero-gateway-integration matrix:up
-target: MATRIX_TEST_ROOM_ID :: Room id — provisioned :: pnpm --filter loopzero-gateway-integration matrix:up
-caveat: The only platform here that needs NO credential from anyone: matrix.org answers registration with "Only m.login.application_service registrations are allowed", and the other public homeservers have closed registration too, so the suite boots its own server in Docker. That is not a downgrade — Matrix is federated and most deployments are self-hosted, so a real homeserver IS the platform. It does NOT cover federation between servers, or matrix.org itself.
+credential: MATRIX_HOMESERVER_URL :: Homeserver base URL :: A Matrix homeserver you run
+credential: MATRIX_ACCESS_TOKEN :: Bot access token :: A Matrix homeserver you run
+credential: MATRIX_USER_ID :: Bot mxid :: A Matrix homeserver you run
+target: MATRIX_TEST_ROOM_ID :: Room id :: A Matrix homeserver you run
+caveat: The only platform here that needs NO credential from anyone: matrix.org answers registration with "Only m.login.application_service registrations are allowed", and the other public homeservers have closed registration too, so the suite runs against a homeserver you host. That is not a downgrade — Matrix is federated and most deployments are self-hosted, so a real homeserver IS the platform. It does NOT cover federation between servers, or matrix.org itself.
 reachableVia: MATRIX_HOMESERVER_URL`,
   `mattermost :: Mattermost :: connection
-credential: MATTERMOST_BASE_URL :: Server base URL — provisioned, not created by hand :: pnpm --filter loopzero-gateway-integration mattermost:up
-credential: MATTERMOST_ACCESS_TOKEN :: Bot personal access token — provisioned :: pnpm --filter loopzero-gateway-integration mattermost:up
-target: MATTERMOST_TEST_CHANNEL_ID :: Channel id — provisioned :: pnpm --filter loopzero-gateway-integration mattermost:up
-caveat: Self-hosted software, so the suite boots its own server and needs no credential from anyone: the first account created through the API on an empty instance becomes system admin, which is what lets the whole fixture be built with no console. It does NOT cover Mattermost Cloud, whose permission defaults may differ.
+credential: MATTERMOST_BASE_URL :: Server base URL :: A Mattermost server you run
+credential: MATTERMOST_ACCESS_TOKEN :: Bot personal access token :: A Mattermost server you run
+target: MATTERMOST_TEST_CHANNEL_ID :: Channel id :: A Mattermost server you run
+caveat: Self-hosted software, so the suite runs against a server you host. It does NOT cover Mattermost Cloud, whose permission defaults may differ.
 reachableVia: MATTERMOST_BASE_URL`,
   `email :: Email (IMAP + SMTP) :: connection
 credential: EMAIL_ADDRESS :: Mailbox the bot owns :: A throwaway mailbox
@@ -251,12 +250,12 @@ target: NOSTR_RELAY_URL :: A relay the live suite may publish to, \`wss://…\`,
 target: NOSTR_PEER_SECRET_KEY :: A second throwaway key the suite writes from, playing the person who DMs the bot :: Generate a second key the same way as the bot's
 caveat: Gift wraps are public events encrypted to the two test keys; a public relay keeps them. Use throwaway keys, and prefer a relay you run.`,
   `nextcloud-talk :: Nextcloud Talk :: webhook
-credential: NEXTCLOUD_TALK_URL :: Nextcloud server base URL — provisioned, not created by hand :: pnpm --filter loopzero-gateway-integration nextcloud-talk:up
-credential: NEXTCLOUD_TALK_BOT_SECRET :: The bot secret, generated per run and never printed — provisioned :: pnpm --filter loopzero-gateway-integration nextcloud-talk:up
-credential: NEXTCLOUD_TALK_WEBHOOK_PORT :: The host port the bot's webhook points at, where the suite's adapter listens — provisioned :: pnpm --filter loopzero-gateway-integration nextcloud-talk:up
-credential: NEXTCLOUD_TALK_USER_PASSWORD :: The admin password the suite writes in the conversation with — provisioned :: pnpm --filter loopzero-gateway-integration nextcloud-talk:up
-target: NEXTCLOUD_TALK_ROOM :: Conversation token the bot is attached to — provisioned :: pnpm --filter loopzero-gateway-integration nextcloud-talk:up
-caveat: Talk is self-hosted, so a server booted in Docker for the run IS the platform, as for Matrix and Mattermost. The bot's webhook reaches the suite at host.docker.internal, so no public URL is needed; the first boot installs Talk from apps.nextcloud.com. It does NOT cover a hosted Nextcloud behind a proxy, or Talk's federation.
+credential: NEXTCLOUD_TALK_URL :: Nextcloud server base URL :: A Nextcloud server with Talk that you run
+credential: NEXTCLOUD_TALK_BOT_SECRET :: The bot secret, generated per run and never printed :: A Nextcloud server with Talk that you run
+credential: NEXTCLOUD_TALK_WEBHOOK_PORT :: The host port the bot's webhook points at, where the suite's adapter listens :: A Nextcloud server with Talk that you run
+credential: NEXTCLOUD_TALK_USER_PASSWORD :: The admin password the suite writes in the conversation with :: A Nextcloud server with Talk that you run
+target: NEXTCLOUD_TALK_ROOM :: Conversation token the bot is attached to :: A Nextcloud server with Talk that you run
+caveat: Talk is self-hosted, so a server you run IS the platform, as for Matrix and Mattermost. The bot's webhook must reach the suite's listener. It does NOT cover a hosted Nextcloud behind a proxy, or Talk's federation.
 reachableVia: NEXTCLOUD_TALK_URL`,
   `line :: LINE :: webhook
 credential: LINE_CHANNEL_SECRET :: Channel secret, used for the inbound HMAC :: developers.line.biz → your channel → Basic settings
@@ -273,7 +272,7 @@ caveat: Needs an Azure Bot resource with a messaging endpoint. Inbound requires 
 credential: WHATSAPP_ACCESS_TOKEN :: Cloud API access token :: developers.facebook.com → your app → WhatsApp → API Setup
 credential: WHATSAPP_PHONE_NUMBER_ID :: Phone number id (not the phone number) :: Same API Setup page
 target: WHATSAPP_TEST_RECIPIENT :: E.164 number allowed to receive test messages :: Must be added as a recipient in API Setup while the app is in development mode
-caveat: Outside the 24-hour customer service window only approved TEMPLATES send — a free-form text will be rejected by Meta, not by this code. Only the Cloud API backend runs here. The other two — \`web\`, which drives a browser, and \`baileys\`, which holds a socket — both pair through a QR scan a human must perform, so neither can run unattended. What that costs is stated rather than hidden: the live suite proves nothing about either, and the manual procedure in \`packages/gateway-whatsapp/BAILEYS.md\` is the only check they have.`,
+caveat: Outside the 24-hour customer service window only approved TEMPLATES send — a free-form text will be rejected by Meta, not by this code. Only the Cloud API backend runs here. The other two — \`web\`, which drives a browser, and \`baileys\`, which holds a socket — both pair through a QR scan a human must perform, so neither can run unattended. What that costs is stated rather than hidden: the live suite proves nothing about either.`,
   `sms :: SMS (Twilio / Plivo / Vonage) :: webhook
 credential: SMS_BACKEND :: Which provider to exercise: twilio | plivo | vonage :: Your choice; the provider-specific vars below follow from it
 credential: SMS_ACCOUNT_ID :: Twilio Account SID / Plivo Auth ID / Vonage API key :: The provider console dashboard

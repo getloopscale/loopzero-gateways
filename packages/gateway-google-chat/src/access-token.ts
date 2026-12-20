@@ -1,8 +1,6 @@
 /**
  * The access token the adapter sends with, obtained by signing a service-account assertion with
  * `node:crypto` and exchanging it at Google's token endpoint (FR-028, RFC 7523's JWT bearer grant).
- *
- * @internal
  */
 
 import type { KeyObject } from "node:crypto";

@@ -1,7 +1,5 @@
 /**
  * SMTP client wrapper around `nodemailer`. Thin shim; tests inject a fake.
- *
- * @internal
  */
 
 import { createTransport, type SendMailOptions, type Transporter } from "nodemailer";

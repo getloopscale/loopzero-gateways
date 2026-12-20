@@ -707,9 +707,9 @@ const outcome = await rpc.request("version", {}, 5_000);
 |---|---|
 | `BasePlatformAdapter` | Contract every adapter implements: `connect`, `disconnect`, `sendMessage`, `onInbound` |
 | `GatewayRunner` | Orchestrator: holds adapters, dispatches inbound events to your handler |
-| `SessionRouter` | Pure function: `MessageEvent → agentId` (composes `Agent.resume`, ADR D174) |
-| `DeliveryRouter` | Dispatch outbound messages (composes `Cron`, ADR D175) |
-| `HookExecutor` | `pre_inbound` / `post_outbound` / `on_error` hooks (own contract, ADR D176) |
+| `SessionRouter` | Pure function: `MessageEvent → agentId` (composes `Agent.resume`) |
+| `DeliveryRouter` | Dispatch outbound messages (composes `Cron`) |
+| `HookExecutor` | `pre_inbound` / `post_outbound` / `on_error` hooks (own contract) |
 
 ## Minimal example
 
