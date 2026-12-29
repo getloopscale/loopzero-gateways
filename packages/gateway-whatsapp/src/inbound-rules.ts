@@ -129,12 +129,21 @@ function addressedOf(inbound: WhatsAppInboundEvent, botPhoneId: string): { addre
   return { addressed: mentionsBot(inbound, botPhoneId) };
 }
 
+/**
+ * The channel id a reply can be sent to. The digits of a LID look like a phone number and reach
+ * nobody as one, so a chat WhatsApp addresses by LID keeps its domain.
+ */
+function addressOf({ channelId, channelJid }: WhatsAppInboundEvent): string {
+  const isLid = channelJid?.endsWith("@lid") === true && !channelId.includes("@");
+  return isLid ? `${channelId}@lid` : channelId;
+}
+
 function toMessageEvent(inbound: WhatsAppInboundEvent, botPhoneId: string): WhatsAppMessageEvent {
   return {
     id: inbound.wamid,
     platform: "whatsapp",
     sender: { id: inbound.fromPhone, displayName: inbound.contactName },
-    channel: { id: inbound.channelId, type: inbound.conversationType },
+    channel: { id: addressOf(inbound), type: inbound.conversationType },
     text: inbound.text,
     receivedAt: inbound.receivedAt,
     ...addressedOf(inbound, botPhoneId),

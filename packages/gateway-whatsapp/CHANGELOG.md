@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+### Minor Changes
+
+- A reply reaches a chat that WhatsApp addresses by LID, such as the chat with yourself. `event.channel.id` of such a chat ends in `@lid`; it was the bare digits, which are nobody's number, so the reply was lost.
+
 ## 0.4.0
 
 ### Minor Changes

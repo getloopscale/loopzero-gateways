@@ -11,6 +11,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
+import { WhatsAppAdapter } from "../src/adapter.js";
 import { WhatsAppBaileysBackend } from "../src/backend/baileys/index.js";
 import type {
   BaileysConnectionUpdate,
@@ -1041,6 +1042,38 @@ describe("WhatsAppBaileysBackend — replying to the address a message came from
 
     expect(result.ok).toBe(true);
     expect(socket.asked).toHaveLength(0);
+  });
+});
+
+describe("WhatsAppAdapter — answering where a message came from", () => {
+  it.each([
+    ["a chat WhatsApp addresses by LID", "100000000000001:51@lid", "100000000000001@lid"],
+    ["a chat addressed by number", "5511999999999@s.whatsapp.net", "5511999999999@s.whatsapp.net"],
+  ])("reaches %s with the channel of the event", async (_kind, remoteJid, address) => {
+    const { backend, socket } = makeBackend();
+    // A LID is not a number, so WhatsApp knows nobody by its digits.
+    socket.registry = { "5511999999999": "5511999999999@s.whatsapp.net" };
+    const adapter = new WhatsAppAdapter(backend);
+    const replies: Promise<unknown>[] = [];
+    adapter.onInbound(async (event) => {
+      replies.push(adapter.sendMessage({ channel: event.channel, text: "answer" }));
+    });
+    const connecting = adapter.connect();
+    await new Promise((r) => setTimeout(r, 10));
+    socket.open();
+    await connecting;
+
+    const envelope = {
+      key: { remoteJid, fromMe: false, id: "M1" },
+      messageTimestamp: 1_700_000_000,
+      message: { conversation: "hello" },
+    };
+    socket.emit("messages.upsert", { type: "notify", messages: [envelope] });
+    await vi.waitFor(() => expect(replies).toHaveLength(1));
+
+    expect(await replies[0]).toMatchObject({ ok: true });
+    expect(socket.sent.map((one) => one.jid)).toEqual([address]);
+    await adapter.disconnect();
   });
 });
 

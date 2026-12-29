@@ -533,6 +533,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **gateway-whatsapp:** a reply reaches a chat that WhatsApp addresses by LID, such as the chat with yourself. `event.channel.id` of such a chat ends in `@lid`; it was the bare digits, which are nobody's number, so the reply was lost.
 - **gateway-whatsapp:** the Baileys backend finishes a pairing. WhatsApp ends the connection the code was scanned on and expects a new one, which was never opened. A dropped connection is now opened again too, with a wait set by `reconnect`, and `pairing.status` says `reconnecting` meanwhile. It stays `closed` when the phone removes the device.
 - **gateway-slack:** accepts `@slack/web-api` 8, the version `@slack/bolt` 5 brings. The peer range asked for 7 only.
 - The WhatsApp `web` backend now starts. Its bridge took `LocalAuth` off the module namespace
