@@ -136,6 +136,9 @@ function member<T>(mod: BaileysModule, name: keyof BaileysModule): T | undefined
   return (fromDefault ?? mod[name]) as T | undefined;
 }
 
+/** The last write of each session, so the next socket reads the credentials it left. */
+const lastSaves = new Map<string, Promise<void>>();
+
 /**
  * Build a real Baileys socket.
  *
@@ -194,6 +197,7 @@ export async function createBaileysSocket(opts: BaileysSocketOptions): Promise<B
     }
   }
 
+  await lastSaves.get(opts.sessionDir);
   // Non-null after the loop above, which exits the process path on anything else.
   const { state, saveCreds } = await (
     useAuthState as (dir: string) => Promise<{ state: unknown; saveCreds: () => Promise<void> }>
@@ -230,10 +234,11 @@ export async function createBaileysSocket(opts: BaileysSocketOptions): Promise<B
     // Persisting credentials is what makes a pairing survive a restart. The callback is
     // sync, so the promise is deliberately floated — with a catch, because an unhandled
     // rejection here would end the process (the defect fixed across the adapters in #41).
-    void saveCreds().catch((err: unknown) => {
+    const saved = saveCreds().catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
       process.stderr.write(`[whatsapp-baileys] could not persist credentials: ${message}\n`);
     });
+    lastSaves.set(opts.sessionDir, saved);
   });
 
   return withMediaDownload(socket, mod);

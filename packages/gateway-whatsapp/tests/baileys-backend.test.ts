@@ -1043,3 +1043,110 @@ describe("WhatsAppBaileysBackend — replying to the address a message came from
     expect(socket.asked).toHaveLength(0);
   });
 });
+
+describe("WhatsAppBaileysBackend — a connection WhatsApp closes", () => {
+  const closed = (statusCode: number): BaileysConnectionUpdate => ({
+    connection: "close",
+    lastDisconnect: {
+      error: Object.assign(new Error("Stream Errored"), { output: { statusCode } }),
+    },
+  });
+  const tick = (ms = 10) => new Promise((r) => setTimeout(r, ms));
+
+  function fresh() {
+    const sockets: FakeSocket[] = [];
+    const backend = new WhatsAppBaileysBackend({
+      sessionDir: "/tmp/does-not-matter",
+      connectTimeoutMs: 500,
+      reconnect: { initialDelayMs: 5 },
+      socketFactory: async () => {
+        const next = new FakeSocket();
+        sockets.push(next);
+        return next;
+      },
+    });
+    return { backend, sockets };
+  }
+
+  it("finishes a pairing on the new connection WhatsApp asks for after the scan", async () => {
+    const { backend, sockets } = fresh();
+    const connecting = backend.connect();
+    await tick();
+    sockets[0]?.emit("connection.update", closed(515));
+    await tick();
+    expect(sockets).toHaveLength(2);
+    sockets[1]?.open();
+
+    expect(await connecting).toBe(true);
+    expect(backend.pairing.status).toBe("connected");
+    await backend.disconnect();
+  });
+
+  it("comes back after a dropped connection and still delivers messages", async () => {
+    const { backend, sockets } = fresh();
+    const heard: string[] = [];
+    backend.onInbound(async (event) => void heard.push(event.text));
+    const connecting = backend.connect();
+    await tick();
+    sockets[0]?.open();
+    await connecting;
+
+    sockets[0]?.emit("connection.update", closed(428));
+    expect(backend.pairing.status).toBe("reconnecting");
+    await tick(30);
+    sockets[1]?.open();
+    await tick();
+    sockets[1]?.emit("messages.upsert", { type: "notify", messages: [inbound("back")] });
+    await tick();
+
+    expect(backend.pairing.status).toBe("connected");
+    expect(heard).toEqual(["back"]);
+    await backend.disconnect();
+  });
+
+  it("keeps trying while the network is away", async () => {
+    const { backend, sockets } = fresh();
+    const connecting = backend.connect();
+    await tick();
+    sockets[0]?.open();
+    await connecting;
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+
+    sockets[0]?.emit("connection.update", closed(408));
+    await tick(30);
+    sockets[1]?.emit("connection.update", closed(408));
+    await tick(40);
+    expect(sockets).toHaveLength(3);
+    stderr.mockRestore();
+    await backend.disconnect();
+  });
+
+  it("stays closed when the phone removed this device", async () => {
+    const { backend, sockets } = fresh();
+    const connecting = backend.connect();
+    await tick();
+    sockets[0]?.open();
+    await connecting;
+
+    sockets[0]?.emit("connection.update", closed(401));
+    await tick(40);
+
+    expect(backend.pairing.status).toBe("closed");
+    expect(sockets).toHaveLength(1);
+    await backend.disconnect();
+  });
+
+  it("does not come back after disconnect", async () => {
+    const { backend, sockets } = fresh();
+    const connecting = backend.connect();
+    await tick();
+    sockets[0]?.open();
+    await connecting;
+
+    sockets[0]?.emit("connection.update", closed(428));
+    await backend.disconnect();
+    await tick(40);
+
+    expect(sockets).toHaveLength(1);
+  });
+});

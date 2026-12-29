@@ -190,6 +190,23 @@ describe("createBaileysSocket — pairing and credentials", () => {
     expect(shared.__saved).toBe(1);
   });
 
+  it("reads the credentials only after the last socket finished writing them", async () => {
+    // The connection after a scan opens right away, and has to log in with what the scan gave.
+    const specifier = stubModule(`
+      export function makeWASocket(config) { globalThis.__config = config; return { ev: { on: (e, l) => { (globalThis.__wired ??= []).push([e, l]); } }, sendMessage: async () => undefined }; }
+      let stored = "before the scan";
+      export async function useMultiFileAuthState() {
+        return { state: stored, saveCreds: async () => { await new Promise((r) => setTimeout(r, 30)); stored = "paired"; } };
+      }
+    `);
+
+    await createBaileysSocket({ sessionDir: "/tmp/slow-save", specifier });
+    emit("creds.update", {});
+    await createBaileysSocket({ sessionDir: "/tmp/slow-save", specifier });
+
+    expect(shared.__config?.auth).toBe("paired");
+  });
+
   it("reports a credential-save failure instead of ending the process", async () => {
     // The save is floated because the library's callback is synchronous, and a floated
     // rejection is an unhandled one — which under Node 22 terminates the process. That is the

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+### Minor Changes
+
+- The Baileys backend finishes a pairing. WhatsApp ends the connection the code was scanned on and expects a new one, which was never opened. A dropped connection is now opened again too, with a wait set by the backend's `reconnect` option, and `pairing.status` says `reconnecting` meanwhile. It stays `closed` when the phone removes the device.
+
 ## 0.3.1
 
 ### Patch Changes

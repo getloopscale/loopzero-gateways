@@ -17,7 +17,11 @@
  * @public
  */
 
-import { deferInboundAudio } from "loopzero-gateway";
+import {
+  deferInboundAudio,
+  ReconnectBackoff,
+  type ReconnectBackoffOptions,
+} from "loopzero-gateway";
 
 import { normalizeWhatsAppId } from "../../allowlist.js";
 import type {
@@ -49,6 +53,22 @@ function endQuietly(socket: BaileysSocketLike): void {
   } catch {
     // Deliberately empty — see the docblock.
   }
+}
+
+/** WhatsApp ends the connection a pairing was made on, and logs the new device in on the next one. */
+const RESTART_REQUIRED = 515;
+/** How many times in a row one `connect()` follows a request to restart. */
+const MAX_RESTARTS = 3;
+/**
+ * Closes a new connection cannot fix: logged out from the phone (401), forbidden (403), a device
+ * list that does not match (411), another client using this session (440), a broken session (500).
+ */
+const FINAL_CLOSES: ReadonlySet<number> = new Set([401, 403, 411, 440, 500]);
+
+/** The code of a close, which Baileys carries as a Boom error. */
+function closeCode(error: unknown): number | undefined {
+  const code = (error as { output?: { statusCode?: unknown } } | undefined)?.output?.statusCode;
+  return typeof code === "number" ? code : undefined;
 }
 
 /** How long to wait for the socket to report `open` before giving up. */
@@ -93,9 +113,10 @@ const SENT_WAMID_WINDOW = 256;
 export interface WhatsAppPairingState {
   /**
    * `idle` before `connect()`, `awaiting_scan` while a code is outstanding, `connected` once the
-   * socket opens, `closed` when it dies without a scan.
+   * socket opens, `reconnecting` while a dropped connection is being opened again, `closed` when it
+   * dies without a scan or the phone removes this device.
    */
-  readonly status: "idle" | "awaiting_scan" | "connected" | "closed";
+  readonly status: "idle" | "awaiting_scan" | "connected" | "reconnecting" | "closed";
   /**
    * The most recent code, present only while `awaiting_scan`.
    *
@@ -121,6 +142,8 @@ export interface WhatsAppBaileysBackendOptions {
   readonly connectTimeoutMs?: number;
   /** Give up on one send after this long. Default 30s. */
   readonly sendTimeoutMs?: number;
+  /** How soon a dropped connection is opened again. The wait doubles from 1 to 60 seconds. */
+  readonly reconnect?: ReconnectBackoffOptions;
   /** Test seam: build the socket some other way. Production leaves it unset. */
   readonly socketFactory?: BaileysSocketFactory;
   /**
@@ -265,7 +288,14 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
    */
   private readonly jidCache = new Map<string, string>();
 
-  constructor(private readonly opts: WhatsAppBaileysBackendOptions) {}
+  private readonly backoff: ReconnectBackoff;
+  private reconnectTimer?: ReturnType<typeof setTimeout>;
+  /** On from the first open until `disconnect()`: a drop in between is opened again. */
+  private wanted = false;
+
+  constructor(private readonly opts: WhatsAppBaileysBackendOptions) {
+    this.backoff = new ReconnectBackoff(opts.reconnect);
+  }
 
   /**
    * Open the socket and wait for it to report `open`.
@@ -291,11 +321,12 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
   }
 
   /** @internal */
-  private async openSocket(): Promise<boolean> {
+  private async openSocket(restarts = 0): Promise<boolean> {
     // Every attempt carries a generation. A socket from an abandoned attempt must not be able
     // to speak for the backend afterwards — not to deliver inbound, not to flip `connected`,
     // and not to be left running.
     const generation = ++this.generation;
+    this.lastCloseError = undefined;
     const socket = await this.buildSocket();
     const isCurrent = (): boolean => this.generation === generation;
 
@@ -323,6 +354,11 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
       return false;
     }
 
+    if (!openedOk && closeCode(this.lastCloseError) === RESTART_REQUIRED) {
+      if (restarts < MAX_RESTARTS) return this.openSocket(restarts + 1);
+      this.pairingState = { status: "closed" };
+    }
+
     if (!openedOk) {
       this.reportConnectFailure(timeoutMs);
       // A failed attempt must not leave a live socket behind. It would keep feeding inbound
@@ -345,7 +381,9 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
     if (this.socket !== undefined && this.socket !== socket) endQuietly(this.socket);
     this.socket = socket;
     this.learnSelfJids(socket);
+    this.backoff.opened();
     this.connected = true;
+    this.wanted = true;
     return true;
   }
 
@@ -452,16 +490,9 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
         return;
       }
       if (update.connection !== "close") return;
-      this.lastCloseError = update.lastDisconnect?.error;
-      this.connected = false;
-      this.pairingState = { status: "closed" };
-      // A closed socket is finished, and Baileys carries its own reconnect machinery: left
-      // alone it keeps dialling under a backend that believes it is disconnected. Clearing the
-      // reference too is what stops the next `connect()` overwriting it and stranding this one
-      // beyond the reach of any later `disconnect()`.
-      if (this.socket === socket) this.socket = undefined;
-      endQuietly(socket);
+      const dropped = this.retire(socket, update.lastDisconnect?.error);
       settle(false);
+      if (dropped) this.scheduleReconnect();
     });
 
     // Never hanging matters more than succeeding: a caller has nothing to time out against if
@@ -475,6 +506,56 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
       clearTimeout(timer);
       this.pendingAttempts.delete(abandon);
     }
+  }
+
+  /**
+   * Let go of the socket that just closed. `true`: it was open, and a new one can take its place.
+   *
+   * @internal
+   */
+  private retire(socket: BaileysSocketLike, error: unknown): boolean {
+    const code = closeCode(error);
+    const dropped = this.connected && !FINAL_CLOSES.has(code ?? 0);
+    this.lastCloseError = error;
+    this.connected = false;
+    this.pairingState = {
+      status: dropped || code === RESTART_REQUIRED ? "reconnecting" : "closed",
+    };
+    // A closed socket is finished, and Baileys carries its own reconnect machinery: left alone it
+    // keeps dialling under a backend that believes it is disconnected. Clearing the reference too
+    // is what stops the next `connect()` overwriting it and stranding this one beyond the reach of
+    // any later `disconnect()`.
+    if (this.socket === socket) this.socket = undefined;
+    endQuietly(socket);
+    return dropped;
+  }
+
+  /**
+   * Open a dropped connection again after the backoff, and go on until it opens, WhatsApp ends the
+   * session or `disconnect()` is called.
+   *
+   * @internal
+   */
+  private scheduleReconnect(): void {
+    clearTimeout(this.reconnectTimer);
+    const delay = this.backoff.nextDelayMs();
+    if (delay === undefined) {
+      this.pairingState = { status: "closed" };
+      return;
+    }
+    this.pairingState = { status: "reconnecting" };
+    this.reconnectTimer = setTimeout(() => void this.reconnectOnce(), delay);
+    this.reconnectTimer.unref();
+  }
+
+  /** @internal */
+  private async reconnectOnce(): Promise<void> {
+    const opened = await this.connect().catch((err: unknown) => {
+      this.lastCloseError = err;
+      return false;
+    });
+    if (opened || !this.wanted) return;
+    if (!FINAL_CLOSES.has(closeCode(this.lastCloseError) ?? 0)) this.scheduleReconnect();
   }
 
   /**
@@ -504,6 +585,8 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
     // caller has already closed.
     this.generation += 1;
     this.connected = false;
+    this.wanted = false;
+    clearTimeout(this.reconnectTimer);
     // Without this the guard in `connect()` hands the next caller the promise of the attempt
     // this call just doomed: it opens nothing, waits out that attempt's timeout, and returns
     // false. A supervisor doing stop-then-start reads that as an unexplained failure.
