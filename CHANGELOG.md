@@ -533,6 +533,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **gateway-slack:** accepts `@slack/web-api` 8, the version `@slack/bolt` 5 brings. The peer range asked for 7 only.
 - The WhatsApp `web` backend now starts. Its bridge took `LocalAuth` off the module namespace
   of `whatsapp-web.js`, which exports that name only on the default, so it is `undefined` and the
   process dies 1011 ms in with `TypeError: LocalAuth is not a constructor`. Nothing caught it

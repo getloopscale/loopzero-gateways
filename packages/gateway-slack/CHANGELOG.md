@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+### Patch Changes
+
+- 6b63c1b: The published `.d.ts` and `.d.cts` keep every import their declarations use, straight from the build. A module header tagged `@internal` was attached by TypeScript to the `import` below it, so `stripInternal` dropped that import and five packages named types they never imported. The package descriptions no longer cite internal decision ids.
+- Accepts `@slack/web-api` 8, the version `@slack/bolt` 5 brings. The peer range asked for 7 only, so installing the adapter next to bolt 5 ended in a peer warning.
+
 ## 0.5.0
 
 ### Minor Changes

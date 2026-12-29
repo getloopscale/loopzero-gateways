@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-sms",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "SMS platform adapter for loopzero-gateway. Multi-backend (Twilio + Plivo + Vonage).",
   "license": "Apache-2.0",
   "repository": {

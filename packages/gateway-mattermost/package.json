@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-mattermost",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Mattermost platform adapter for loopzero-gateway. WebSocket gateway + REST.",
   "license": "Apache-2.0",
   "repository": {

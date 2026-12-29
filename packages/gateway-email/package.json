@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway-email",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Email platform adapter for loopzero-gateway. Community-standard 2026 stack: nodemailer + imapflow + mailparser.",
   "license": "Apache-2.0",
   "repository": {
