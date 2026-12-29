@@ -12,6 +12,8 @@ export interface MetaSendTextRequest {
   readonly to: string;
   readonly type: "text";
   readonly text: { readonly body: string; readonly preview_url?: boolean };
+  /** The message this one quotes. */
+  readonly context?: { readonly message_id: string };
 }
 
 /** Send mark-as-read request body. */

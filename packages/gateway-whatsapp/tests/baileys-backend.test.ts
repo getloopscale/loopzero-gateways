@@ -23,6 +23,8 @@ import type {
 /** A socket a test can drive, recording what the backend asked of it. */
 class FakeSocket implements BaileysSocketLike {
   readonly sent: Array<{ jid: string; text: string; at: number; done?: number }> = [];
+  /** The message each send quoted, in the order of `sent`. */
+  readonly quoted: unknown[] = [];
   ended = false;
   private listeners: { [K in keyof BaileysEventMap]?: Array<(p: BaileysEventMap[K]) => void> } = {};
   /** Resolve a send by hand; when unset, sends resolve immediately. */
@@ -72,7 +74,9 @@ class FakeSocket implements BaileysSocketLike {
   async sendMessage(
     jid: string,
     content: { text: string },
+    options?: { quoted?: unknown },
   ): Promise<{ key?: { id?: string } } | undefined> {
+    this.quoted.push(options?.quoted);
     const record: { jid: string; text: string; at: number; done?: number } = {
       jid,
       text: content.text,
@@ -1181,5 +1185,59 @@ describe("WhatsAppBaileysBackend — a connection WhatsApp closes", () => {
     await tick(40);
 
     expect(sockets).toHaveLength(1);
+  });
+});
+
+describe("WhatsAppBaileysBackend: quoting the message it answers", () => {
+  async function received(...messages: unknown[]) {
+    const setup = await connected();
+    const adapter = new WhatsAppAdapter(setup.backend);
+    adapter.onInbound(async () => undefined);
+    setup.socket.emit("messages.upsert", { messages, type: "notify" });
+    return { ...setup, adapter };
+  }
+
+  it("quotes the message named by replyTo, on the first part only", async () => {
+    const question = inbound("how much is it?", "Q1");
+    const { adapter, backend, socket } = await received(question, inbound("another", "Q2"));
+
+    const result = await adapter.sendMessage({
+      channel: { id: "5511999999999", type: "dm" },
+      text: "long answer ".repeat(500),
+      replyTo: "Q1",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(socket.sent.length).toBeGreaterThan(1);
+    expect(socket.quoted[0]).toBe(question);
+    expect(socket.quoted.slice(1).every((quoted) => quoted === undefined)).toBe(true);
+    await backend.disconnect();
+  });
+
+  it("sends the answer without a quote when it no longer has the message", async () => {
+    const { adapter, backend, socket } = await received();
+
+    const result = await adapter.sendMessage({
+      channel: { id: "5511999999999", type: "dm" },
+      text: "answer",
+      replyTo: "GONE",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(socket.sent).toHaveLength(1);
+    expect(socket.quoted).toEqual([undefined]);
+    await backend.disconnect();
+  });
+
+  it("forgets the oldest messages", async () => {
+    const many = Array.from({ length: 300 }, (_, i) => inbound(`m${i}`, `N${i}`));
+    const { backend, socket } = await received(...many);
+    const to = { to: "5511999999999", isGroup: false, text: "answer" };
+
+    await backend.send({ ...to, replyTo: "N0" });
+    await backend.send({ ...to, replyTo: "N299" });
+
+    expect(socket.quoted).toEqual([undefined, many[299]]);
+    await backend.disconnect();
   });
 });

@@ -59,6 +59,9 @@ function endQuietly(socket: BaileysSocketLike): void {
 const RESTART_REQUIRED = 515;
 /** How many times in a row one `connect()` follows a request to restart. */
 const MAX_RESTARTS = 3;
+
+/** How many received messages stay at hand to be quoted. */
+const RECEIVED_WINDOW = 200;
 /**
  * Closes a new connection cannot fix: logged out from the phone (401), forbidden (403), a device
  * list that does not match (411), another client using this session (440), a broken session (500).
@@ -238,6 +241,21 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
       const oldest = this.sentWamids.values().next();
       if (oldest.done === true) break;
       this.sentWamids.delete(oldest.value);
+    }
+  }
+
+  /**
+   * The last messages received, by id. WhatsApp has no "quote by id": the quoted message travels
+   * whole inside the answer, so it has to be at hand when the answer goes out. Kept in memory and
+   * bounded, so an answer to an older message is sent without a quote.
+   */
+  private readonly received = new Map<string, unknown>();
+
+  private rememberReceived(id: string, raw: unknown): void {
+    this.received.set(id, raw);
+    for (const oldest of this.received.keys()) {
+      if (this.received.size <= RECEIVED_WINDOW) break;
+      this.received.delete(oldest);
     }
   }
 
@@ -698,9 +716,16 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
     // both answered `ok: true`, and only the second arrived. Asking WhatsApp which form it routes
     // to fixes the ninth digit without a Brazil-specific rule anywhere in this package — the answer
     // is whatever the server says, for any country.
+    const quoted = message.replyTo === undefined ? undefined : this.received.get(message.replyTo);
     const send: Promise<SendOutcome> = this.resolveJid(socket, message).then(
       async (jid): Promise<SendOutcome> =>
-        jid === undefined ? UNROUTABLE : await socket.sendMessage(jid, { text: message.text }),
+        jid === undefined
+          ? UNROUTABLE
+          : await socket.sendMessage(
+              jid,
+              { text: message.text },
+              quoted === undefined ? undefined : { quoted },
+            ),
     );
 
     const result = this.raceSend(send, timeoutMs)
@@ -858,6 +883,7 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
       ...this.audioReader(),
     });
     if (event === undefined) return;
+    this.rememberReceived(event.wamid, raw);
     void handler(event).catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
       process.stderr.write(`[whatsapp-baileys] handler threw: ${message}\n`);

@@ -56,6 +56,7 @@ export interface BaileysSocketLike {
   sendMessage(
     jid: string,
     content: { text: string },
+    options?: { quoted?: unknown },
   ): Promise<{ key?: { id?: string } } | undefined>;
   /**
    * Ask the server which numbers are registered, and under which JID it routes them.

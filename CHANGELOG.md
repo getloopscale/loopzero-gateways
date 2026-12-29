@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway-whatsapp:** an answer quotes the message named by `OutboundMessage.replyTo`, on the Cloud API and Baileys backends. Baileys keeps the last 200 received messages in memory and sends without a quote when the message is gone.
+- **gateway-agent:** `deliverText` takes `{ replyTo }`, the id of the message the answer is for.
 - **gateway:** a message can carry a card (`OutboundMessage.card`, `ctx.reply(text, { card })`): a title and sections of text, fields, metric, table, image or link. An adapter declares `capabilities.cards`; elsewhere the runner and the `DeliveryRouter` refuse it with `cards_unsupported`, and one the platform cannot show with `invalid_card`, whose `error.problems` lists why. `cardPlainText` gives the same content as text (#18).
 - **gateway-slack, gateway-teams, gateway-discord, gateway-telegram:** cards are drawn as Block Kit, an Adaptive Card, embeds and HTML (#18).
 - **gateway-agent:** `renderCardTool` lets the model send a card and returns every problem of one that cannot be sent, and `agentFor` receives the handler's context (#18).
@@ -604,6 +606,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **gateway-telegram:** a long answer sent with `replyTo` quotes the message on its first part instead of on every part.
 - **repo:** the oldest supported Node is 22.19, in every manifest and in the hooks and CI. It was 22.12. A package publishes the new floor with its next version.
 - **gateway-raft:** the adapter speaks Raft's agent bridge (`raft agent bridge` with a wake channel
   endpoint, and `raft message send`). The `wakeArgs` and `replyArgs` options, `RAFT_WAKE_ARGS` and

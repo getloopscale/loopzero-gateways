@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3
+
+### Patch Changes
+
+- An answer can quote the message it answers. `loopzero-gateway-whatsapp` now honours `OutboundMessage.replyTo` on the Cloud API and Baileys backends; Baileys keeps the last 200 received messages in memory and sends without a quote when the message is gone. The web backend still does not quote. `deliverText` takes `{ replyTo }`. Telegram quotes on the first part of a long answer instead of on every part.
+
 ## 0.5.2
 
 ### Patch Changes

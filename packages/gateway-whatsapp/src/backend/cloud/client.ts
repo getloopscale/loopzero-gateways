@@ -33,7 +33,12 @@ export class WhatsAppCloudClient {
   }
 
   /** Send a text message. v1 scope — no media (D286 deferred). */
-  async sendText(to: string, body: string, isGroup: boolean): Promise<WhatsAppSendResult> {
+  async sendText(
+    to: string,
+    body: string,
+    isGroup: boolean,
+    replyTo?: string,
+  ): Promise<WhatsAppSendResult> {
     const req: MetaSendTextRequest = isGroup
       ? {
           messaging_product: "whatsapp",
@@ -49,7 +54,9 @@ export class WhatsAppCloudClient {
           text: { body, preview_url: false },
         };
 
-    return this.postMessage(req);
+    return this.postMessage(
+      replyTo === undefined ? req : { ...req, context: { message_id: replyTo } },
+    );
   }
 
   /**

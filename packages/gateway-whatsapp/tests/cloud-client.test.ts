@@ -71,6 +71,22 @@ describe("WhatsAppCloudClient — sendText", () => {
     expect(body.text.body).toBe("hello");
   });
 
+  it("quotes the message it answers", async () => {
+    const fakeFetch = makeFetchOk();
+    const client = new WhatsAppCloudClient({
+      accessToken: "t",
+      phoneNumberId: "p",
+      fetch: fakeFetch,
+    });
+    await client.sendText("5511999", "hello", false, "wamid.Q1");
+    await client.sendText("5511999", "hello", false);
+    const bodies = (fakeFetch as ReturnType<typeof vi.fn>).mock.calls.map((call) =>
+      JSON.parse((call[1] as RequestInit).body as string),
+    );
+    expect(bodies[0].context).toEqual({ message_id: "wamid.Q1" });
+    expect(bodies[1]).not.toHaveProperty("context");
+  });
+
   it("test_cloud_send_text_to_group_omits_recipient_type (EC-10)", async () => {
     const fakeFetch = makeFetchOk();
     const client = new WhatsAppCloudClient({

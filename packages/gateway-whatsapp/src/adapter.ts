@@ -333,8 +333,14 @@ export class WhatsAppAdapter extends BasePlatformAdapter {
     }
     let lastWamid: string | undefined;
     const isGroup = out.channel.type === "group";
-    for (const part of parts) {
-      const r = await this.backendImpl.send({ to: out.channel.id, isGroup, text: part });
+    for (const [index, part] of parts.entries()) {
+      const r = await this.backendImpl.send({
+        to: out.channel.id,
+        isGroup,
+        text: part,
+        // One quote per answer: repeated on every part it would bury the answer.
+        replyTo: index === 0 ? out.replyTo : undefined,
+      });
       if (!r.ok) {
         return {
           ok: false,

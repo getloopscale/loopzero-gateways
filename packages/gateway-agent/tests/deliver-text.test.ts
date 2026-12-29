@@ -69,4 +69,15 @@ describe("deliverText on a platform this package does not know", () => {
     expect(await deliverText(adapter, "C1", TEXT)).toBe("RangeError");
     expect(sent).toEqual([]);
   });
+
+  it("names the message it answers", async () => {
+    const sent: OutboundMessage[] = [];
+    const adapter = fake(async (m) => {
+      sent.push(m);
+      return { ok: true };
+    });
+    await deliverText(adapter, "C1", TEXT, "dm", undefined, { replyTo: "Q1" });
+    await deliverText(adapter, "C1", TEXT);
+    expect(sent.map((m) => m.replyTo)).toEqual(["Q1", undefined]);
+  });
 });

@@ -260,7 +260,8 @@ export class TelegramAdapter extends BasePlatformAdapter {
             ...(index === chunks.length - 1 ? keyboard : {}),
             ...(parseMode !== undefined ? { parse_mode: parseMode } : {}),
             ...(threadId !== undefined ? { message_thread_id: threadId } : {}),
-            ...(out.replyTo !== undefined
+            // One quote per answer, on its first part.
+            ...(index === 0 && out.replyTo !== undefined
               ? { reply_parameters: { message_id: Number(out.replyTo) } }
               : {}),
           },

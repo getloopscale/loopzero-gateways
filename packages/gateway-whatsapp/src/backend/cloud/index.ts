@@ -180,7 +180,7 @@ export class WhatsAppCloudBackend implements WhatsAppBackend {
         },
       };
     }
-    return this.client.sendText(message.to, message.text, message.isGroup);
+    return this.client.sendText(message.to, message.text, message.isGroup, message.replyTo);
   }
 
   /**

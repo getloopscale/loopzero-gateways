@@ -77,6 +77,11 @@ export interface WhatsAppOutboundMessage {
   readonly isGroup: boolean;
   /** Plain-text body (already split for 4096-char cap). */
   readonly text: string;
+  /**
+   * Id of the message to quote. The Baileys backend sends without a quote when it no longer has
+   * that message; the web backend never quotes.
+   */
+  readonly replyTo?: string | undefined;
 }
 
 /** Status receipt (ADR D307). */
