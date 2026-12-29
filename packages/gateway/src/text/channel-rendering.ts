@@ -34,7 +34,14 @@ export interface ChannelRendering {
  * Slack's mrkdwn: emphasis is a single character, `*bold*`, `_italic_`, `~strike~`, and inline
  * code keeps its backtick (https://api.slack.com/reference/surfaces/formatting).
  */
-const SLACK: Dialect = { bold: "*", italic: "_", strike: "~", code: "`" };
+const SLACK: Dialect = {
+  bold: "*",
+  italic: "_",
+  strike: "~",
+  code: "`",
+  link: (label, url) => `<${url}|${label.replaceAll("|", "/")}>`,
+  fence: true,
+};
 
 /** No marker survives; the content they wrapped does. */
 const STRIP: Dialect = {};
@@ -113,9 +120,8 @@ const RENDERINGS: Readonly<Record<PlatformName, ChannelRendering>> = {
 /**
  * The rendering `ChatPresenter` needs for `platform`.
  *
- * Only the four inline markers `toDialect` knows are rewritten: bold, italic, strikethrough and
- * inline code. Headings, links, lists and block quotes pass through on every platform, and fenced
- * code is not handled yet (the inline-code rule rewrites a fence's backticks).
+ * What `toDialect` knows is rewritten: bold, italic, strikethrough, inline code, web links and the
+ * lines around fenced code. Headings, lists and block quotes pass through on every platform.
  *
  * @param platform - the destination, typically `event.platform` of the inbound message
  * @returns the `{ translate, format }` pair for that platform

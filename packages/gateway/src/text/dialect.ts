@@ -34,15 +34,16 @@
  * ## What it deliberately does NOT do
  *
  * It is not a markdown parser. It rewrites the four inline markers that reach a chat surface in
- * practice — bold, italic, strikethrough, inline code — and it leaves everything else alone:
- * links, headings, lists, block quotes and fenced code are untouched, because no measurement here
- * says what they should become on a platform with no equivalent.
+ * practice (bold, italic, strikethrough, inline code), web links and the lines around fenced code.
+ * Headings, lists and block quotes are untouched, because no measurement here says what they should
+ * become on a platform with no equivalent. Links and fences were measured on Telegram on
+ * 2026-12-29: a person read `[PR #10](https://...)` and three backticks with `json`.
  *
  * A platform it has not been taught is passed through UNCHANGED. Inventing a mapping would be
  * wrong invisibly; passing `**bold**` through is wrong where somebody can see it.
  */
 
-import { scanFences } from "./fence.js";
+import { type FenceRegion, scanFences } from "./fence.js";
 
 /** A dialect is what each of the four markers becomes. `undefined` means "drop the marker". */
 export interface Dialect {
@@ -50,6 +51,10 @@ export interface Dialect {
   readonly italic?: string;
   readonly strike?: string;
   readonly code?: string;
+  /** What a link to the web becomes. Absent: its text, then its address in parentheses. */
+  readonly link?: (label: string, url: string) => string;
+  /** Whether the platform draws a block between lines of three backticks. Absent: only its code stays. */
+  readonly fence?: boolean;
 }
 
 /**
@@ -65,7 +70,7 @@ export interface Dialect {
  */
 export const DIALECTS = {
   // WhatsApp emphasis is inline and single-character: *bold*, _italic_, ~strike~, ```mono```.
-  whatsapp: { bold: "*", italic: "_", strike: "~", code: "```" },
+  whatsapp: { bold: "*", italic: "_", strike: "~", code: "```", fence: true },
   // LINE text messages carry no rich text at all — decoration is emoji-only. Markers are dropped.
   line: {},
   // SMS is plain text by definition of the medium.
@@ -175,6 +180,17 @@ const LINE_ENDING = /(\r\n|\r|\n)/;
  */
 const MARKER_CHARACTER = /[*_~\x60]/;
 
+/**
+ * A link or an image that points to the web. The label is bounded so that a run of `[` costs one
+ * short scan each, and the address may hold one level of parentheses.
+ */
+const LINK =
+  /!?\[(?<label>[^[\]\n]{1,500})\]\((?<url>https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\)/gu;
+
+function addressAfter(label: string, url: string): string {
+  return label === url ? url : `${label} (${url})`;
+}
+
 const PIPE = 0x7c;
 const BACKSLASH = 0x5c;
 const LF = 0x0a;
@@ -247,7 +263,7 @@ function rewriteByLine(text: string, dialect: Dialect): string {
 }
 
 /**
- * Rewrite the four inline markers of `text` into `dialect`.
+ * Rewrite the four inline markers, the web links and the fences of `text` into `dialect`.
  *
  * Shared by `toDialect` and `channelRendering`, so the one regex whose ordering is load-bearing
  * exists once: a second copy is where the bold-becomes-italic defect above would come back.
@@ -266,16 +282,25 @@ function rewriteByLine(text: string, dialect: Dialect): string {
 export function rewriteMarkers(text: string, dialect: Dialect): string {
   const regions = scanFences(text);
   if (regions.length === 0) return rewriteUnfenced(text, dialect);
-  // A fenced block is code: its markers and its lines stay byte-identical (B-518).
+  // The code of a fenced block stays byte-identical (B-518). Only the lines around it change.
   let out = "";
   let from = 0;
   for (const region of regions) {
-    out +=
-      rewriteUnfenced(text.slice(from, region.start), dialect) +
-      text.slice(region.start, region.end);
+    out += rewriteUnfenced(text.slice(from, region.start), dialect);
+    const block = rewriteFence(text, region, dialect);
+    out += block;
     from = region.end;
+    // A block that left nothing takes its line ending with it.
+    if (block === "") from += /^(?:\r\n|\r|\n)/.exec(text.slice(from, from + 2))?.[0].length ?? 0;
   }
   return out + rewriteUnfenced(text.slice(from), dialect);
+}
+
+/** A block without its language, which a chat would show as text, or its code alone. */
+function rewriteFence(text: string, region: FenceRegion, dialect: Dialect): string {
+  if (dialect.fence === true) return region.closer + text.slice(region.openerEnd, region.end);
+  const code = text.slice(region.contentStart, region.end);
+  return region.closed ? code.replace(/(?:\r\n|\r|\n)?[^\r\n]*$/, "") : code;
 }
 
 /** The rewrite of text holding no fenced block: the single pass, or the row-by-row pass. */
@@ -289,5 +314,10 @@ function rewriteUnfenced(text: string, dialect: Dialect): string {
     }
     return rewriteMatch(matched, args, dialect);
   });
-  return crossesRowPipe ? rewriteByLine(text, dialect) : rewritten;
+  const link = dialect.link ?? addressAfter;
+  // After the markers, so that the emphasis around a link and inside its text is found first.
+  return (crossesRowPipe ? rewriteByLine(text, dialect) : rewritten).replace(
+    LINK,
+    (_matched, label: string, url: string) => link(label, url),
+  );
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+### Patch Changes
+
+- A link and a fenced block no longer reach a chat as Markdown. Where the platform does not render them, a web link becomes its text with the address in parentheses, a link with a label on Slack, and a fenced block loses its language on WhatsApp and Slack and its fences everywhere else. The code inside is unchanged.
+
 ## 0.7.1
 
 ### Patch Changes

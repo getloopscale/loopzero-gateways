@@ -47,19 +47,22 @@ describe("scanFences", () => {
   });
 });
 
-describe("translation leaves a fenced block byte-identical", () => {
+describe("translation leaves the code of a fenced block byte-identical", () => {
+  const code = FENCE.split("\n").slice(1, -1).join("\n");
   const text = `**bold** before\n${FENCE}\n_after_ *it*`;
   for (const platform of DIALECT_REPRESENTATIVES) {
     it(`${platform}: toDialect and channelRendering`, () => {
-      expect(toDialect(text, platform)).toContain(FENCE);
+      expect(toDialect(text, platform)).toContain(code);
       const translated = channelRendering(platform).translate(text);
-      expect(translated).toContain(FENCE);
+      expect(translated).toContain(code);
     });
   }
 
   it("still rewrites the text around the block", () => {
-    expect(toDialect(text, "whatsapp")).toBe(`*bold* before\n${FENCE}\n_after_ _it_`);
-    expect(rewriteMarkers(`${TILDE}\n**b**`, {})).toBe(`${TILDE}\nb`);
+    expect(toDialect(text, "whatsapp")).toBe(
+      `*bold* before\n\`\`\`\n${code}\n\`\`\`\n_after_ _it_`,
+    );
+    expect(rewriteMarkers(`${TILDE}\n**b**`, {})).toBe("**not bold**\nb");
   });
 });
 
