@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3
+
+### Patch Changes
+
+- This file no longer shows a real phone number and WhatsApp account id as examples. They are in the package from 0.1.0 to 0.7.2. The code did not change.
+
 ## 0.7.2
 
 ### Patch Changes

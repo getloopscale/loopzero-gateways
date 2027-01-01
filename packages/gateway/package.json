@@ -1,6 +1,6 @@
 {
   "name": "loopzero-gateway",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Multi-platform messaging gateway core for loopzero-sdk — transport-agnostic primitives (BasePlatformAdapter, MessageEvent, SessionRouter, DeliveryRouter, GatewayRunner, hooks). Inspired by hermes-agent/gateway.",
   "license": "Apache-2.0",
   "repository": {
