@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gateway-whatsapp:** pictures and files go both ways on the Baileys backend: `event.images` and `event.files` with the caption as the text, and `image` and `file` attachments of up to 100 MiB in `sendMessage`.
 - **gateway-whatsapp:** an answer quotes the message named by `OutboundMessage.replyTo`, on the Cloud API and Baileys backends. Baileys keeps the last 200 received messages in memory and sends without a quote when the message is gone.
 - **gateway-agent:** `deliverText` takes `{ replyTo }`, the id of the message the answer is for.
 - **gateway:** a message can carry a card (`OutboundMessage.card`, `ctx.reply(text, { card })`): a title and sections of text, fields, metric, table, image or link. An adapter declares `capabilities.cards`; elsewhere the runner and the `DeliveryRouter` refuse it with `cards_unsupported`, and one the platform cannot show with `invalid_card`, whose `error.problems` lists why. `cardPlainText` gives the same content as text (#18).
@@ -582,6 +583,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **gateway-whatsapp:** the Baileys backend no longer writes the account's number, or the numbers, names and groups of its contacts, to the stdout of the host.
 - The `e2e` environment, which holds every platform credential, is restricted to the `develop` and
   `main` branches. It had no protection rule and no branch policy at all, so any workflow on any
   branch could read all 16 secrets — the environment was giving the grouping of a vault with the

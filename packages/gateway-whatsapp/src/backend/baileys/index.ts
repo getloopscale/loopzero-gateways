@@ -19,6 +19,7 @@
 
 import {
   deferInboundAudio,
+  type FileUploadCapability,
   ReconnectBackoff,
   type ReconnectBackoffOptions,
 } from "loopzero-gateway";
@@ -31,8 +32,10 @@ import type {
   WhatsAppSendResult,
   WhatsAppStatusReceipt,
 } from "../../backend-types.js";
+import { deferFile } from "./media.js";
 import { type BaileysDispatchContext, normalizeBaileysMessage } from "./normalize.js";
 import {
+  type BaileysContent,
   type BaileysSocketFactory,
   type BaileysSocketLike,
   createBaileysSocket,
@@ -78,6 +81,21 @@ function closeCode(error: unknown): number | undefined {
 const DEFAULT_CONNECT_TIMEOUT_MS = 60_000;
 /** How long to wait for one send to be acknowledged. */
 const DEFAULT_SEND_TIMEOUT_MS = 30_000;
+/** The same for a file, whose bytes are uploaded first. */
+const DEFAULT_FILE_TIMEOUT_MS = 180_000;
+/** The largest file sent. It is held in memory whole, so this is far below what WhatsApp takes. */
+const BAILEYS_FILE_UPLOAD: FileUploadCapability = { maxBytes: 100 * 1024 * 1024 };
+
+/** A message as Baileys takes it. */
+function contentOf({ text, file }: WhatsAppOutboundMessage): BaileysContent {
+  if (file === undefined) return { text };
+  const { bytes, mediaType: mimetype, filename } = file;
+  const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+  const caption = text === "" ? {} : { caption: text };
+  return file.kind === "image"
+    ? { image: data, mimetype, ...caption }
+    : { document: data, mimetype, fileName: filename ?? "file", ...caption };
+}
 
 /**
  * The answer "WhatsApp routes this to nobody", carried through the send chain.
@@ -143,7 +161,7 @@ export interface WhatsAppBaileysBackendOptions {
   readonly sessionDir: string;
   /** Give up on `connect()` after this long. Default 60s. */
   readonly connectTimeoutMs?: number;
-  /** Give up on one send after this long. Default 30s. */
+  /** Give up on one send after this long. Default 30s, or 3 minutes for a file. */
   readonly sendTimeoutMs?: number;
   /** How soon a dropped connection is opened again. The wait doubles from 1 to 60 seconds. */
   readonly reconnect?: ReconnectBackoffOptions;
@@ -184,6 +202,7 @@ export interface WhatsAppBaileysBackendOptions {
  */
 export class WhatsAppBaileysBackend implements WhatsAppBackend {
   readonly kind = "baileys" as const;
+  readonly fileUpload = BAILEYS_FILE_UPLOAD;
 
   private socket?: BaileysSocketLike;
   private connected = false;
@@ -703,7 +722,9 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
       };
     }
 
-    const timeoutMs = this.opts.sendTimeoutMs ?? DEFAULT_SEND_TIMEOUT_MS;
+    const timeoutMs =
+      this.opts.sendTimeoutMs ??
+      (message.file === undefined ? DEFAULT_SEND_TIMEOUT_MS : DEFAULT_FILE_TIMEOUT_MS);
 
     // Resolve BEFORE sending, and let the server's answer decide the address.
     //
@@ -723,7 +744,7 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
           ? UNROUTABLE
           : await socket.sendMessage(
               jid,
-              { text: message.text },
+              contentOf(message),
               quoted === undefined ? undefined : { quoted },
             ),
     );
@@ -837,29 +858,30 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
   }
 
   /**
-   * The `readAudio` the normaliser takes, bound to the current socket's media download, or nothing
-   * when the socket cannot download (row H-2). The download runs only when `audio.read()` is
-   * called, under `deferInboundAudio`'s 20 MiB and 30 s bounds; a socket replaced before then
+   * The `readAudio` and `readFile` the normaliser takes, bound to the current socket's media download, or nothing
+   * when the socket cannot download (row H-2). The download runs only when `read()` is called, under `deferInboundAudio`'s 20 MiB and 30 s bounds; a socket replaced before then
    * answers `disconnected`.
    *
    * @internal
    */
-  private audioReader(): Pick<BaileysDispatchContext, "readAudio"> {
+  private mediaReaders(): Pick<BaileysDispatchContext, "readAudio" | "readFile"> {
     const socket = this.socket;
     if (socket?.downloadMedia === undefined) return {};
+    const requestOf = (raw: unknown) => async (signal: AbortSignal) => {
+      if (this.socket !== socket || socket.downloadMedia === undefined) {
+        return { reason: "disconnected" };
+      }
+      return new Response(await socket.downloadMedia(raw, signal));
+    };
     return {
+      readFile: (raw, file) => deferFile(file, requestOf(raw)),
       readAudio: (raw, audio) =>
         deferInboundAudio({
           platform: "whatsapp",
           mediaType: audio.mimetype ?? DEFAULT_VOICE_NOTE_MEDIA_TYPE,
           ...(audio.fileLength !== undefined ? { size: audio.fileLength } : {}),
           ...(audio.seconds !== undefined ? { durationSeconds: audio.seconds } : {}),
-          request: async (signal) => {
-            if (this.socket !== socket || socket.downloadMedia === undefined) {
-              return { reason: "disconnected" };
-            }
-            return new Response(await socket.downloadMedia(raw, signal));
-          },
+          request: requestOf(raw),
         }),
     };
   }
@@ -880,7 +902,7 @@ export class WhatsAppBaileysBackend implements WhatsAppBackend {
     const event = normalizeBaileysMessage(raw, {
       selfJids: this.selfJids,
       sentWamids: this.sentWamids,
-      ...this.audioReader(),
+      ...this.mediaReaders(),
     });
     if (event === undefined) return;
     this.rememberReceived(event.wamid, raw);

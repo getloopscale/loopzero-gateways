@@ -25,6 +25,7 @@
 import { Readable } from "node:stream";
 
 import { ConfigurationError } from "../../errors.js";
+import { QUIET_LOGGER } from "./quiet-logger.js";
 
 /** A Baileys connection-state update, narrowed to what the lifecycle reads. */
 export interface BaileysConnectionUpdate {
@@ -32,6 +33,12 @@ export interface BaileysConnectionUpdate {
   readonly qr?: string;
   readonly lastDisconnect?: { readonly error?: unknown };
 }
+
+/** What this backend sends: a text, or a picture or document with a caption. */
+export type BaileysContent =
+  | { text: string }
+  | { image: Buffer; mimetype: string; caption?: string }
+  | { document: Buffer; mimetype: string; fileName: string; caption?: string };
 
 /** The events this backend subscribes to. Anything else Baileys emits is ignored. */
 export interface BaileysEventMap {
@@ -55,7 +62,7 @@ export interface BaileysSocketLike {
   };
   sendMessage(
     jid: string,
-    content: { text: string },
+    content: BaileysContent,
     options?: { quoted?: unknown },
   ): Promise<{ key?: { id?: string } } | undefined>;
   /**
@@ -210,6 +217,7 @@ export async function createBaileysSocket(opts: BaileysSocketOptions): Promise<B
 
   const socket = (makeSocket as (config: Record<string, unknown>) => BaileysSocketLike)({
     auth: state,
+    logger: QUIET_LOGGER,
     printQRInTerminal: false,
     markOnlineOnConnect: false,
     syncFullHistory: false,

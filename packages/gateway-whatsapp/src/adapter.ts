@@ -12,6 +12,7 @@
 import {
   type AdapterCapabilities,
   BasePlatformAdapter,
+  type FileUploadCapability,
   type MessageEvent as GatewayMessageEvent,
   type OutboundMessage,
   type SendResult,
@@ -26,13 +27,20 @@ import { WhatsAppWebBackend } from "./backend/web/index.js";
 import type {
   WhatsAppBackend,
   WhatsAppInboundEvent,
+  WhatsAppOutboundFile,
+  WhatsAppSendResult,
   WhatsAppStatusReceipt,
 } from "./backend-types.js";
 import { ConfigurationError } from "./errors.js";
 import { isForAnotherNumber } from "./foreign-number.js";
 import { digitsOnly, type InboundRules } from "./inbound-rules.js";
 import { decideForOwnNumber, requireOwnPhoneNumberId } from "./own-number.js";
-import { refuseAttachments } from "./refuse-attachments.js";
+import {
+  hasAttachments,
+  outboundFilesOf,
+  refuseAttachments,
+  WHATSAPP_MAX_CAPTION,
+} from "./send-files.js";
 import { splitForWhatsApp, WHATSAPP_MAX_TEXT } from "./split.js";
 import type {
   WhatsAppAdapterCommonOptions,
@@ -69,6 +77,15 @@ function requireNonEmpty(entries: ReadonlyArray<readonly [string, string | undef
   }
 }
 
+/** What a backend answered to one send, in the gateway's shape. */
+function resultOf({ ok, wamid, error }: WhatsAppSendResult): SendResult {
+  if (ok) return wamid !== undefined ? { ok, messageId: wamid } : { ok };
+  return {
+    ok,
+    error: { code: error?.code ?? "unknown", message: error?.message ?? "Send failed." },
+  };
+}
+
 /**
  * Adapter facade. Implements `BasePlatformAdapter` (D172).
  *
@@ -81,6 +98,9 @@ export class WhatsAppAdapter extends BasePlatformAdapter {
   }
 
   readonly platform = "whatsapp" as const;
+  /** Whether the backend sends pictures and files. Baileys does; Cloud and web send text only. */
+  override readonly supportsAttachments: boolean = false;
+  override readonly fileUpload: FileUploadCapability | undefined = undefined;
   private readonly backendImpl: WhatsAppBackend;
   /**
    * The bot's number, digits only. Kept as its own field because the documented construction
@@ -273,6 +293,8 @@ export class WhatsAppAdapter extends BasePlatformAdapter {
     super();
     this.backendImpl = backendImpl;
     this.ownPhoneNumberId = backendImpl.phoneNumberId;
+    this.fileUpload = backendImpl.fileUpload;
+    this.supportsAttachments = backendImpl.fileUpload !== undefined;
     this.botPhoneId = digitsOnly(opts.botPhoneId ?? "");
     this.rules = {
       requireMention: opts.requireMention ?? true,
@@ -313,7 +335,33 @@ export class WhatsAppAdapter extends BasePlatformAdapter {
   }
 
   async sendMessage(out: OutboundMessage): Promise<SendResult> {
-    return refuseAttachments(out) ?? this.sendText(out);
+    return hasAttachments(out) ? this.sendFiles(out) : this.sendText(out);
+  }
+
+  /** The text as the caption of a single attachment, or ahead of them when it does not fit one. */
+  private async sendFiles(out: OutboundMessage): Promise<SendResult> {
+    if (this.fileUpload === undefined) return refuseAttachments();
+    const files = await outboundFilesOf(out.attachments, this.fileUpload);
+    if (!Array.isArray(files)) return files;
+    const fitsCaption = files.length === 1 && out.text.length <= WHATSAPP_MAX_CAPTION;
+    if (fitsCaption || out.text === "") return this.sendEach(files, out);
+    const sent = await this.sendText(out);
+    return sent.ok ? this.sendEach(files, { channel: out.channel, text: "" }) : sent;
+  }
+
+  /** One message per file, the first with the text as its caption and the quote, up to a failure. */
+  private async sendEach(
+    files: readonly WhatsAppOutboundFile[],
+    out: OutboundMessage,
+  ): Promise<SendResult> {
+    const to = { to: out.channel.id, isGroup: out.channel.type === "group" };
+    let last: SendResult = { ok: true };
+    for (const [index, file] of files.entries()) {
+      const head = index === 0 ? { text: out.text, replyTo: out.replyTo } : { text: "" };
+      last = resultOf(await this.backendImpl.send({ ...to, ...head, file }));
+      if (!last.ok) break;
+    }
+    return last;
   }
 
   private async sendText(out: OutboundMessage): Promise<SendResult> {
@@ -341,12 +389,7 @@ export class WhatsAppAdapter extends BasePlatformAdapter {
         // One quote per answer: repeated on every part it would bury the answer.
         replyTo: index === 0 ? out.replyTo : undefined,
       });
-      if (!r.ok) {
-        return {
-          ok: false,
-          error: { code: r.error?.code ?? "unknown", message: r.error?.message ?? "Send failed." },
-        };
-      }
+      if (!r.ok) return resultOf(r);
       lastWamid = r.wamid;
     }
     return lastWamid !== undefined ? { ok: true, messageId: lastWamid } : { ok: true };

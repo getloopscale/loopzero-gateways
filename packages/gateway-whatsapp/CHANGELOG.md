@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+### Minor Changes
+
+- The Baileys backend writes nothing to the log of the host about who uses it. Baileys logs to stdout by default, and its lines hold the number of the account and the numbers, names and groups of everyone who writes to it, including messages that are not for the bot. Delete the logs an earlier version left behind.
+
+  Pictures and files now go both ways on Baileys. A received picture is `event.images`, a received document or video is `event.files`, and the caption is `event.text`; before, such a message was dropped with nothing said. They are read on demand, up to 20 MiB. `sendMessage` takes `image` and `file` attachments of up to 100 MiB each, and the text goes as the caption of a single one. The Cloud and web backends still send text only. A backend of your own takes files by declaring `fileUpload`.
+
 ## 0.6.0
 
 ### Minor Changes

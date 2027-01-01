@@ -64,6 +64,7 @@ export {
 export type {
   WhatsAppBackend,
   WhatsAppInboundEvent,
+  WhatsAppOutboundFile,
   WhatsAppOutboundMessage,
   WhatsAppSendResult,
   WhatsAppStatusReceipt,

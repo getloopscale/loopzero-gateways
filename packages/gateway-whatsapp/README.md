@@ -157,7 +157,7 @@ through it, returning a `wamid`. Two things that cost a session each are worth c
   number. `WhatsAppBaileysBackend`'s docblock records what is and is not established about why.
 - **A `wamid` is not delivery, and this one loses messages silently.** Two sends to the same
   Brazilian line, one with the ninth digit and one without: both returned `ok: true` with a
-  `wamid`, and only `553500000001` — the form without it — arrived. `5535900000001` was accepted
+  `wamid`, and only `553500000001`, the form without it, arrived. `5535900000001` was accepted
   and vanished. This backend does NOT normalise the Brazilian ninth digit; pass the JID form
   WhatsApp knows, which the account itself reports (WhatsApp Web stores it under `last-wid-md`).
   Tracked as a defect rather than a footnote: a send that reports success for a message nobody
@@ -206,6 +206,20 @@ PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome node your-app.js
 The bridge spawns without an explicit `env`, so it inherits yours and the variable
 reaches Puppeteer. `WhatsAppBaileysBackend` needs no browser at all, which is the reason
 it exists (B-001).
+
+## Pictures, files and audio
+
+| Backend | Receives | Sends |
+| --- | --- | --- |
+| Baileys | text, audio, pictures, documents, videos (as files) | text, pictures, files up to 100 MiB |
+| Cloud API, web | text, audio | text |
+
+What arrives is read on demand, up to 20 MiB. A caption is the text of the message, both ways: the text
+of an outbound goes as the caption of a single attachment when it has at most 1024 characters, and as
+a message of its own before the attachments otherwise.
+
+Baileys' own log is off. Its lines hold the numbers, names and groups of everyone who writes to the
+account, also when a message is not for the bot.
 
 ## Capabilities
 

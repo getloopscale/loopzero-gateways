@@ -4,7 +4,12 @@
  * implementations side by side.
  */
 
-import type { InboundAudio } from "loopzero-gateway";
+import type {
+  FileUploadCapability,
+  InboundAudio,
+  InboundFile,
+  InboundImage,
+} from "loopzero-gateway";
 
 import type { CloudMediaSource } from "./backend/cloud/read-media.js";
 
@@ -44,13 +49,17 @@ export interface WhatsAppInboundEvent {
    * Optional because the Cloud backend has no JID to report; it addresses recipients by phone.
    */
   readonly channelJid?: string;
-  /** Plain-text body; empty for an audio message. */
+  /** Plain-text body, or the caption of a picture or file; empty for an audio message. */
   readonly text: string;
   /**
    * The audio of a voice note or audio file, read on demand (row H-2). Absent on a text message,
    * and on a backend that cannot read audio.
    */
   readonly audio?: InboundAudio;
+  /** The pictures of the message, read on demand. Only the Baileys backend reports them. */
+  readonly images?: readonly InboundImage[];
+  /** Its documents and videos, read on demand. Only the Baileys backend reports them. */
+  readonly files?: readonly InboundFile[];
   /** Receipt timestamp (ms since epoch). */
   readonly receivedAt: number;
   /**
@@ -69,14 +78,24 @@ export interface WhatsAppInboundEvent {
   readonly raw: unknown;
 }
 
+/** One picture or document on its way out, with its bytes at hand. */
+export interface WhatsAppOutboundFile {
+  readonly kind: "image" | "file";
+  readonly bytes: Uint8Array;
+  readonly mediaType: string;
+  readonly filename?: string | undefined;
+}
+
 /** Outbound message — what `WhatsAppBackend.send` accepts. */
 export interface WhatsAppOutboundMessage {
   /** Phone (digits, E.164 minus `+`) or group id. */
   readonly to: string;
   /** Whether `to` is a group id (cloud needs different shape; web is implicit). */
   readonly isGroup: boolean;
-  /** Plain-text body (already split for 4096-char cap). */
+  /** Plain-text body (already split for 4096-char cap), or the caption of `file`, which may be empty. */
   readonly text: string;
+  /** A picture or document to send. Passed only to a backend that declares `fileUpload`. */
+  readonly file?: WhatsAppOutboundFile | undefined;
   /**
    * Id of the message to quote. The Baileys backend sends without a quote when it no longer has
    * that message; the web backend never quotes.
@@ -200,6 +219,11 @@ export interface WhatsAppBackend {
    * no Cloud media; audio messages are then skipped, as before.
    */
   readonly mediaSource?: CloudMediaSource;
+  /**
+   * The files `send` takes, or absent on a backend that sends text only. `WhatsAppAdapter` refuses an
+   * attachment on a backend that does not declare it.
+   */
+  readonly fileUpload?: FileUploadCapability;
   /**
    * Make the backend usable, and report whether it is.
    *

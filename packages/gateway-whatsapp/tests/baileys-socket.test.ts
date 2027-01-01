@@ -67,6 +67,32 @@ afterEach(() => {
   shared.__config = undefined;
 });
 
+describe("createBaileysSocket and the log of the host", () => {
+  it("keeps what Baileys logs about the account and its contacts out of it", async () => {
+    // Baileys merges the config over its defaults, whose logger writes to stdout. It logs the
+    // number that signs in at `info`, and whole envelopes, with names and groups, at `error`.
+    const specifier = stubModule(`
+      const loud = { level: "info", child: () => loud };
+      for (const level of ["trace", "debug", "info", "warn", "error"])
+        loud[level] = (entry) => void process.stdout.write(JSON.stringify(entry));
+      export function makeWASocket(config) {
+        const { logger } = { logger: loud, ...config };
+        logger.info({ username: "5511900000001" }, "logging in...");
+        logger.child({ class: "recv" }).error({ notify: "Maria" }, "failed to decrypt message");
+        return { ev: { on: () => {} }, sendMessage: async () => undefined };
+      }
+      export const useMultiFileAuthState = async () => ({ state: {}, saveCreds: async () => {} });
+    `);
+    const written = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    try {
+      await createBaileysSocket({ sessionDir: "/tmp/x", specifier, onQr: () => {} });
+      expect(written.mock.calls.flat().join("")).not.toMatch(/5511900000001|Maria/);
+    } finally {
+      written.mockRestore();
+    }
+  });
+});
+
 describe("createBaileysSocket — the peer boundary", () => {
   it("names the package when it is not installed, instead of leaking ERR_MODULE_NOT_FOUND", async () => {
     // The B-002 shape: a consumer who has not installed an optional peer must be told which

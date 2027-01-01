@@ -12,10 +12,11 @@
  * exceptional one — and a throw here would take down whatever is dispatching.
  */
 
-import type { InboundAudio } from "loopzero-gateway";
+import type { InboundAudio, InboundFile } from "loopzero-gateway";
 
 import { normalizeWhatsAppId } from "../../allowlist.js";
 import type { WhatsAppInboundEvent } from "../../backend-types.js";
+import { type BaileysFileFields, fileFieldsOf } from "./media.js";
 
 /** WhatsApp's status feed. Never a conversation, always noise for a bot. */
 const STATUS_BROADCAST_JID = "status@broadcast";
@@ -123,6 +124,22 @@ function extractAudio(
   return undefined;
 }
 
+/** The picture, document or video of a message, from the message itself or one wrapper down. */
+function extractFile(
+  message: Record<string, unknown> | undefined,
+  depth = 0,
+): BaileysFileFields | undefined {
+  if (message === undefined || depth > MAX_WRAPPER_DEPTH) return undefined;
+  const own = fileFieldsOf(message, toSeconds);
+  if (own !== undefined) return own;
+  for (const wrapper of WRAPPER_KEYS) {
+    const inner = asObject(message[wrapper]);
+    const found = extractFile(inner === undefined ? undefined : asObject(inner.message), depth + 1);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
 /** The descriptive fields of one `audioMessage`, each left out when it is not of its type. */
 function audioFieldsOf(audio: Record<string, unknown>): BaileysAudioFields {
   const mimetype = asText(audio.mimetype);
@@ -222,6 +239,11 @@ export interface BaileysDispatchContext {
    * one bound to its socket's media download; absent, an audio message is refused as before.
    */
   readonly readAudio?: (raw: unknown, audio: BaileysAudioFields) => InboundAudio;
+  /**
+   * Builds the file of an envelope carrying a picture, a document or a video, the same way. Absent,
+   * such a message is refused.
+   */
+  readonly readFile?: (raw: unknown, file: BaileysFileFields) => InboundFile;
 }
 
 /**
@@ -287,8 +309,9 @@ function addressingOf(envelope: RawEnvelope | undefined): Addressed | undefined 
  * Normalise one inbound envelope, or refuse it.
  *
  * Refused: the replies this backend sent, messages this account sent OUTSIDE its own self-chat,
- * the status feed, any content that is not text (or audio, when `ctx.readAudio` can read it), and
- * anything whose sender cannot be identified. An audio message yields empty `text` and `audio`.
+ * the status feed, any content that is not text (or audio, a picture or a file, when `ctx` can read
+ * it), and anything whose sender cannot be identified. An audio message yields empty `text` and
+ * `audio`; a picture or file yields its caption as `text`.
  * That last one matters most — an event with an unidentifiable sender would reach an allowlist
  * with nothing to match against, and the safe reading of "we do not know who sent this" is not
  * "let it through". See {@link BaileysDispatchContext} for what the backend must supply before a
@@ -308,7 +331,7 @@ export function normalizeBaileysMessage(
 
   const content = contentOf(raw, envelope?.message, ctx);
   if (content === undefined) return undefined;
-  const { text, audio } = content;
+  const { text, ...media } = content;
 
   const parties = resolveParties(key, remoteJid);
   if (parties === undefined) return undefined;
@@ -329,24 +352,29 @@ export function normalizeBaileysMessage(
     backend: "baileys",
     raw,
     ...(verdict === "yes-from-self" ? { fromSelf: true } : {}),
-    ...(audio !== undefined ? { audio } : {}),
+    ...media,
     ...(contactName !== undefined ? { contactName } : {}),
   };
 }
 
 /**
- * The message's text, or empty text and its audio when it is an audio message `ctx` can read;
- * `undefined` for anything else.
+ * The message's text, or what it carries when `ctx` can read it: audio with empty text, a picture or
+ * a file with its caption. `undefined` for anything else.
  */
 function contentOf(
   raw: unknown,
   message: Record<string, unknown> | undefined,
   ctx: BaileysDispatchContext | undefined,
-): { text: string; audio?: InboundAudio } | undefined {
+): Pick<WhatsAppInboundEvent, "text" | "audio" | "images" | "files"> | undefined {
   const text = extractText(message);
   if (text !== undefined) return { text };
   const audio = audioOf(raw, message, ctx);
-  return audio === undefined ? undefined : { text: "", audio };
+  if (audio !== undefined) return { text: "", audio };
+  const fields = ctx?.readFile === undefined ? undefined : extractFile(message);
+  if (fields === undefined || ctx?.readFile === undefined) return undefined;
+  const list = [ctx.readFile(raw, fields)];
+  const caption = fields.caption ?? "";
+  return fields.kind === "image" ? { text: caption, images: list } : { text: caption, files: list };
 }
 
 /** The deferred audio of an `audioMessage`, or `undefined` with none or nothing to read it. */
